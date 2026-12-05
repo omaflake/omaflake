@@ -167,6 +167,7 @@ impl Listening {
         // The first connection of `Server::new` is not a client
         server.disconnect();
         // A Keychain read waiting for macOS's question says so in every client (plan B204)
+        #[cfg(target_os = "macos")]
         {
             let events = server.inner.events.clone();
             crate::source_tokens::keychain_wait::set_hook(move || {

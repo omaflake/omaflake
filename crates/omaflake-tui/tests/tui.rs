@@ -427,6 +427,11 @@ fn page_sets_reach_the_core_in_order() {
     let before = h.calls("views.subscribe").len();
     h.app.key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
     h.app.key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+    // (both answers, however slow the machine: `settle` alone stops at the first quiet moment)
+    let end = Instant::now() + Duration::from_secs(2);
+    while h.calls("views.subscribe").len() < before + 2 && Instant::now() < end {
+        h.settle();
+    }
     h.settle();
     assert_eq!(h.app.tab, "activity");
     // (the fake notes a call when it is answered)

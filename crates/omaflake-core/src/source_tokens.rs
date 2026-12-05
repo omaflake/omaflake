@@ -270,10 +270,10 @@ impl SourceTokens {
 
 // MARK: macOS
 
-#[cfg(target_os = "macos")]
 /// Plan B204: a newly built omaf (ad hoc signed: a new signature) reading a Keychain item makes macOS ask in a dialog
 /// whether it may – until someone answers, the read waits and nothing says why. A read that takes longer than
 /// `KEYCHAIN_PATIENCE` says so: through the hook the service sets (a message in every client), else on standard error.
+#[cfg(target_os = "macos")]
 pub mod keychain_wait {
     use std::sync::Mutex;
     use std::sync::mpsc::{self, RecvTimeoutError};
@@ -314,6 +314,7 @@ pub mod keychain_wait {
     }
 }
 
+#[cfg(target_os = "macos")]
 mod keychain {
     use super::{SecretStore, SourceTokens, StoreError, TokenPlace};
     use crate::vm_err;
