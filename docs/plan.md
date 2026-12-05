@@ -792,6 +792,48 @@ build` prints nothing and looks hung (seen: 15 minutes, `sample` in `SecItemCopy
 question goes away (a stable signature). Until then: say "waiting for the Keychain – answer macOS's question" before
 the read (OPEN: where the service does it, the app could show it too).
 
+**B205 (2026-11-28, found on the Mac; planned – not built): a larger disk does not reach macOS VMs with System
+Integrity Protection on.** A macOS VM grown from 80 to 120 GB (B164) still had an 80 GB system container after its
+restart. `/var/log/omaflake-grow-disk.log` in the guest: `diskutil repairDisk` grew the partition map, then `diskutil
+eraseVolume free free disk0s3` on the fallback recovery container (`Apple_APFS_Recovery`, 5.4 GB, behind the system
+container) was refused – "This operation is not allowed because the given disk is an APFS Recovery Physical Store …
+csrutil disable from the Recovery OS". So `resizeContainer` never ran; the daemon exits 1 at every start. That is every
+normal VM. *Checked again 2026-12-05 (0.8.5, image `macos/minimal`, base 26B131 / macOS 27.2.1, 80 → 120 GB):* a normal
+VM (SIP enabled) – the same refusal, the container stays at 80.0 GB with 42.9 GB free behind the recovery partition; an
+unchained VM (SIP disabled) – the daemon erased the fallback recovery and grew the container to 128.3 GB on its own
+(`/` 120 Gi), it started again normally and into Recovery (below how that was told). B164's OPEN "checked on a Mac with a grown VM" is
+answered: it fails with SIP on. *Workaround (done by hand, checked):* `omaf start <vm> --recovery`, in Recovery's
+Terminal `diskutil eraseVolume free free <recovery partition>` and `diskutil apfs resizeContainer <system partition>
+0`; after the restart the container had 128.3 GB and the VM ran.
+*Why the fallback recovery has to go:* an APFS container grows only into free space right after it, the order of the
+partitions comes from Apple's IPSW install, and `diskutil` moves no partition. The fallback recovery is dispensable in a
+VM (a broken VM is made anew; macOS is not updated in the guest); the paired recoveryOS inside the system container
+stays and is what `omaf start --recovery` uses.
+*Tried on the Mac (an APFS clone of a base's disk.img, grown to 120 GB with `truncate`; no sudo):* the host refuses the
+same as the guest (`eraseVolume`, `apfs deleteContainer` – the host's SIP is on too). What worked: attach with
+`hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount`, `diskutil repairDisk` (backup GPT to the new end),
+detach; in the file zero the partition entry of type `52637672-7900-11AA-AA11-00306543ECAC` (Apple_APFS_Recovery) in
+the primary and the backup entry array and recompute both headers' CRC32s; attach again, `diskutil apfs
+resizeContainer <diskNs2> 0` → 80.0 → 128.3 GB, detach. *Checked 2026-12-05 with a VM's own disk (after the guest's
+`repairDisk` had moved the backup GPT): the entry zeroed in both arrays with both CRCs recomputed, `resizeContainer`
+without sudo on the image's node (`diskutil info`: Protocol Disk Image) → 128.3 GB; the VM then started normally (SIP
+enabled, container 128.3 GB, `/` 120 Gi) and with `omaf start --recovery`. Recovery was told without a picture (no
+screen recording for the agent): the VM took a fresh DHCP lease named `AppleViMachine1` – normally started VMs report
+their host name –, answered ping, had no SSH and no agent.* So step 1 below works; OPEN only: a look at the Recovery
+window itself.
+*Plan:*
+1. `vms.set diskGb` for a macOS VM grows on the host while the VM is stopped: enlarge disk.img, write the GPT itself
+   (move the backup GPT to the end, drop the fallback recovery entry, CRCs – in omaflake-core, no hdiutil for this
+   part), then attach without mounting and run `diskutil apfs resizeContainer`. Only on the image's own device node
+   (`diskutil info`: Disk Image), never on a host disk.
+2. A new macOS base (`omaf macos install`) drops the fallback recovery once, so later grows only resize the container.
+3. A larger default disk for new bases – disk.img is sparse (seen: a base of 80 GB allocates about 26 GB, a VM of 120
+   GB 75 GB), so a larger guest disk costs little on the Mac. To decide: the size, and what the guest sees when the
+   Mac's disk runs full.
+4. `omaflake-grow-disk` in `nix/modules/darwin-guest.nix` goes, or stays only where it can work.
+5. Check on the Mac: a grown normal VM and a grown unchained VM start normally and into Recovery; then docs (api.md
+   `vms.set`, cli.md `omaf set --disk`, macos-base.md, B164's note) and the changelog.
+
 **B206 (2026-12-05, the maintainer: "Wäre es möglich für Module auch die Eingabe von Passwörter/Token/Secrets zu
 erlauben – also nicht als Klartext gespeichert?"; built 2026-12-05 on the branches `b206-module-setup` of omaflake and
 the catalog, not released): values a module needs after a VM has
@@ -865,7 +907,15 @@ when, which inputs are kept, kept plain values), kept secrets in `Tokens` (accou
 setups run after `vms.start` once every input is kept. CLI `omaf setup <vm> [<module>] [--set k=v] [--stdin k]
 [--list]` (secrets refused in `--set`). Catalog: both github-runner modules 2.0.0 on v4 (inputs url – kept –, token –
 secret, not kept –, group – kept, optional); `github-runner-setup --omaflake-setup` reads them with jq, the Terminal
-way stays. REVIEW.md: a line for `[setup]` commands. *Not done:* the hint on the VM's row (the page has it); one dialog
+way stays. REVIEW.md: a line for `[setup]` commands. *Checked 2026-12-05* in a development data folder (the debug
+omaf, the branch's image flake and catalog; macOS with a clone of the base 26B131): NixOS and macOS – image built, VM
+created, `omaf setup` right after `omaf wait`: the values reached `github-runner-setup --omaflake-setup`, `config.sh`
+ran with the URL, GitHub refused the placeholder token (404), the job failed with that line, nothing was kept, and
+the token was in no file of the data folder (logs included); refused as they should: a missing token, a secret in
+`--set`, an unknown module, a stopped VM. The VM page's model (`views.get vm`, German): "Set Up GitHub Actions runner
+…" with the three asks (token `password`, group with the empty default) and the info line "not set up yet". OPEN: a
+real registration (needs a fresh registration token from the maintainer – the PAT cannot make one, 403), with it the
+kept URL offered again; the action drawn in the app. *Not done:* the hint on the VM's row (the page has it); one dialog
 for all inputs (each is its own ask, as for every action); the agent's readiness signal. *Release:* the catalog
 branch may reach main only with or after the omaflake release that reads module/v4 – 0.8.5's image flake refuses v4
 (B202's lesson), so the runner recipes would break for 0.8.5 users.
