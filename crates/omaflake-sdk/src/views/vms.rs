@@ -72,3 +72,12 @@ pub struct VmsParams {
 pub struct VmParams {
     pub name: String,
 }
+
+/// `vmSettings` (plan B206): a VM's module fields that can change after it was created – a credential form's shape;
+/// `params: {name, values}`, each value under "field:<module>:<name>"
+#[derive(Debug, Deserialize)]
+pub struct VmSettingsParams {
+    pub name: String,
+    #[serde(default)]
+    pub values: std::collections::BTreeMap<String, serde_json::Value>,
+}

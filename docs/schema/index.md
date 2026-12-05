@@ -21,7 +21,7 @@ one, and never removes a published version from this site. Editors use the URL t
 
 | Type | File | Schema |
 |---|---|---|
-| `image` | `image.json` in an image package | [v4](image/v4.json) (unchained), [v3](image/v3.json) |
+| `image` | `image.json` in an image package | [v5](image/v5.json) (fields), [v4](image/v4.json) |
 | `instance` | `instance.json` in a VM package | [v1](instance/v1.json), [v2](instance/v2.json) – volumes (plan B187) |
 | `settings` | `~/.omaflake/config.json` | [v6](settings/v6.json) (credentials, locales, profiles, help switch) |
 | `installed` | `<data>/recipes/.installed.json` | [v1](installed/v1.json) |
@@ -30,12 +30,12 @@ one, and never removes a published version from this site. Editors use the URL t
 | `manifest` | `manifest.json` of an exported package | [v1](manifest/v1.json) |
 | `catalog` | `catalog.json` of a source | [v4](catalog/v4.json) (recipes v2, modules, key bindings, looks; plan B142), [v5](catalog/v5.json) (modules v2, key bindings v2; plan B147) |
 | `recipe` | `recipe.toml` of a recipe (TOML, checked as data) | [v2](recipe/v2.json) (data only, plan B142) |
-| `module` | `module.toml` of a module (TOML, checked as data; plan B142) | [v1](module/v1.json), [v2](module/v2.json) (modes, after, does; plan B147), [v3](module/v3.json) (files; plan B198), [v4](module/v4.json) (inputs, setup; plan B206) |
+| `module` | `module.toml` of a module (TOML, checked as data; plan B142) | [v1](module/v1.json), [v2](module/v2.json) (modes, after, does; plan B147), [v3](module/v3.json) (files; plan B198), [v4](module/v4.json) (fields, setup; plan B206) |
 | `keymap` | `keymap.toml` of a key binding set (TOML, checked as data; plan B142) | [v1](keymap/v1.json), [v2](keymap/v2.json) (key lists, `{ key, after }`; plan B147) |
 | `look` | `look.toml` of a look (TOML, checked as data; plan B140, B141) | [v1](look/v1.json) |
 | `installed-parts` | `<data>/looks/`, `<data>/modules/`, `<data>/keymaps/` `.installed.json` – what was installed from sources | [v1](installed-parts/v1.json) |
 | `networks` | `<data>/networks.json` – the networks between VMs and their members (spec §11.12) | [v1](networks/v1.json) |
-| `setup` | `setup.json` in a VM package – which modules were set up, what is kept for it (plan B206) | [v1](setup/v1.json) |
+| `setup` | `setup.json` in a VM's folder – the values of its modules' fields and whether the VM has them (plan B206) | [v1](setup/v1.json) |
 | `volumes` | `<data>/volumes.json` – the volumes the user made: folders VMs share (plan B187) | [v1](volumes/v1.json) |
 | `tokens` | `$XDG_CONFIG_HOME/omaflake/tokens.json` – tokens of private sources on Linux without a keyring | [v1](tokens/v1.json) |
 

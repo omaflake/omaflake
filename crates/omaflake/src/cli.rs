@@ -104,10 +104,11 @@ pub enum Command {
     Upgrade(UpgradeArgs),
     /// Plan B206
     #[command(
-        about = "Give a module in a running VM what it needs – a runner's token, an auth key: asked here, handed to the \
-                 module in the VM over SSH, never written to Nix or a log."
+        about = "The values of a VM's modules that can change after it was created – a runner's URL and token: asked \
+                 here, handed to the module in the VM over SSH (at once while it runs, else at its next start), never \
+                 written to Nix or a log."
     )]
-    Setup(SetupArgs),
+    Settings(SettingsArgs),
     #[command(name = "rm", about = "Delete an instance (its share folder stays).")]
     Remove(DestroyArg),
     #[command(about = "Instances with status.")]
@@ -581,6 +582,13 @@ pub struct Build {
     pub recipe: String,
     #[arg(
         long,
+        value_name = "field=value",
+        help = "A value of one of its modules' build fields (plan B206), built into the image – <module>/<field>=<value> \
+                or <field>=<value>; never a secret"
+    )]
+    pub set: Vec<String>,
+    #[arg(
+        long,
         value_name = "base",
         help = "macOS: base folder (default: the credential's newest ~/.omaflake/bases/mac-base-*)"
     )]
@@ -804,6 +812,19 @@ pub fn inverted(yes: bool, no: bool) -> Option<bool> {
 pub struct New {
     #[arg(value_name = "name", help = "Instance name (a–z, 0–9, -)")]
     pub name: String,
+    #[arg(
+        long,
+        value_name = "field=value",
+        help = "A value for one of its modules (plan B206) – <module>/<field>=<value>, or <field>=<value> when one \
+                module has it; a secret is asked in a terminal or read with --stdin"
+    )]
+    pub set: Vec<String>,
+    #[arg(
+        long,
+        value_name = "field",
+        help = "Read this module field – a secret, say – from standard input (one line)"
+    )]
+    pub stdin: Option<String>,
     #[arg(short, long, value_name = "recipe", help = "Recipe: its name, or <kind>/<name> (e.g. macos/minimal)")]
     pub recipe: Option<String>,
     #[arg(
@@ -967,16 +988,21 @@ pub struct UpgradeArgs {
 }
 
 #[derive(Debug, Args)]
-pub struct SetupArgs {
+pub struct SettingsArgs {
     #[arg(value_name = "name")]
     pub name: String,
-    #[arg(value_name = "module", help = "The module to set up (github-runner) – needed when the VM has several")]
-    pub module: Option<String>,
-    #[arg(long, value_name = "input=value", help = "A value that is not secret (several: --set a=1 --set b=2)")]
+    #[arg(
+        long,
+        value_name = "field=value",
+        help = "A value that is not secret – <module>/<field>=<value>, or <field>=<value> when one module has it \
+                (several: --set a=1 --set b=2)"
+    )]
     pub set: Vec<String>,
-    #[arg(long, value_name = "input", help = "Read this input – a secret, say – from standard input (one line)")]
+    #[arg(long, value_name = "field", help = "Read this field – a secret, say – from standard input (one line)")]
     pub stdin: Option<String>,
-    #[arg(long, help = "What the VM's modules need and whether they are set up")]
+    #[arg(long, value_name = "field", help = "Empty this field: back to its default; a kept secret is forgotten")]
+    pub clear: Vec<String>,
+    #[arg(long, help = "The VM's module settings, their values and whether the VM has them")]
     pub list: bool,
 }
 

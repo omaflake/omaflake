@@ -193,5 +193,5 @@ pub fn build_choice(
                 .ok_or_else(|| usage(&["build"], format!("--locale {l}: no such locale – see omaf locales")))?,
         ),
     };
-    Ok(BuildChoice { credential, look, locale })
+    Ok(BuildChoice { credential, look, locale, fields: Default::default() })
 }

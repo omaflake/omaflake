@@ -88,25 +88,34 @@
       "memoryGB": 16,
       "microphone": true,
       "midi": true,
+      "modules": [
+        {
+          "fields": [
+            {
+              "name": "token",
+              "required": true,
+              "title": "Registration token",
+              "titleDe": "Registrierungstoken",
+              "type": "secret",
+              "when": "always"
+            }
+          ],
+          "missing": [
+            "token"
+          ],
+          "module": "omaflake.macos.github-runner",
+          "pending": true,
+          "reference": "omaflake/github-runner",
+          "title": "GitHub Actions runner",
+          "values": {
+            "url": "https://github.com/omaflake"
+          }
+        }
+      ],
       "name": "work",
       "network": "isolated",
       "omaflakeId": "vm:work:?",
       "recipe": "omaflake.macos.dev@ocean-maple",
-      "setup": [
-        {
-          "inputs": [
-            {
-              "name": "token",
-              "secret": true,
-              "title": "Registration token",
-              "titleDe": "Registrierungstoken"
-            }
-          ],
-          "module": "omaflake.macos.github-runner",
-          "run": "once",
-          "title": "GitHub Actions runner"
-        }
-      ],
       "share": false,
       "status": "stopped",
       "system": "aarch64-darwin",

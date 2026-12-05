@@ -1031,6 +1031,18 @@
           "icon": "network-isolated",
           "id": "network",
           "tone": "normal"
+        },
+        {
+          "help": {
+            "args": [
+              "GitHub Actions runner"
+            ],
+            "key": "%@ is not set up yet – Settings …",
+            "text": "GitHub Actions runner is not set up yet – Settings …"
+          },
+          "icon": "warning",
+          "id": "setup",
+          "tone": "warning"
         }
       ],
       "detail": {
@@ -1071,34 +1083,19 @@
             }
           },
           {
-            "ask": [
-              {
-                "kind": "password",
-                "label": {
-                  "text": "Registration token"
-                },
-                "param": "values.token"
-              }
-            ],
             "enabled": false,
-            "icon": "key",
-            "id": "setup:omaflake.macos.github-runner",
+            "icon": "settings",
+            "id": "settings",
             "label": {
-              "args": [
-                "GitHub Actions runner"
-              ],
-              "key": "Set Up %@ …",
-              "text": "Set Up GitHub Actions runner …"
+              "key": "Settings …",
+              "text": "Settings …"
             },
-            "method": "vms.setup",
+            "method": "ui.show",
             "params": {
-              "module": "omaflake.macos.github-runner",
-              "name": "work",
-              "values": {}
-            },
-            "reason": {
-              "key": "Start the VM first",
-              "text": "Start the VM first"
+              "page": "vmSettings",
+              "params": {
+                "name": "work"
+              }
             }
           },
           {
@@ -1356,12 +1353,12 @@
           },
           {
             "label": {
-              "key": "Setup",
-              "text": "Setup"
+              "key": "Module",
+              "text": "Module"
             },
             "note": {
-              "key": "not set up yet – Set Up while it runs",
-              "text": "not set up yet – Set Up while it runs"
+              "key": "not set up yet – its settings need values",
+              "text": "not set up yet – its settings need values"
             },
             "tone": "warning",
             "value": {
@@ -1521,25 +1518,34 @@
         "memoryGB": 16,
         "microphone": true,
         "midi": true,
+        "modules": [
+          {
+            "fields": [
+              {
+                "name": "token",
+                "required": true,
+                "title": "Registration token",
+                "titleDe": "Registrierungstoken",
+                "type": "secret",
+                "when": "always"
+              }
+            ],
+            "missing": [
+              "token"
+            ],
+            "module": "omaflake.macos.github-runner",
+            "pending": true,
+            "reference": "omaflake/github-runner",
+            "title": "GitHub Actions runner",
+            "values": {
+              "url": "https://github.com/omaflake"
+            }
+          }
+        ],
         "name": "work",
         "network": "isolated",
         "omaflakeId": "vm:work:?",
         "recipe": "omaflake.macos.dev@ocean-maple",
-        "setup": [
-          {
-            "inputs": [
-              {
-                "name": "token",
-                "secret": true,
-                "title": "Registration token",
-                "titleDe": "Registrierungstoken"
-              }
-            ],
-            "module": "omaflake.macos.github-runner",
-            "run": "once",
-            "title": "GitHub Actions runner"
-          }
-        ],
         "share": false,
         "status": "stopped",
         "system": "aarch64-darwin",

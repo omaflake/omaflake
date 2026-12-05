@@ -209,12 +209,18 @@ omaflake knows from the name and the hash whether the path is in the Nix Store; 
 those places (a `.xip` or `.zip` unpacked), checked to land at that path. Missing everywhere, the build is refused with
 what to do, and the build page asks for the file ("Choose …": a download, a folder or an app; `omaf files add`).
 
-A module may need **values for a running VM** (module/v4, plan B206: a runner's URL and registration token, an auth
-key): `[[inputs]]` (name, title, help, `secret`, `keep`, `default`) and `[setup]` (a command in the guest, run `once`
-or at `every-start`). They belong to the VM – never to the recipe, the image or the Nix Store: the VM's page offers
-"Set Up …" while it runs (`vms.setup`, `omaf setup`), asks each input (secrets hidden) and runs `<command>
---omaflake-setup` over SSH with the values as JSON on standard input. Kept values are the VM's: secrets in the Keychain
-or the Secret Service, plain values and the time of the last setup in its `setup.json`; removing the VM deletes them.
+A module may ask for **values** (module/v4, plan B206: a runner's URL and registration token, a seed, a background).
+Its `[[fields]]` each have a `type` – `text`, `secret`, `file`, `choice`, `number`, `switch` – and a `when`:
+`build` values are built into the image (the module reads them as `omaflake.fields` in its Nix) and are part of the
+image's identity – a secret never is one, and a build file is the module/v3 file nobody may pass on (a name and a
+hash); `create` values are asked when the VM is created (the New VM form shows each module's fields at its end;
+`omaf new --set`) and handed to it at its first start; `always` values too, and they can change later ("Settings …"
+on the VM, `vms.settings`, `omaf settings`) – handed over at once while the VM runs, else at its next start. Create and
+always values go to the module's `[setup]` command in the guest: `<command> --omaflake-setup` over SSH with one JSON
+object on standard input, each value in its type, a file copied into the guest first and given as its path there.
+They belong to the VM – never to the recipe, the image or the Nix Store: plain values in its `setup.json`, secrets in
+the Keychain or the Secret Service until the command took them (longer with `keep`); removing the VM deletes them.
+While a required value is missing the VM's row says so.
 
 ### 6.2 Core library + CLI `omaf`
 

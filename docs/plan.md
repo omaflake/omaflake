@@ -923,6 +923,39 @@ model is checked); `github-runner-remove` (needs a removal token). *Not done:* t
 for all inputs (each is its own ask, as for every action); the agent's readiness signal. *Release:* the catalog
 branch may reach main only with or after the omaflake release that reads module/v4 – 0.8.5's image flake refuses v4
 (B202's lesson), so the runner recipes would break for 0.8.5 users.
+*Redesigned (2026-12-05, the maintainer: the values belong in the New VM form, grouped by module at its end, some
+once, some changeable in a VM's "Settings …"; one concept with `[[files]]`, each with a `when`; text may be built into
+an image – "aus einem Seed (Text) irgendwas generiert" –, a secret never; choice, number and switch as types too):*
+module/v4 is now `[[fields]]` (name, `type` text | secret | file | choice | number | switch, `when` build | create |
+always, title/title_de, help/help_de, required, default, options, min/max/step, accept, keep – keep only for secrets –
+and for a build file the v3 keys store/hash/mode/from/search/url) and `[setup] command` (no `run`); `[[inputs]]` and
+`[[files]]` are gone from v4 (v3's `[[files]]` stay readable as build file fields). `module_setup.rs` became
+`module_fields.rs`: checks (a secret at build refused, create/always need `[setup]`, a build file needs store and hash),
+values checked and turned into their type (`check`: number/switch from text, choice among its options, text one line of
+at most 4096 characters, a file's extension against `accept`), `setup.json` (setup/v1 redefined: per module values,
+kept secrets' names, new secrets, applied, applied values), secrets in `Tokens` (account `vm-field:<omaflake ID>:
+<module>:<field>`) until the command took them (longer with `keep`). A module is *pending* while not applied, its
+values differ from the applied ones or a new secret waits; *missing* lists required values without one (a secret taken
+before counts as given). Build values: `images.build fields` → `BuildChoice.fields` → the guest settings' `fields` →
+the image flake gives each module `omaflake.fields` (value, else module.toml's default, else null); the image key gets
+`-f<12 hex>` of them, image.json v5 keeps them (`ImageDto.fields`), rebuilds and the outdated check take them. API:
+`vms.create fields` (required ones checked; applied after the first start), `vms.settings {name, fields, clear,
+apply}`, `vms.setup {name, module?, all?}` (the job; after `vms.start` by itself when pending – an ephemeral VM at every
+start – and nothing missing), `Vm.modules`, `RecipeParts.fields`; field kind `secret` (value always "", the placeholder
+says typed/kept/taken). Pages: New VM – a section per module with its create and always fields, Create disabled while
+one is invalid or a required one empty; the build page – the build fields (not files) with the newest image's values;
+the VM – info line Modules, the row badge `setup` ("… is not set up yet – Settings …"), the action Settings … →
+`vmSettings` (every always field, by module). CLI `omaf settings <vm> [--set] [--stdin] [--clear] [--list]` (replaces
+`omaf setup`), `omaf new --set/--stdin` (required fields asked in a terminal), `omaf build --set` (only through the
+service). Swift, the Linux app and `omaf ui` draw `secret` hidden and know `vmSettings`. Catalog: both github-runner
+modules 2.1.0 – url (text, always, required), token (secret, always, required), group (text, always); without a new
+token the setup command keeps a registration whose URL matches, else fails with "a new registration token is needed";
+`catalog.py` checks fields as the core does. *Checked:* cargo test (with new tests for the problems, the coercion, the
+stored/missing/pending state, the guest lines, the New VM fields, the build fields, the settings page), clippy, Swift
+build. OPEN: a field's `pattern` (no regex crate); `check()`'s reasons are English only; `accept` is not passed to the
+open panel; a file field is kept as its host path and copied when handed over (gone or changed by then: that is what
+goes); an ephemeral VM's secrets without `keep` are gone after the first start, so it asks again; the New VM form and
+Settings drawn in the app and the whole flow end to end with the redesigned runner modules.
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is

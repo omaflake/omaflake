@@ -77,8 +77,9 @@
       # What a recipe of each platform can be built for (plan B114, Platform.swift); recipe.toml lists its own
       kindSystems = { nixos = [ "aarch64-linux" "x86_64-linux" ]; macos = [ "aarch64-darwin" ]; };
       recipeSchema = "https://omaflake.dev/schema/recipe/v2.json";
-      # module/v3 (plan B198) adds `[[files]]`, which omaflake reads before a build; module/v4 (plan B206) `[[inputs]]` and
-      # `[setup]`, which omaflake hands to a running VM – the Nix side is the same as v2's
+      # module/v3 (plan B198) adds `[[files]]`, which omaflake reads before a build; module/v4 (plan B206) `[[fields]]` and
+      # `[setup]`: a build field's value reaches the module as `omaflake.fields.<name>` (below), the others omaflake hands
+      # to a running VM
       moduleSchemas = map (v: "https://omaflake.dev/schema/module/v${toString v}.json") [ 2 3 4 ];
       keymapSchema = "https://omaflake.dev/schema/keymap/v2.json";
       validName = what: s: lib.assertMsg (builtins.match "[a-z0-9][a-z0-9-]*" s != null)
@@ -110,7 +111,7 @@
             let m = readToml (dir + "/module.toml"); in
             assert lib.assertMsg (builtins.elem (m."$schema" or "") moduleSchemas)
               "${ref}: module.toml needs \"$schema\" = \"${lib.concatStringsSep "\" or \"" moduleSchemas}\"";
-            { inherit ref dir; actions = m.actions or { }; modes = m.modes or { }; };
+            { inherit ref dir; actions = m.actions or { }; modes = m.modes or { }; fields = m.fields or [ ]; };
           modules = map moduleOf refs;
           # Keys: each module's defaults, then the recipe's key binding sets in order (a later set wins). A set is data
           # from a source: all of it is checked (lib/validate.nix), and an entry – a key ("Ctrl+g"), several keys, or a
@@ -180,6 +181,12 @@
         map (m:
           let
             f = import (m.dir + "/default.nix");
+            # Its build fields (module/v4, plan B206): the value chosen for the image (guest/settings.json `fields`),
+            # else the field's default, else null – data, never code; a file of the build is the module's own
+            # requireFile, a secret is never a build field
+            given = (ownSettings.fields or { }).${m.ref} or { };
+            buildFields = builtins.filter (x: (x.when or "") == "build" && (x.type or "") != "file") m.fields;
+            fields = lib.listToAttrs (map (x: lib.nameValuePair x.name (given.${x.name} or x.default or null)) buildFields);
             arg = {
               id = m.ref;
               keys = e.keys.${m.ref};
@@ -187,7 +194,7 @@
               inherit (m) modes;
               allKeys = e.keys;
               has = ref: builtins.elem ref e.recipe.modules;
-              inherit keyLib;
+              inherit keyLib fields;
               inherit (e) recipe;
             };
           in

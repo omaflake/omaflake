@@ -325,6 +325,7 @@ impl Server {
             "vms.remove" => self.vms_reset_remove(&params::<Name>(p)?.name, true),
             "vms.upgrade" => self.vms_upgrade(params(p)?),
             "vms.setup" => self.vms_setup(params(p)?),
+            "vms.settings" => self.vms_settings(params(p)?),
             "vms.set" => self.vms_set(params(p)?),
             "vms.ssh" => self.vms_ssh(params(p)?),
             "vms.agent" => self.vms_agent(params(p)?),
@@ -848,6 +849,42 @@ impl Server {
             start = false;
         }
         let gl = kind == GuestKind::Nixos && self.qemu_gl();
+        // Its modules' fields (plan B206): checked before anything is created, every required one given
+        let modules = self.fields_of_image(&p.image)?;
+        let fields = crate::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Create, FieldWhen::Always])
+            .map_err(err)?;
+        let missing: Vec<String> = modules
+            .iter()
+            .flat_map(|m| {
+                let st = crate::module_fields::ModuleState {
+                    values: fields.get(&m.reference).cloned().unwrap_or_default(),
+                    secrets: fields
+                        .get(&m.reference)
+                        .map(|v| {
+                            v.keys()
+                                .filter(|k| m.fields.iter().any(|f| &f.name == *k && f.kind == FieldType::Secret))
+                                .cloned()
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    ..Default::default()
+                };
+                let vm_fields: Vec<_> = m.fields.iter().filter(|f| f.when != FieldWhen::Build).cloned().collect();
+                crate::module_fields::missing(&vm_fields, &st)
+                    .into_iter()
+                    .map(|n| {
+                        format!(
+                            "{} – {}",
+                            m.title,
+                            vm_fields.iter().find(|f| f.name == n).map_or(n.as_str(), |f| f.title.as_str())
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        if !missing.is_empty() {
+            return Err(RpcError::from(vm_err!("{} needs a value: {}", p.name, missing.join(", "))));
+        }
         // No lock yet: the instance folder (and its lock file) is created by `create`
         self.act(&p.name, false, |backends, paths| {
             let backend = backends.backend(kind)?;
@@ -881,6 +918,16 @@ impl Server {
             if c.displays.is_some() {
                 backends.store.save(&c)?;
             }
+            if !modules.is_empty() {
+                crate::module_fields::store_values(
+                    &c,
+                    &paths.instance_dir(&p.name),
+                    &modules,
+                    &fields,
+                    &Default::default(),
+                    &crate::source_tokens::Tokens::system(),
+                )?;
+            }
             if start {
                 let _lock = InstanceLock::new(&paths.instance(&p.name))?;
                 backend.start(&c, StartOptions::new(model::start_display(&c, gl, None)))?;
@@ -889,9 +936,17 @@ impl Server {
         })?;
         if start {
             self.when_reachable(&p.name);
+            self.setup_at_start(&p.name);
         }
         self.check_doctor_later();
         Answer::of(self.vm(&p.name)?)
+    }
+
+    /// The module fields of an image's recipe (plan B206); none when its recipe is not here
+    fn fields_of_image(&self, image: &str) -> Result<Vec<omaflake_sdk::types::ModuleFieldsDto>, RpcError> {
+        let recipe = ImageStore::new(self.paths()).image(image).map_err(err)?.recipe().to_string();
+        let recipes = self.recipes().map_err(err)?;
+        Ok(recipes.parts.get(&recipe).map(|p| p.fields.clone()).unwrap_or_default())
     }
 
     fn vms_start(&self, p: StartParams) -> Reply {
@@ -949,18 +1004,14 @@ impl Server {
         Answer::of(self.vm(&p.name)?)
     }
 
-    /// Plan B206: the setups that run at every start (`run = "every-start"`), with the values kept for the VM – each a
-    /// job that waits for SSH and the command. One whose values are not all kept yet waits for the user's "Set Up …".
+    /// Plan B206: after a start, the VM gets the values that wait for it – of every module whose required fields all
+    /// have one – as a job that waits for SSH and the command. An ephemeral VM forgot them at its last stop: it gets
+    /// all of them again.
     fn setup_at_start(&self, name: &str) {
         let Ok(vm) = self.vm(name) else { return };
-        for s in &vm.setup {
-            if s.run == omaflake_sdk::types::SetupRun::EveryStart && s.inputs.iter().all(|i| s.kept.contains(&i.name)) {
-                let _ = self.vms_setup(SetupParams {
-                    name: name.to_string(),
-                    module: Some(s.module.clone()),
-                    values: Default::default(),
-                });
-            }
+        let due = vm.modules.iter().any(|m| (m.pending || vm.ephemeral) && m.missing.is_empty());
+        if due {
+            let _ = self.vms_setup(SetupParams { name: name.to_string(), module: None, all: vm.ephemeral });
         }
     }
 
@@ -990,8 +1041,8 @@ impl Server {
                 return Err(vm_err!(codes::VM_RUNNING, "running – stop it first"));
             }
             if remove {
-                // Plan B206: what its modules' setup kept in the Keychain goes with it
-                crate::module_setup::forget_vm(
+                // Plan B206: its modules' secrets in the Keychain go with it
+                crate::module_fields::forget_vm(
                     &c,
                     &backends.store.paths.instance_dir(name),
                     &crate::source_tokens::Tokens::system(),
@@ -999,7 +1050,7 @@ impl Server {
                 backend.remove(&c)
             } else {
                 backend.reset(&c)?;
-                crate::module_setup::SetupState::forget_done(&backends.store.paths.instance_dir(name))
+                crate::module_fields::SetupState::forget_applied(&backends.store.paths.instance_dir(name))
             }
         })?;
         self.check_doctor_later();
@@ -1042,8 +1093,8 @@ impl Server {
             }
             let image = ImageStore::new(paths.clone()).image(&target)?;
             backend.upgrade(&c, &image)?;
-            // A fresh disk: its modules are not set up any more (plan B206)
-            crate::module_setup::SetupState::forget_done(&paths.instance_dir(&p.name))?;
+            // A fresh disk: it has none of its modules' values any more (plan B206)
+            crate::module_fields::SetupState::forget_applied(&paths.instance_dir(&p.name))?;
             // A fresh disk from the new image: its own system runs
             let mut c = backends.store.load(&p.name)?;
             c.system_image = None;
@@ -1128,73 +1179,122 @@ impl Server {
         Ok(Answer::Job(self.inner.jobs.submit(spec)))
     }
 
-    /// `vms.setup {name, module, values}` (plan B206): runs a module's setup command in the running VM with the values –
-    /// given, else kept for the VM, else the defaults – as a job. The values never reach a log or the activity.
+    /// `vms.setup {name, module?, all?}` (plan B206): hands the running VM its modules' values that wait for it (`all`:
+    /// every module's), each to its module's command – as a job. The values never reach a log or the activity.
     fn vms_setup(&self, p: SetupParams) -> Reply {
+        let vm = self.vm(&p.name)?;
         let recipes = self.recipes().map_err(err)?;
-        let backends = crate::backend::Backends::new(self.paths()).map_err(err)?;
-        let c = backends.store.load(&p.name).map_err(err)?;
-        let parts = recipes.parts.get(&c.recipe);
-        let setups: Vec<_> = parts.map(|p| p.setup.clone()).unwrap_or_default();
-        let setup = match &p.module {
-            Some(m) => setups.iter().find(|s| &s.module == m || s.module.ends_with(&format!(".{m}"))).cloned(),
-            None if setups.len() == 1 => setups.first().cloned(),
-            None if setups.is_empty() => None,
-            None => {
-                return Err(RpcError::from(vm_err!(
-                    "{} has several modules to set up – say which: {}",
-                    p.name,
-                    setups.iter().map(|s| s.module.as_str()).collect::<Vec<_>>().join(", ")
-                )));
+        let commands: std::collections::BTreeMap<String, String> = recipes
+            .parts
+            .get(&vm.recipe)
+            .map(|parts| parts.fields.iter().filter_map(|m| Some((m.reference.clone(), m.command.clone()?))).collect())
+            .unwrap_or_default();
+        let chosen: Vec<_> = match &p.module {
+            Some(m) => {
+                let found = vm.modules.iter().find(|x| {
+                    &x.reference == m || &x.module == m || x.reference.rsplit('/').next() == Some(m.as_str())
+                });
+                match found {
+                    Some(x) => vec![x.clone()],
+                    None => {
+                        return Err(RpcError::from(vm_err!(
+                            codes::NOT_FOUND,
+                            "{} has no module {} with values",
+                            p.name,
+                            m
+                        )));
+                    }
+                }
             }
+            None => vm.modules.iter().filter(|m| p.all || m.pending).cloned().collect(),
         };
-        let Some(setup) = setup else {
-            return Err(RpcError::from(match &p.module {
-                Some(m) => vm_err!(codes::NOT_FOUND, "{} has no module {} to set up", p.name, m),
-                None => vm_err!(codes::NOT_FOUND, "{} has nothing to set up", p.name),
-            }));
-        };
-        let tokens = crate::source_tokens::Tokens::system();
-        let instance_dir = self.paths().instance_dir(&p.name);
-        let state = crate::module_setup::SetupState::read(&instance_dir);
-        let values = crate::module_setup::values_for(&c, &setup, &p.values, &state, &tokens).map_err(err)?;
+        if chosen.is_empty() {
+            return Err(RpcError::from(vm_err!(codes::NOT_FOUND, "{} has no values waiting for it", p.name)));
+        }
+        if let Some(m) = chosen.iter().find(|m| !m.missing.is_empty()) {
+            return Err(RpcError::from(vm_err!("{} needs {} first – its settings", m.title, m.missing.join(", "))));
+        }
         let s = self.clone();
-        let vm = p.name.clone();
-        let title = format!("Set up {} in {}", setup.title, p.name);
-        let log_name = format!("setup-{}", p.name);
+        let name = p.name.clone();
+        let title = match chosen.as_slice() {
+            [one] => format!("Hand {} its {} values", p.name, one.title),
+            _ => format!("Hand {} its modules' values", p.name),
+        };
         let mut spec = JobSpec::new(
             JobKind::VmSetup,
             title,
             Box::new(move |ctx: &JobCtx| {
                 let log = ctx.log_sink();
                 let cancel = ctx.cancellation().clone();
-                s.act(&vm, false, |backends, paths| {
-                    let c = backends.store.load(&vm)?;
+                s.act(&name, false, |backends, paths| {
+                    let c = backends.store.load(&name)?;
                     let backend = backends.backend_for(&c)?;
                     if backend.status(&c) != VmStatus::Running {
-                        return Err(vm_err!(codes::VM_STOPPED, "{} is not running – start it first", vm));
+                        return Err(vm_err!(codes::VM_STOPPED, "{} is not running – start it first", name));
                     }
-                    crate::module_setup::run(
-                        &c,
-                        &paths.instance_dir(&vm),
-                        backend,
-                        &setup,
-                        &values,
-                        &crate::source_tokens::Tokens::system(),
-                        &cancel,
-                        &*log,
-                    )
+                    let tokens = crate::source_tokens::Tokens::system();
+                    for m in &chosen {
+                        let Some(command) = commands.get(&m.reference) else {
+                            return Err(vm_err!("{} has no command for its values", m.title));
+                        };
+                        crate::module_fields::apply(
+                            &c,
+                            &paths.instance_dir(&name),
+                            backend,
+                            m,
+                            command,
+                            &tokens,
+                            &cancel,
+                            &*log,
+                        )?;
+                    }
+                    Ok(())
                 })
                 .map_err(crate::Error::from)?;
-                let done = format!("{} is set up in {vm}", setup.title);
+                let done = format!("{name} has its modules' values");
                 ctx.log(&done);
                 result(MessageResult { message: done })
             }),
         );
-        spec.log_file = Some(self.paths().logs().join(format!("{log_name}.log")));
+        spec.log_file = Some(self.paths().logs().join(format!("setup-{}.log", p.name)));
         let s = self.clone();
         spec.on_end = Some(Box::new(move |_| s.poke()));
         Ok(Answer::Job(self.inner.jobs.submit(spec)))
+    }
+
+    /// `vms.settings {name, fields, clear?}` (plan B206): new values for the VM's `always` fields – kept, and handed to
+    /// the VM at once while it runs (a job then), else at its next start
+    fn vms_settings(&self, p: SettingsParams) -> Reply {
+        let vm = self.vm(&p.name)?;
+        let recipes = self.recipes().map_err(err)?;
+        let modules: Vec<_> = recipes.parts.get(&vm.recipe).map(|x| x.fields.clone()).unwrap_or_default();
+        let fields = crate::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Always]).map_err(err)?;
+        for (module, names) in &p.clear {
+            let m = modules.iter().find(|m| &m.reference == module);
+            if let Some(n) = names
+                .iter()
+                .find(|n| !m.is_some_and(|m| m.fields.iter().any(|f| &&f.name == n && f.when == FieldWhen::Always)))
+            {
+                return Err(RpcError::from(vm_err!("{} has no field {} to change", module, n)));
+            }
+        }
+        self.act(&p.name, false, |backends, paths| {
+            let c = backends.store.load(&p.name)?;
+            crate::module_fields::store_values(
+                &c,
+                &paths.instance_dir(&p.name),
+                &modules,
+                &fields,
+                &p.clear,
+                &crate::source_tokens::Tokens::system(),
+            )
+        })?;
+        self.poke();
+        let vm = self.vm(&p.name)?;
+        if p.apply && vm.status == VmStatus::Running && vm.modules.iter().any(|m| m.pending && m.missing.is_empty()) {
+            return self.vms_setup(SetupParams { name: p.name, module: None, all: false });
+        }
+        Answer::of(vm)
     }
 
     /// `vm` is a NixOS VM and runs (plan B179: its cards change while it runs)
@@ -1593,6 +1693,9 @@ impl Server {
         // The look: the one chosen, else the recipe's when it is here, else the default (plan B142)
         let look = p.look.clone().filter(|l| !l.is_empty()).or_else(|| parts.and_then(|x| x.look_id.clone()));
         let mut choice = build_choice(&paths, p.credential.as_deref(), look.as_deref(), p.locale.as_deref())?;
+        // Its modules' build fields (plan B206): checked, built into the image with it
+        let modules: Vec<_> = parts.map(|x| x.fields.clone()).unwrap_or_default();
+        choice.fields = crate::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Build]).map_err(err)?;
         // macOS: the base's credential and its stored password – nobody types one (plan B139)
         let mut password = None;
         let mut mac_base = None;
@@ -3873,6 +3976,9 @@ struct CreateParams {
     volumes: Option<Vec<CreateVolume>>,
     #[serde(default)]
     start: bool,
+    /// Its modules' values (plan B206) by module ("author/name") and field
+    #[serde(default)]
+    fields: std::collections::BTreeMap<String, std::collections::BTreeMap<String, Value>>,
 }
 
 #[derive(Deserialize)]
@@ -3898,12 +4004,31 @@ struct StopParams {
 #[derive(Deserialize)]
 struct SetupParams {
     name: String,
-    /// The module's id or name; none: the only one the VM's recipe has to set up
+    /// One module ("author/name", its name or id); none: every module with values waiting
     #[serde(default)]
     module: Option<String>,
-    /// The inputs' values by name; what is missing comes from what is kept, then the defaults
+    /// Every module's values, waiting or not
     #[serde(default)]
-    values: std::collections::BTreeMap<String, String>,
+    all: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// `vms.settings` (plan B206)
+#[derive(Deserialize)]
+struct SettingsParams {
+    name: String,
+    /// New values by module ("author/name") and field
+    #[serde(default)]
+    fields: std::collections::BTreeMap<String, std::collections::BTreeMap<String, Value>>,
+    /// Fields to empty (back to their default; a secret forgotten), by module
+    #[serde(default)]
+    clear: std::collections::BTreeMap<String, Vec<String>>,
+    /// Hand them to the running VM at once (a job); false: the caller does it (`vms.setup`) or the next start
+    #[serde(default = "yes")]
+    apply: bool,
 }
 
 #[derive(Deserialize)]
@@ -4034,6 +4159,9 @@ struct BuildParams {
     /// macOS: show the build VM in a window (to watch where it waits); NixOS builds ignore it
     #[serde(default)]
     window: bool,
+    /// Its modules' build fields (plan B206) by module ("author/name") and field; left out: the defaults
+    #[serde(default)]
+    fields: std::collections::BTreeMap<String, std::collections::BTreeMap<String, Value>>,
 }
 
 /// The macOS bases (none on a host without macOS guests)
@@ -4275,7 +4403,7 @@ pub(crate) fn build_choice(
                 .ok_or_else(|| RpcError::from(vm_err!(codes::NOT_FOUND, "No locale \"{l}\"")))?,
         ),
     };
-    Ok(BuildChoice { credential, look, locale })
+    Ok(BuildChoice { credential, look, locale, fields: Default::default() })
 }
 
 /// What `images.build` takes for a macOS build besides the password

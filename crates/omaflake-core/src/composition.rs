@@ -445,7 +445,7 @@ mod tests {
             own_keys: false,
             unfree: false,
             files: vec![],
-            inputs: vec![],
+            fields: vec![],
             setup: None,
             actions: actions
                 .iter()

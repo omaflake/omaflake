@@ -647,6 +647,8 @@ impl App {
                         (k, value.as_str().map(str::to_string).unwrap_or_else(home_slash))
                     }
                     "number" => ("number".into(), t(&value)),
+                    // A secret (plan B206): typed hidden, never shown again
+                    "secret" => ("password".into(), String::new()),
                     _ => ("text".into(), value.as_str().unwrap_or_default().to_string()),
                 };
                 self.modal = Some(Modal::Prompt(Prompt {

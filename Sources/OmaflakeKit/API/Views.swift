@@ -322,7 +322,7 @@ public struct Pager: Decodable, Sendable, Equatable {
     public var next: ViewAction?
 }
 
-public enum FieldKind: String, OpenEnum { case toggle, text, number, choice, path, info, color, unknown }
+public enum FieldKind: String, OpenEnum { case toggle, text, number, choice, path, info, color, secret, unknown }
 
 /// A form field: on a form page the UI keeps the user's value under `params.values.<valueParam>` of the page (and it
 /// lands in the page action's params at `param`); in Settings `set` stores it
@@ -1588,6 +1588,8 @@ public enum PageModel: Sendable, Equatable {
         // Volumes (plan B187): the credentials' list and form
         case "volumes": self = .credentials(try CredentialsPage(from: decoder))
         case "volume", "volumeMount": self = .credential(try CredentialPage(from: decoder))
+        // A VM's module settings (plan B206): a credential form's shape
+        case "vmSettings": self = .credential(try CredentialPage(from: decoder))
         // The first start's questions (plan B144): a credential form's shape
         case "welcome": self = .credential(try CredentialPage(from: decoder))
         case "recipeStudio": self = .studio(try RecipeStudioPage(from: decoder))

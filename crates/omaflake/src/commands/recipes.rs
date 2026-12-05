@@ -169,6 +169,13 @@ fn build_in_service(
     if let Some(b) = base {
         params["base"] = json!(b);
     }
+    // Its modules' build fields (plan B206): built into the image
+    if !a.set.is_empty() {
+        let modules = super::settings::fields_of_recipe(recipe)?;
+        let hint = format!("omaf recipes show {}", RecipeId::qualified(recipe));
+        params["fields"] =
+            json!(super::settings::parse(&modules, &[omaflake_sdk::types::FieldWhen::Build], &a.set, None, &hint)?);
+    }
     let job = rpc("images.build", params)?;
     eprintln!("Building in the omaflake service (job {}) – Ctrl-C cancels it", job["id"].as_str().unwrap_or("?"));
     let mut print = |lines: &[String]| {
@@ -306,6 +313,9 @@ pub fn build(a: &cli::Build) -> Outcome {
         // The service takes the base's credential itself
         let base = mac.as_ref().map(|(_, b, _, _)| b.to_string_lossy().into_owned());
         return build_in_service(&client, &env, &recipe, &choice, base, a);
+    }
+    if !a.set.is_empty() {
+        return Err(Error::new("--set needs the omaflake service – not with VM_FLAKE").into());
     }
     // From here Ctrl-C cancels cleanly: the running step stops, a macOS build VM is forced off, its folder deleted
     let token = Cancellation::new();

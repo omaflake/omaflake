@@ -30,6 +30,7 @@ pub mod keys;
 pub mod locales;
 pub mod look_studio;
 pub mod looks;
+pub mod module_fields;
 pub mod modules;
 pub mod networks;
 pub mod new_vm;
@@ -67,7 +68,7 @@ use omaflake_sdk::views::activity::ActivityEntry;
 use omaflake_sdk::views::{HostOs, PageRef};
 
 /// Every page `views.get` knows
-pub const PAGES: [&str; 37] = [
+pub const PAGES: [&str; 38] = [
     "home",
     "welcome",
     "vms",
@@ -105,6 +106,7 @@ pub const PAGES: [&str; 37] = [
     "volumes",
     "volume",
     "volumeMount",
+    "vmSettings",
 ];
 
 /// The last `updates.check` (the Doctor's "Updates" line)
@@ -324,6 +326,12 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
                     p.vm,
                     p.volume
                 ))
+            })?)
+        }
+        "vmSettings" => {
+            let p: omaflake_sdk::views::vms::VmSettingsParams = page_params(p)?;
+            to_value(vms::settings_page(ctx, &p).ok_or_else(|| {
+                RpcError::from(crate::vm_err!(omaflake_sdk::codes::NOT_FOUND, "Instance \"{}\" does not exist", p.name))
             })?)
         }
         "networkMember" => {

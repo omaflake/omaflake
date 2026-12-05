@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://omaflake.dev/schema/module/v4.json",
   "title": "omaflake module (module.toml)",
-  "description": "module.toml (plan B142; v2, plan B147: modes, several keys and modes, after, does, own, title_de): what a module is – its version, the capabilities it provides and needs, the modules it enhances, and the actions people can bind keys to. Its Nix is default.nix next to it. v3 (plan B198): `files`, files the module needs to be built. v4 (plan B206): `inputs` and `setup` – values a VM's module needs after the start (a runner's token), given to a command in the guest, never to Nix.",
+  "description": "module.toml (plan B142; v2, plan B147: modes, several keys and modes, after, does, own, title_de): what a module is – its version, the capabilities it provides and needs, the modules it enhances, and the actions people can bind keys to. Its Nix is default.nix next to it. v3 (plan B198): `files`, files the module needs to be built. v4 (plan B206): `fields` – what the module asks for, at the build (built into the image, `omaflake.fields.<name>` in its Nix; v3's files are file fields of the build) or for a VM (handed to the `setup` command in the guest, never to Nix) – and `setup`.",
   "type": "object",
   "additionalProperties": false,
   "patternProperties": {
@@ -180,21 +180,119 @@
         }
       }
     },
-    "files": {
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "description": "The command in the guest that takes a VM's values (plan B206): called as `<command> --omaflake-setup` over SSH at the VM's first start and after an always field changed; reads one JSON object – every create and always field in its own type, null without a value, a file as its path in the guest – on standard input and exits 0 when it is done. Required with fields of when create or always.",
+      "properties": {
+        "command": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$",
+          "description": "A command on the guest's PATH"
+        }
+      }
+    },
+    "fields": {
       "type": "array",
-      "description": "Files the module needs to be built, which nobody may pass on (Xcode): fixed-output paths of the Nix Store, filled once from a file of this computer – found by itself in `search`, or chosen (plan B198)",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "name",
-          "hash"
+          "type",
+          "when",
+          "title"
         ],
         "properties": {
           "name": {
             "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "description": "The key in the JSON the setup command reads and in the Nix module's omaflake.fields"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "secret",
+              "file",
+              "choice",
+              "number",
+              "switch"
+            ],
+            "description": "secret: typed hidden, never built into an image (not with when = build); file: for the build a fixed-output path of the Nix Store (store, hash), for a VM copied into it, the command gets its path in the guest"
+          },
+          "when": {
+            "enum": [
+              "build",
+              "create",
+              "always"
+            ],
+            "description": "build: asked on the build page, built into the image; create: asked once in the New VM form; always: in the New VM form and later in the VM's settings"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title_de": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          },
+          "help_de": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean",
+            "default": false,
+            "description": "Nothing is handed over (create, always) or built (build) while it has no value; a default counts, a secret counts once the command took one"
+          },
+          "default": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "description": "The value while none is given – in the field's type; not for secret and file"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "description": "A choice's values"
+          },
+          "min": {
+            "type": "integer"
+          },
+          "max": {
+            "type": "integer"
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "accept": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]+$"
+            },
+            "description": "A file's extensions, without the dot"
+          },
+          "keep": {
+            "type": "boolean",
+            "default": false,
+            "description": "A secret kept for the VM (Keychain, Secret Service) after the command took it; else forgotten"
+          },
+          "store": {
+            "type": "string",
             "pattern": "^[^/]+$",
-            "description": "Its name in the Nix Store – the `name` of the module's `requireFile`"
+            "description": "A file of the build: the requireFile's name in the Nix Store"
           },
           "hash": {
             "type": "string",
@@ -208,10 +306,6 @@
             ],
             "default": "recursive",
             "description": "recursive: a folder or file as a NAR (`nix-store --add-fixed --recursive`); flat: a file"
-          },
-          "title": {
-            "type": "string",
-            "description": "What it is, for people (\"Xcode 27.2\")"
           },
           "from": {
             "type": "array",
@@ -233,76 +327,8 @@
             "description": "Where to download it"
           }
         }
-      }
-    },
-    "inputs": {
-      "type": "array",
-      "description": "Values the module needs for a VM after it started (plan B206): asked when the user sets the VM up (\"Set Up …\", `omaf setup`) and handed to `setup.command` on standard input as one JSON object – never written to Nix, a recipe or an image",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "name",
-          "title"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,31}$",
-            "description": "Its key in the JSON object"
-          },
-          "title": {
-            "type": "string"
-          },
-          "title_de": {
-            "type": "string"
-          },
-          "help": {
-            "type": "string",
-            "description": "Where to get it, what it is for"
-          },
-          "help_de": {
-            "type": "string"
-          },
-          "secret": {
-            "type": "boolean",
-            "default": false,
-            "description": "Asked hidden; kept only in the Keychain or the Secret Service"
-          },
-          "keep": {
-            "type": "boolean",
-            "default": false,
-            "description": "Kept for the VM: the next setup asks it again with this value ready, a setup at every start uses it"
-          },
-          "default": {
-            "type": "string",
-            "description": "Offered when nothing is kept (not for a secret); \"\" makes the input optional"
-          }
-        }
-      }
-    },
-    "setup": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "command"
-      ],
-      "description": "The command in the guest that takes the inputs (plan B206): called as `<command> --omaflake-setup` over SSH, reads one JSON object (every value a string) on standard input and exits 0 when it is done. Required with `inputs`.",
-      "properties": {
-        "command": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$",
-          "description": "A command on the guest's PATH"
-        },
-        "run": {
-          "enum": [
-            "once",
-            "every-start"
-          ],
-          "default": "once",
-          "description": "once: when the user sets the VM up; every-start: again at each start, with the kept values (every input needs keep)"
-        }
-      }
+      },
+      "description": "What the module asks for (plan B206)"
     }
   }
 }

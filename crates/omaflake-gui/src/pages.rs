@@ -2181,6 +2181,20 @@ pub fn field_view<'a>(app: &'a App, page: &str, field: &'a Field, store: bool) -
                 .align_y(Alignment::Center)
                 .into()
         }
+        // A secret (plan B206): typed hidden, kept in the form only; the placeholder says whether one is kept
+        FieldKind::Secret => {
+            let current = value.as_str().unwrap_or_default().to_string();
+            let placeholder = field.placeholder.as_ref().map(s).unwrap_or_default();
+            let mut input = text_input(&placeholder, &current)
+                .secure(true)
+                .padding(spacing::M)
+                .size(text_size::CALLOUT)
+                .style(if field.error.is_some() { style::input_error } else { style::input });
+            if enabled {
+                input = input.on_input(move |t| set(json!(t)));
+            }
+            row![container(label).width(150), input].spacing(spacing::L).align_y(Alignment::Center).into()
+        }
         FieldKind::Info => {
             let t: Option<Text> = serde_json::from_value(value.clone()).ok();
             let shown = t.as_ref().map(s).unwrap_or_else(|| value.as_str().unwrap_or_default().to_string());
@@ -2279,6 +2293,7 @@ pub mod tests {
             "volumes" => "volumes",
             "volume" => "volume",
             "volumeMount" => "volumeMount",
+            "vmSettings" => "vmSettings",
             "welcome" => "welcome",
             "recipeStudio" => "recipeStudio",
             "keymapStudio" => "keymapStudio",

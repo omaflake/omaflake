@@ -14,7 +14,7 @@ pub mod packages;
 pub mod profiles;
 pub mod recipes;
 pub mod service;
-pub mod setup;
+pub mod settings;
 pub mod sources;
 pub mod status;
 pub mod ui;
@@ -118,7 +118,7 @@ pub fn run(command: Command) -> Outcome {
         Command::Stop(a) => instances::stop(&a),
         Command::Reset(a) => instances::reset(&a.name, a.yes),
         Command::Upgrade(a) => instances::upgrade(&a.name, a.keep),
-        Command::Setup(a) => setup::run(&a.name, a.module.as_deref(), &a.set, a.stdin.as_deref(), a.list),
+        Command::Settings(a) => settings::run(&a.name, &a.set, a.stdin.as_deref(), &a.clear, a.list),
         Command::Remove(a) => instances::remove(&a.name, a.yes),
         Command::List(a) => instances::list(&a),
         Command::Export { command } => match command {

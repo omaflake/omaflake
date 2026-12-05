@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://omaflake.dev/schema/setup/v1.json",
-  "title": "omaflake setup of a VM",
-  "description": "setup.json in a VM package (plan B206): which of its modules were set up when, and which inputs are kept for it – their names; a kept secret is in the Keychain or the Secret Service (account vm-setup:<VM's omaflake ID>:<module>:<input>), only plain values are here.",
+  "title": "omaflake module values of a VM",
+  "description": "setup.json in a VM's folder (plan B206): the values of its modules' fields for a VM (create, always) and whether the VM has them. A secret is in the Keychain or the Secret Service (account vm-field:<VM's omaflake ID>:<module>:<field>) – only its name is here.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,29 +14,51 @@
     },
     "modules": {
       "type": "object",
-      "description": "By module id (\"omaflake.macos.github-runner\")",
+      "description": "By module as the recipe names it (\"omaflake/github-runner\")",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When it was last set up; missing: not since the VM was reset"
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ]
+            },
+            "description": "The values given – never a secret's; a file's is its path on this computer"
           },
-          "kept": {
+          "secrets": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "The inputs kept for the VM"
+            "description": "The secrets in the Keychain or the Secret Service"
           },
-          "values": {
-            "type": "object",
-            "additionalProperties": {
+          "newSecrets": {
+            "type": "array",
+            "items": {
               "type": "string"
             },
-            "description": "The kept plain values – never a secret"
+            "description": "Secrets given since the command last ran"
+          },
+          "applied": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the command last took the values; missing: not since the VM was created, reset or upgraded"
+          },
+          "appliedValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ]
+            },
+            "description": "The values it took then"
           }
         }
       }

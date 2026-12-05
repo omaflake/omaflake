@@ -139,4 +139,7 @@ pub struct BuildValues {
     pub window: Option<bool>,
     /// macOS: from the credential's unchained base (plan B184)
     pub unchained: Option<bool>,
+    /// The modules' build fields (plan B206), each under "field:<module>:<name>"
+    #[serde(flatten)]
+    pub fields: std::collections::BTreeMap<String, serde_json::Value>,
 }

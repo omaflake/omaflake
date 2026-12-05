@@ -605,6 +605,8 @@ pub fn page(ctx: &Ctx, name: &str, model: &Value) -> Page {
         "network" => credential(ctx, "network", model, &mut p),
         "volume" => credential(ctx, "volume", model, &mut p),
         "volumeMount" => credential(ctx, "volumeMount", model, &mut p),
+        // A VM's module settings (plan B206): a credential form's shape
+        "vmSettings" => credential(ctx, "vmSettings", model, &mut p),
         "networkMember" => credential(ctx, "networkMember", model, &mut p),
         "locale" => credential(ctx, "locale", model, &mut p),
         "profile" => credential(ctx, "profile", model, &mut p),

@@ -329,6 +329,19 @@ pub fn new(a: &cli::New) -> Outcome {
             wanted.iter().map(|(v, m)| json!({"volume": v, "as": m, "create": !known(v)})).collect();
         params["volumes"] = json!(list);
     }
+    // Its modules' fields (plan B206): those given, then in a terminal each required one still missing
+    let modules = super::settings::fields_of_recipe(image.recipe())?;
+    let whens = [omaflake_sdk::types::FieldWhen::Create, omaflake_sdk::types::FieldWhen::Always];
+    let mut fields =
+        super::settings::parse(&modules, &whens, &a.set, a.stdin.as_deref(), "omaf recipes show <recipe>")?;
+    if std::io::IsTerminal::is_terminal(&std::io::stdin()) && a.stdin.is_none() {
+        super::settings::ask(&modules, &mut fields, &|_, f| {
+            whens.contains(&f.when) && f.required && f.default.is_none()
+        })?;
+    }
+    if !fields.is_empty() {
+        params["fields"] = json!(fields);
+    }
     service::rpc("vms.create", params)?;
     if !only_named {
         for (v, m) in &wanted {

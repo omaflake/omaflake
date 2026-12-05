@@ -76,6 +76,10 @@ struct FormField: View {
         case .text:
             TextField(label, text: Binding(get: { value.string ?? "" }, set: { set(.string($0), typing: true) }),
                       prompt: field.placeholder.map { Text(verbatim: model.t($0)) })
+        case .secret:
+            // Typed hidden (plan B206); the placeholder says whether one is kept
+            SecureField(label, text: Binding(get: { value.string ?? "" }, set: { set(.string($0), typing: true) }),
+                        prompt: field.placeholder.map { Text(verbatim: model.t($0)) })
         case .number:
             let n = Int(value.double ?? 0)
             // The label names the value ("CPU cores: 4"): drawn with the value as it is now

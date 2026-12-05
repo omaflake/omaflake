@@ -15,12 +15,15 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Added
 
-- **Set up a VM's modules while it runs – secrets included** – a module can ask for what it needs once the VM is
-  there, such as the URL and registration token of a GitHub Actions runner: **Set Up …** on the VM's page (or
-  `omaf setup <vm>`) asks for each value, secrets hidden, and hands them to the module in the VM over SSH. Nothing of
-  it goes into the recipe, the image, the Nix Store or a log; what a module keeps for the VM is in the Keychain (a
-  secret) or the VM's folder, and goes when the VM is removed. The catalog's GitHub runner recipes use it from their
-  version 2.0.0 (module format v4 – older omaflakes cannot build them).
+- **Modules ask for values – in the New VM form, in a VM's settings, in the image** – a module can ask for what it
+  needs (module format v4, `[[fields]]`): text, secrets, files, choices, numbers and switches, each built into the
+  image (a seed for what the image generates – never a secret), asked once when the VM is created, or changeable later
+  in the VM's **Settings …** (`omaf settings <vm>`). The New VM form shows each module's fields at its end, the build
+  page a module's build values; `omaf new --set` and `omaf build --set` give them in a terminal. A running VM gets new
+  values at once, else at its next start; a VM still missing a required value says so in the list. Secrets stay out of
+  the recipe, the image, the Nix Store and every log, in the Keychain only as long as needed. The catalog's GitHub
+  runner recipes ask their repository URL and registration token this way from their version 2.1.0 (older omaflakes
+  cannot build them).
 
 ### Changed
 

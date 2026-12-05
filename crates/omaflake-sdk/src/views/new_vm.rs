@@ -72,6 +72,9 @@ pub struct NewVmValues {
     /// NixOS guests (plan B171)
     pub displays: Option<u32>,
     pub start: Option<bool>,
+    /// The modules' fields (plan B206), each under "field:<module>:<name>" ("field:omaflake/github-runner:url")
+    #[serde(flatten)]
+    pub fields: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -166,6 +166,39 @@ pub(crate) fn page(ctx: &Ctx, p: &BuildParams) -> BuildPage {
         ));
         fields.push(u);
     }
+    // Its modules' build fields (plan B206): the values are built into the image – the newest image's are offered
+    let built: std::collections::BTreeMap<String, std::collections::BTreeMap<String, serde_json::Value>> = r
+        .and_then(|r| r.image.as_ref())
+        .and_then(|name| ctx.images.iter().find(|i| &i.name == name))
+        .map(|i| i.fields.clone())
+        .unwrap_or_default();
+    let mut build_fields: std::collections::BTreeMap<String, std::collections::BTreeMap<String, serde_json::Value>> =
+        Default::default();
+    let mut fields_error = None;
+    let mut has_build_fields = false;
+    for m in parts.map(|x| x.fields.as_slice()).unwrap_or_default() {
+        for f in m.fields.iter().filter(|f| {
+            f.when == omaflake_sdk::types::FieldWhen::Build && f.kind != omaflake_sdk::types::FieldType::File
+        }) {
+            has_build_fields = true;
+            let typed = super::module_fields::typed_of(&p.values.fields, &m.reference, &f.name);
+            let current = built.get(&m.reference).and_then(|v| v.get(&f.name));
+            let (mut field, value) =
+                super::module_fields::field(ctx, &m.reference, f, typed, current, Default::default());
+            field.label = Text::verbatim(format!("{} – {}", m.title, f.title_in(ctx.language.as_deref())));
+            if fields_error.is_none() {
+                if let Some(e) = &field.error {
+                    fields_error = Some(tf!("%@: %@", f.title_in(ctx.language.as_deref()), e.text.clone()));
+                } else if f.required && f.default.is_none() && value.is_none() {
+                    fields_error = Some(tf!("%@ needs a value", f.title_in(ctx.language.as_deref())));
+                }
+            }
+            if let Some(v) = value {
+                build_fields.entry(m.reference.clone()).or_default().insert(f.name.clone(), v);
+            }
+            fields.push(field);
+        }
+    }
     let missing = parts.is_some_and(|x| x.issues.iter().any(omaflake_sdk::models::Issue::blocks));
     let mut notes = parts.map(|x| super::recipes::notes(ctx, &p.recipe, x)).unwrap_or_default();
     // A locale the recipe is not made for: a warning, the build stays possible (plan B141)
@@ -182,6 +215,13 @@ pub(crate) fn page(ctx: &Ctx, p: &BuildParams) -> BuildPage {
         if let Some(text) = text {
             notes.push(Hint::new("warning", text, Tone::Warning));
         }
+    }
+    if has_build_fields {
+        notes.push(Hint::new(
+            "doc",
+            Text::new("The modules' values are built into the image: everyone who has the image can read them – no passwords or tokens"),
+            Tone::Normal,
+        ));
     }
     // Files its modules need (plan B198): added from this computer at the build's start, or to be chosen
     for f in parts.map(|x| x.files.as_slice()).unwrap_or_default().iter().filter(|f| !f.present) {
@@ -251,6 +291,9 @@ pub(crate) fn page(ctx: &Ctx, p: &BuildParams) -> BuildPage {
             if unchained {
                 build.params["unchained"] = json!(true);
             }
+            if !build_fields.is_empty() {
+                build.params["fields"] = json!(build_fields);
+            }
             // No password is asked: NixOS needs none, macOS takes the base credential's (plan B139)
             build = build
                 .enabled_if(!no_credential, Some(Text::new("Create a credential first – the key at the top")))
@@ -260,6 +303,7 @@ pub(crate) fn page(ctx: &Ctx, p: &BuildParams) -> BuildPage {
                 .enabled_if(r.is_none_or(|r| r.runs_here), r.map(|r| super::recipes::not_here(ctx, &r.systems)))
                 .enabled_if(blockers.is_empty(), Some(tf!("Open the Doctor first: %@", blocker_titles(&blockers))))
                 .enabled_if(!missing, Some(Text::new("Install what the recipe is made of first")))
+                .enabled_if(fields_error.is_none(), fields_error.clone())
                 .enabled_if(
                     !mac || has_base,
                     Some(Text::new(

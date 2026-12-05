@@ -128,7 +128,7 @@ pub fn decode(page: &str, v: Value) -> Model {
         "network" | "networkMember" => de(v, Model::Credential),
         // Volumes (plan B187): the credentials' list and form
         "volumes" => de(v, Model::Credentials),
-        "volume" | "volumeMount" => de(v, Model::Credential),
+        "volume" | "volumeMount" | "vmSettings" => de(v, Model::Credential),
         // The first start's questions (plan B144): a credential form's shape
         "welcome" => de(v, Model::Credential),
         "recipeStudio" => de(v, Model::Studio),

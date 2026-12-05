@@ -64,7 +64,12 @@ fn image_v3_to_v4(_: &mut Map<String, Value>) -> Result<()> {
     Ok(())
 }
 
-static IMAGE_STEPS: [Step; 4] = [image_v0_to_v1, image_v1_to_v2, image_v2_to_v3, image_v3_to_v4];
+/// image.json 4 → 5 (plan B206): `fields` – optional, an image from before was built with every default
+fn image_v4_to_v5(_: &mut Map<String, Value>) -> Result<()> {
+    Ok(())
+}
+
+static IMAGE_STEPS: [Step; 5] = [image_v0_to_v1, image_v1_to_v2, image_v2_to_v3, image_v3_to_v4, image_v4_to_v5];
 
 /// Contents of `image.json` (Swift `ImageStore.Info`). Keys: recipe, recipeSource, author, kind, system, name,
 /// source, revision, storePath, look, created (`.iso8601`); None fields left out.
@@ -111,6 +116,10 @@ pub struct ImageInfo {
     /// its recipe's current image, and not deleted with a recipe's older images
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unchained: bool,
+    /// The modules' build fields it was built with (plan B206), by module ("author/name") and field – what a rebuild
+    /// asks for again; the fields left at their defaults are not here
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub fields: std::collections::BTreeMap<String, std::collections::BTreeMap<String, Value>>,
     #[serde(with = "omaflake_sdk::time::iso8601")]
     pub created: Date,
 }
@@ -131,6 +140,7 @@ impl ImageInfo {
                 .and_then(|id| crate::credentials::Credentials::new(paths.clone()).get(id)),
             look: self.look_choice.clone().or_else(|| self.look.clone()),
             locale: self.locale.as_deref().and_then(|id| crate::locales::Locales::new(paths.clone()).get(id)),
+            fields: self.fields.clone(),
         }
     }
 
@@ -141,6 +151,7 @@ impl ImageInfo {
         self.credential_name = choice.credential.as_ref().map(|c| c.name.clone());
         self.locale = choice.locale.as_ref().map(|l| l.id.clone());
         self.locale_name = choice.locale.as_ref().map(|l| l.name.clone());
+        self.fields = choice.fields.clone();
     }
 
     /// Author and name come from the recipe ID ("local" and the ID itself when it has no parts); pass
@@ -174,6 +185,7 @@ impl ImageInfo {
             locale: None,
             locale_name: None,
             unchained: false,
+            fields: Default::default(),
             created,
         }
     }
@@ -996,9 +1008,9 @@ mod tests {
         let i = ImageStore::read_info(&dir).unwrap();
         assert!(i.recipe == "omaflake.macos.minimal" && i.system == "aarch64-darwin");
         let written = fs::read_to_string(dir.join("image.json")).unwrap();
-        assert!(written.contains("https://omaflake.dev/schema/image/v4.json") && !written.contains("flavor"));
+        assert!(written.contains("https://omaflake.dev/schema/image/v5.json") && !written.contains("flavor"));
         // the keys are the schema's, its required ones are there
-        let schema_file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/schema/image/v4.json");
+        let schema_file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/schema/image/v5.json");
         let schema: Value = serde_json::from_slice(&fs::read(schema_file).unwrap()).unwrap();
         let object: Map<String, Value> = serde_json::from_str(&written).unwrap();
         let properties = schema["properties"].as_object().unwrap();
