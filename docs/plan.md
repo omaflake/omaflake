@@ -486,7 +486,16 @@ Lume (trycua) only after a license review (OPEN).
 
 ---
 
-## 8. Next steps (as of 2026-11-27)
+## 8. Next steps (as of 2026-12-05)
+
+**Release 0.9.0 (prepared 2026-12-05, not tagged):** B204 (the review: parts are data, one write path through the
+service, one client state machine, releases not checked twice – and its leftovers: QEMU from the release's tag, commas
+in QEMU paths, the switch's port security, `CoreEndToEndTests` in CI, the VM commands checked with real VMs), B205 (a
+larger disk reaches macOS VMs, made on the Mac at the next start; until then it can go back), B206 (module fields:
+build, create and always values, secrets in the Keychain, the New VM form, a VM's Settings, `omaf settings`) and the
+Keychain wait's message. The catalog's branch `b206-module-setup` (github-runner 2.1.0 on module/v4) goes to the
+catalog's main only after the tag. OPEN before the tag: a real runner registration with the 2.1.0 modules (needs a
+registration token), the CI of the pull request, the image flake's `omaflake` input locked at the release's code.
 
 **Release 0.8.5 (2026-11-28):** B202 – the image flake takes module/v3, so the catalog's `xcode` builds (0.8.3 and
 0.8.4 refused it) – and B203 – `omaf build` without the service adds the needed files too. Checked before the tag with
@@ -769,12 +778,28 @@ omaflake-catalog` as CLAUDE.md says.
 - *CI:* a tag starts only release.yml, which asks for CI's result of the commit and takes the app CI built; the
   crates are published as packed (`--no-verify`). To do by the maintainer: crates.io's trusted publisher of every
   crate names the workflow `release.yml` now (was `ci.yml`), environment `crates-io`.
-*Not checked:* nothing was run in a VM – the VM commands through the service (`new`, `start`, `stop`, `reset`, `rm`,
+*Not checked (2026-11-28):* nothing was run in a VM – the VM commands through the service (`new`, `start`, `stop`, `reset`, `rm`,
 `upgrade`, `set`), the runner and clipboard changes on a real guest, the Linux app in a window, the workflows on
 GitHub. *Left OPEN from the review:* QEMU installed from a moving `main` (`Prerequisites::INSTALL_QEMU`), the `/tmp`
 socket fallback, the switch's unbounded flow table and missing port security, comma-escaping of paths in QEMU
 options, a CI job that builds an image and boots it; `CoreEndToEndTests` (Swift, with `OMAF_BIN`) fails since recipes come
 from sources – its recipe is still the flake's `lib.recipeDefaults` – and is therefore not in CI yet.
+*Closed for 0.9.0 (2026-12-05):* the VM commands through the service checked with real VMs in a development data
+folder (the bundled development app): macOS – `new` (the clone made larger on the Mac, B205), `start`, `wait`, `ssh`,
+`set` (disk while running, back down, below refused), `stop`, `start` (the disk grown), `reset` (a fresh clone, grown
+again; the module values pending again), `rm` (the Keychain item gone); NixOS – `new --image <older>`, `set --cpus
+--memory --disk`, `start` (the overlay grown, the guest's file system 73.6 GB), `stop`, `upgrade` (to the current
+image, its size kept), `reset`, `rm`. QEMU now from the release's tag (`INSTALL_QEMU`/`UPGRADE_QEMU` name
+`github:omaflake/omaflake/v<version>#qemu`; an update removes the profile element first). Paths in QEMU option lists
+have their commas doubled (`qemu_command::opt`: firmware, efivars, disk, sockets, serial log, volumes, networks). The
+switch: a source address another connected port uses is dropped (no port takes another's traffic), a port sends from
+at most 8 addresses, a group address is never a source, at most 256 ports – so table and flows stay as small as the
+network. `CoreEndToEndTests` installs its recipe from a local folder source of its own and runs in CI (the omaf of
+the Rust tests). The Keychain wait (below) says itself. *Still OPEN:* the `/tmp` socket fallback (used only when the
+data folder's path is too long for a socket); the clipboard changes on a real guest (testing them would replace the
+Mac's clipboard); the Linux app in a window (no Linux desktop here); a CI job that builds an image and boots it
+(needs a runner with KVM); a source offering a *new* version under another author's name (author signature or
+content hash – the maintainer's call, after 0.9.0).
 
 **B203 (2026-11-28, found by the end-to-end check before 0.8.5): `omaf build` without the service skipped the needed
 files.** With no core service running, `omaf build` builds in its own process – a second way B198 missed: it never
@@ -790,9 +815,13 @@ Dock, the licence accepted and `swift run` of a SwiftUI package working.
 signature) reading a credential's password makes macOS ask in a dialog whether it may; until someone answers, `omaf
 build` prints nothing and looks hung (seen: 15 minutes, `sample` in `SecItemCopyMatching`). With the Developer ID the
 question goes away (a stable signature). Until then: say "waiting for the Keychain – answer macOS's question" before
-the read (OPEN: where the service does it, the app could show it too).
+the read (OPEN: where the service does it, the app could show it too). *Built 2026-12-05:* every Keychain read and
+delete runs under `keychain_wait::watch` – after 3 s without an answer it says "Waiting for the Keychain – macOS asks
+whether omaflake may read its item; answer its dialog": in the service a warning message to every client, in a
+terminal on standard error. *Seen in B206's check:* a `target/debug/omaf` starts a service of its own and makes macOS
+ask for the bundled app's items.
 
-**B205 (2026-11-28, found on the Mac; planned – not built): a larger disk does not reach macOS VMs with System
+**B205 (2026-11-28, found on the Mac; built 2026-12-05 – see the end): a larger disk does not reach macOS VMs with System
 Integrity Protection on.** A macOS VM grown from 80 to 120 GB (B164) still had an 80 GB system container after its
 restart. `/var/log/omaflake-grow-disk.log` in the guest: `diskutil repairDisk` grew the partition map, then `diskutil
 eraseVolume free free disk0s3` on the fallback recovery container (`Apple_APFS_Recovery`, 5.4 GB, behind the system
@@ -833,6 +862,22 @@ window itself.
 4. `omaflake-grow-disk` in `nix/modules/darwin-guest.nix` goes, or stays only where it can work.
 5. Check on the Mac: a grown normal VM and a grown unchained VM start normally and into Recovery; then docs (api.md
    `vms.set`, cli.md `omaf set --disk`, macos-base.md, B164's note) and the changelog.
+*Built (2026-12-05):* step 1 in `mac_disk.rs` – at a start (and when a clone is made) a macOS VM's disk.img gets the
+size the VM is set to; its GPT is read (512- or 4096-byte blocks, both CRCs checked), the Apple_APFS_Recovery entry
+behind the last Apple_APFS partition zeroed, the backup header and entries written to the new end, both CRCs and the
+protective MBR's size; then `hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount`, `diskutil apfs
+resizeContainer <dev>s<entry+1> 0`, detach. `needs_growing`: the backup is not at the end, or more than 1 GiB lies
+behind the last partition – so a disk an older omaflake made larger (its guest repaired the GPT but could not
+resize) is grown too. The maintainer's wish with it: a larger size is made only at the next start, so until then it
+can go back down to the disk it has (`Vm.diskGBNow`: a qcow2's virtual size, disk.img's length) – `vms.set diskGb`
+also while the VM runs; the NixOS overlay grows at the start too. `omaflake-grow-disk` is gone from darwin-guest.nix
+(step 4). Steps 2 and 3 are not needed (the maintainer: 80 GB stays the base's size; every grow drops the fallback
+recovery itself). *Checked:* unit tests on a synthetic GPT; an APFS clone of the development runner image's disk
+(80 GB) grown to 120 GB without sudo – 128.3 GB container, `diskutil verifyDisk` "The partition map appears to be
+OK"; a real VM (macOS github-runner, base 26B131, SIP enabled): created at 150 GB (`/` 150 Gi), set to 180 then 160
+while running, 140 refused, after stop/start `/` 160 Gi (container 171.3 GB), after `reset` again 160 Gi. Recovery
+after the same change was checked by hand before (above); not again with omaflake's own grow. OPEN: `hdiutil attach
+-nomount` is deprecated on macOS 27 ("use diskutil image attach --noMount") – it still works.
 
 **B206 (2026-12-05, the maintainer: "Wäre es möglich für Module auch die Eingabe von Passwörter/Token/Secrets zu
 erlauben – also nicht als Klartext gespeichert?"; built 2026-12-05 on the branches `b206-module-setup` of omaflake and

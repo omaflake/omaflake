@@ -235,9 +235,9 @@ impl QemuCommand {
             "-m".into(),
             format!("{}G", c.memory_gb),
             "-drive".into(),
-            format!("if=pflash,format=raw,readonly=on,file={}", self.firmware),
+            format!("if=pflash,format=raw,readonly=on,file={}", opt(&self.firmware)),
             "-drive".into(),
-            format!("if=pflash,format=raw,file={}", p.efivars().display()),
+            format!("if=pflash,format=raw,file={}", opt(p.efivars())),
             // No boot wait in the firmware (plan B155): EDK2 counts down "Start boot option" for its Timeout variable
             // (5 s) unless QEMU passes a splash time – then that, here 0 (QemuBootOrderLib, GetFrontPageTimeoutFromQemu)
             "-boot".into(),
@@ -246,7 +246,7 @@ impl QemuCommand {
             // slot – the UEFI boot entry stored in efivars then no longer matched and the VM fell into the UEFI
             // shell (plan B32). bootindex=0 also lets the firmware pick the disk over such a stale entry.
             "-drive".into(),
-            format!("if=none,id=hd0,format=qcow2,file={}", p.disk().display()),
+            format!("if=none,id=hd0,format=qcow2,file={}", opt(p.disk())),
             "-device".into(),
             format!("virtio-blk-pci,drive=hd0,bootindex=0,addr={}", slot::DISK),
             "-device".into(),
@@ -338,7 +338,7 @@ impl QemuCommand {
                 "-netdev".into(),
                 format!(
                     "stream,id=lan{i},server=off,addr.type=unix,addr.path={},reconnect-ms=1000",
-                    n.qemu_socket.to_string_lossy().replace(',', ",,")
+                    opt(&n.qemu_socket)
                 ),
                 "-device".into(),
                 format!("virtio-net-pci,netdev=lan{i},mac={},bus=lanport{i},id=lancard{i}", mac_text(&n.mac)),
@@ -346,7 +346,7 @@ impl QemuCommand {
         }
 
         for (i, ((name, folder), at)) in self.volumes.iter().zip(slot::VOLUMES).enumerate() {
-            let path = folder.to_string_lossy().replace(',', ",,");
+            let path = opt(folder);
             // With patch: Mac files appear in the guest as owned by the guest user → writable on both sides (plan B18).
             // Without patch: mapped-xattr, Mac files are read-only in the guest.
             let fsdev = if self.capabilities.guest_owner {
@@ -371,12 +371,12 @@ impl QemuCommand {
             "-device".into(),
             format!("virtio-serial-pci,addr={}", slot::SERIAL),
             "-chardev".into(),
-            format!("socket,id=qga0,path={},server=on,wait=off", p.qga_socket().display()),
+            format!("socket,id=qga0,path={},server=on,wait=off", opt(p.qga_socket())),
             "-device".into(),
             "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0".into(),
             // omaflake agent (spec §11.9): always there – hello and status, read by the omaf-runner bridge
             "-chardev".into(),
-            format!("socket,id=agent0,path={},server=on,wait=off", p.agent_socket().display()),
+            format!("socket,id=agent0,path={},server=on,wait=off", opt(p.agent_socket())),
             "-device".into(),
             format!("virtserialport,chardev=agent0,name={}", AgentProtocol::PORT_NAME),
         ]);
@@ -384,7 +384,7 @@ impl QemuCommand {
             // Clipboard with the Mac: the guest agent ↔ omaf-runner bridge (spawned by QemuRuntime::start)
             a.extend([
                 "-chardev".into(),
-                format!("socket,id=clip0,path={},server=on,wait=off", p.clip_socket().display()),
+                format!("socket,id=clip0,path={},server=on,wait=off", opt(p.clip_socket())),
                 "-device".into(),
                 "virtserialport,chardev=clip0,name=org.omaflake.clipboard".into(),
             ]);
@@ -393,17 +393,17 @@ impl QemuCommand {
             // The Mac's camera: guest agent (v4l2loopback /dev/video42) ↔ omaf-runner bridge, frames only on demand
             a.extend([
                 "-chardev".into(),
-                format!("socket,id=cam0,path={},server=on,wait=off", p.camera_socket().display()),
+                format!("socket,id=cam0,path={},server=on,wait=off", opt(p.camera_socket())),
                 "-device".into(),
                 "virtserialport,chardev=cam0,name=org.omaflake.camera".into(),
             ]);
         }
         a.extend([
             "-qmp".into(),
-            format!("unix:{},server=on,wait=off", p.qmp_socket().display()),
+            format!("unix:{},server=on,wait=off", opt(p.qmp_socket())),
             // Append instead of overwrite: old logs are kept
             "-chardev".into(),
-            format!("file,id=serial0,path={},append=on", p.serial_log().display()),
+            format!("file,id=serial0,path={},append=on", opt(p.serial_log())),
             "-serial".into(),
             "chardev:serial0".into(),
             "-pidfile".into(),
@@ -411,6 +411,12 @@ impl QemuCommand {
         ]);
         a
     }
+}
+
+/// A path inside a QEMU option list: a comma there is written twice, else QEMU reads it as the next option (plan B204 –
+/// a data folder or a volume with a comma in its name)
+fn opt(path: impl AsRef<std::path::Path>) -> String {
+    path.as_ref().to_string_lossy().replace(',', ",,")
 }
 
 #[cfg(test)]
@@ -457,6 +463,16 @@ mod tests {
 
     fn has(a: &[String], opt: &str, value: &str) -> bool {
         values(a, opt).iter().any(|v| v == value)
+    }
+
+    #[test]
+    fn commas_in_paths_are_doubled() {
+        assert_eq!(opt("/data/a,b/x, y/disk.qcow2"), "/data/a,,b/x,, y/disk.qcow2");
+        let p = InstancePaths::new(PathBuf::from("/vm,1/instances/t1"), None);
+        let a = QemuCommand::new("/fw,x.fd", p, vec![], DisplayMode::None).arguments(&default_config());
+        assert!(a.iter().any(|x| x == "if=none,id=hd0,format=qcow2,file=/vm,,1/instances/t1/disk.qcow2"), "{a:?}");
+        assert!(a.iter().any(|x| x == "if=pflash,format=raw,readonly=on,file=/fw,,x.fd"));
+        assert!(a.iter().any(|x| x.starts_with("unix:/vm,,1/instances/t1/")));
     }
 
     #[test]

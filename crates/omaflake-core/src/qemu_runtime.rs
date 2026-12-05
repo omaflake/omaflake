@@ -911,7 +911,12 @@ mod tests {
         let old = Prerequisites::new(p.clone()).qemu();
         assert_eq!(old.status, omaflake_sdk::models::PrerequisiteStatus::Limited);
         assert!(old.detail.ends_with("(3D, older patchset)"), "{}", old.detail);
-        assert_eq!(old.install.as_deref(), Some("nix profile upgrade qemu"));
+        assert_eq!(old.install.as_deref(), Some(crate::prerequisites::Prerequisites::UPGRADE_QEMU));
+        assert!(crate::prerequisites::Prerequisites::UPGRADE_QEMU.contains(concat!(
+            "omaflake/v",
+            env!("CARGO_PKG_VERSION"),
+            "#qemu"
+        )));
 
         let mut text = std::fs::read_to_string(&qemu).unwrap();
         text.push_str("# OMAFLAKE_LOADING_IMAGE\n");

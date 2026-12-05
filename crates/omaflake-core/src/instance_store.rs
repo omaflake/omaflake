@@ -284,6 +284,18 @@ impl InstanceStore {
             .map_err(|e| vm_err!("Growing the disk of {} failed: {}", config.name, e.message()))
     }
 
+    /// How large a VM's disk is now, in GB rounded up (plan B205): a NixOS VM's overlay its qcow2 header's virtual
+    /// size, a macOS VM's disk.img its length; none while it has no disk (not started yet, or ephemeral)
+    pub fn disk_gb_now(paths: &Paths, config: &InstanceConfig) -> Option<u32> {
+        let bytes = match config.guest_kind() {
+            omaflake_sdk::models::GuestKind::Nixos => qcow2_size(&paths.instance(&config.name).disk())?,
+            omaflake_sdk::models::GuestKind::Macos => {
+                fs::metadata(crate::mac_vm::MacVmBundle::new(paths.instance(&config.name).vm()).disk()).ok()?.len()
+            }
+        };
+        Some(bytes.div_ceil(1 << 30) as u32)
+    }
+
     /// Reset: the old state is deleted, a fresh overlay from the same image.
     pub fn reset(&self, name: &str) -> Result<()> {
         let config = self.load(name)?;
@@ -395,6 +407,14 @@ fn open_up_for_owner(path: &Path) {
             open_up_for_owner(&e.path());
         }
     }
+}
+
+/// A qcow2 file's virtual size: big-endian at byte 24 of its header, after the magic "QFI\xfb"
+fn qcow2_size(path: &std::path::Path) -> Option<u64> {
+    use std::io::Read;
+    let mut header = [0u8; 32];
+    fs::File::open(path).ok()?.read_exact(&mut header).ok()?;
+    (header[0..4] == *b"QFI\xfb").then(|| u64::from_be_bytes(header[24..32].try_into().unwrap_or_default()))
 }
 
 #[cfg(test)]

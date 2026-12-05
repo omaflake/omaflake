@@ -401,6 +401,10 @@ pub struct Vm {
     pub memory_gb: u32,
     #[serde(rename = "diskGB")]
     pub disk_gb: u32,
+    /// How large its disk is now (plan B205) – less than `diskGB` until the next start makes it larger; `diskGB` may
+    /// go back down to it. Left out while it has no disk yet
+    #[serde(rename = "diskGBNow", default, skip_serializing_if = "Option::is_none")]
+    pub disk_gb_now: Option<u32>,
     pub network: NetworkMode,
     pub share: bool,
     /// The folder of its first volume – when `share` is on
@@ -1654,6 +1658,7 @@ mod tests {
             cpus: 4,
             memory_gb: 8,
             disk_gb: 64,
+            disk_gb_now: Some(64),
             network: NetworkMode::Shared,
             share: true,
             share_path: Some("/s".into()),

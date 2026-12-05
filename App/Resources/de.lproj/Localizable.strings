@@ -1850,9 +1850,16 @@
 "Set up the Linux builder first (Linux builder → Set Up …)" = "Richte zuerst den Linux-Builder ein (Linux-Builder → Einrichten …)";
 
 /* Plan B164: a larger disk */
-"Only larger. The VM takes the new space at its next start (images built with omaflake 0.8.0 or later)." = "Nur größer. Die VM nimmt den neuen Platz beim nächsten Start (Images ab omaflake 0.8.0).";
-"Only larger. The VM takes the new space at its next start." = "Nur größer. Die VM nimmt den neuen Platz beim nächsten Start.";
-"%@ is running – stop it to change its disk" = "%@ läuft – stoppe die VM, um ihre Festplatte zu ändern";
+"Larger from the next start – until then it can go back to %lld GB." = "Ab dem nächsten Start größer – bis dahin geht es zurück auf %lld GB.";
+"Only larger. The disk grows at the VM's next start." = "Nur größer. Die Platte wächst beim nächsten Start der VM.";
+"Making the disk of %@ larger failed: %@" = "Die Festplatte von %1$@ zu vergrößern ist fehlgeschlagen: %2$@";
+"%@ has no partition table omaflake can read" = "%@ hat keine Partitionstabelle, die omaflake lesen kann";
+"%@ has no APFS container" = "%@ hat keinen APFS-Container";
+"Attaching %@ failed: %@" = "%1$@ anzuhängen ist fehlgeschlagen: %2$@";
+"%@ has no GUID partition table once attached" = "%@ hat angehängt keine GUID-Partitionstabelle";
+"Growing the APFS container of %@ failed: %@" = "Den APFS-Container von %1$@ zu vergrößern ist fehlgeschlagen: %2$@";
+"Detaching %@ failed: %@" = "%1$@ abzuhängen ist fehlgeschlagen: %2$@";
+"%@ is a macOS disk – it grows on a Mac" = "%@ ist eine macOS-Platte – sie wächst auf einem Mac";
 "A disk only grows – %@ has %@ GB, %@ GB would lose data" = "Eine Festplatte wird nur größer – %1$@ hat %2$@ GB, mit %3$@ GB gingen Daten verloren";
 "%@ GB are not possible – at most %@ GB" = "%1$@ GB sind nicht möglich – höchstens %2$@ GB";
 "Growing the disk of %@ failed: %@" = "Die Festplatte von %1$@ zu vergrößern ist fehlgeschlagen: %2$@";
@@ -2036,3 +2043,5 @@
 "The recipe has no module %@ with fields" = "Das Rezept hat kein Modul %@ mit Feldern";
 "No ssh command" = "Kein ssh-Befehl";
 "Not a command: %@" = "Kein Befehl: %@";
+"Waiting for the Keychain – macOS asks whether omaflake may read its item; answer its dialog" = "Warte auf den Schlüsselbund – macOS fragt, ob omaflake den Eintrag lesen darf; beantworte den Dialog";
+"logged in as %@ – omaflake connects as %@, so SSH may be refused" = "angemeldet als %1$@ – omaflake verbindet sich als %2$@, SSH kann deshalb scheitern";

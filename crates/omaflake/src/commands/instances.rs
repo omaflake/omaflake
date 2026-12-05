@@ -836,8 +836,8 @@ pub fn set(a: &cli::Set) -> Outcome {
     Ok(())
 }
 
-/// "<name>: 4 CPU, 8 GB, sound on, microphone off, clipboard on, camera off, MIDI off (from the next start)";
-/// ", 2 displays" before the bracket when it has more than one
+/// "<name>: 4 CPU, 8 GB, disk 64 GB, sound on, microphone off, clipboard on, camera off, MIDI off (from the next
+/// start)"; ", 2 displays" before the bracket when it has more than one
 pub fn set_line(c: &InstanceConfig) -> String {
     let on = |b: bool| if b { "on" } else { "off" };
     let displays = match c.displays_count() {
@@ -845,10 +845,12 @@ pub fn set_line(c: &InstanceConfig) -> String {
         n => format!(", {n} displays"),
     };
     format!(
-        "{}: {} CPU, {} GB, sound {}, microphone {}, clipboard {}, camera {}, MIDI {}{displays} (from the next start)",
+        "{}: {} CPU, {} GB, disk {} GB, sound {}, microphone {}, clipboard {}, camera {}, MIDI {}{displays} (from the next \
+         start)",
         c.name,
         c.cpus,
         c.memory_gb,
+        c.disk_gb,
         on(c.sound_on()),
         on(c.microphone_on()),
         on(c.clipboard_on()),
@@ -1238,8 +1240,8 @@ mod tests {
         assert_eq!(
             set_line(&c),
             format!(
-                "dev: {} CPU, {} GB, sound on, microphone on, clipboard on, camera on, MIDI off (from the next start)",
-                c.cpus, c.memory_gb
+                "dev: {} CPU, {} GB, disk {} GB, sound on, microphone on, clipboard on, camera on, MIDI off (from the next start)",
+                c.cpus, c.memory_gb, c.disk_gb
             )
         );
         c.audio = Some(false);
@@ -1247,8 +1249,8 @@ mod tests {
         assert_eq!(
             set_line(&c),
             format!(
-                "dev: {} CPU, {} GB, sound off, microphone off, clipboard on, camera on, MIDI on (from the next start)",
-                c.cpus, c.memory_gb
+                "dev: {} CPU, {} GB, disk {} GB, sound off, microphone off, clipboard on, camera on, MIDI on (from the next start)",
+                c.cpus, c.memory_gb, c.disk_gb
             )
         );
     }

@@ -1336,19 +1336,18 @@ impl Server {
         }
         let running = self.act(&p.name, true, |backends, _| {
             let mut c = backends.store.load(&p.name)?;
-            // A larger disk (plan B164): only while stopped, never smaller (a file system does not shrink safely)
+            // A larger disk (plan B164, B205): made at the next start, so until then it may go back down – never below
+            // the disk it has now (a file system does not shrink safely)
             if let Some(n) = p.disk_gb
                 && n != c.disk_gb
             {
-                if backends.backend_for(&c).is_ok_and(|b| b.status(&c) == VmStatus::Running) {
-                    return Err(vm_err!(codes::VM_RUNNING, "{} is running – stop it to change its disk", p.name));
-                }
-                if n < c.disk_gb {
+                let now = crate::instance_store::InstanceStore::disk_gb_now(&backends.store.paths, &c);
+                if let Some(now) = now.filter(|&now| n < now) {
                     return Err(vm_err!(
                         codes::UNSUPPORTED_SYSTEM,
                         "A disk only grows – {} has {} GB, {} GB would lose data",
                         p.name,
-                        c.disk_gb,
+                        now,
                         n
                     ));
                 }
@@ -1361,10 +1360,6 @@ impl Server {
                     ));
                 }
                 c.disk_gb = n;
-                match c.kind {
-                    GuestKind::Macos => crate::vz_backend::VzBackend::apply_resources(&backends.store.paths, &c)?,
-                    GuestKind::Nixos => backends.store.grow_disk(&c)?,
-                }
             }
             if let Some(n) = p.displays {
                 if c.kind != GuestKind::Nixos {
@@ -1395,7 +1390,7 @@ impl Server {
                 }
                 // A macOS VM's runner reads its folder's config.json; QEMU takes the instance's values at start
                 if c.kind == GuestKind::Macos {
-                    crate::vz_backend::VzBackend::apply_resources(&backends.store.paths, &c)?;
+                    crate::vz_backend::VzBackend::apply_resources(&backends.store.paths, &c, false)?;
                 }
             }
             if let Some(v) = p.audio {
@@ -3480,6 +3475,12 @@ impl Server {
         let mut args: Vec<&str> = vec!["--extra-experimental-features", "nix-command flakes"];
         args.extend(command.split(' ').skip(1));
         let log = ctx.log_sink();
+        // The installed one goes first: a profile has one element named qemu (plan B204)
+        if upgrade {
+            let remove = ["--extra-experimental-features", "nix-command flakes", "profile", "remove", "qemu"];
+            let _ =
+                crate::shell::Shell::stream(&nix, &remove, &crate::shell::StreamOptions::default(), &|l: &str| log(l));
+        }
         let r = crate::shell::Shell::stream(&nix, &args, &crate::shell::StreamOptions::default(), &|l: &str| log(l))?;
         if r.status != 0 {
             return Err(crate::vm_err!("Installing QEMU failed – see the lines above"));

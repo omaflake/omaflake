@@ -543,10 +543,10 @@
             "value": 8
           },
           {
-            "enabled": false,
+            "enabled": true,
             "help": {
-              "key": "Only larger. The VM takes the new space at its next start.",
-              "text": "Only larger. The VM takes the new space at its next start."
+              "key": "Only larger. The disk grows at the VM's next start.",
+              "text": "Only larger. The disk grows at the VM's next start."
             },
             "id": "diskGb",
             "kind": "number",
@@ -559,10 +559,6 @@
             },
             "max": 4096,
             "min": 64,
-            "reason": {
-              "key": "Stop the VM to change it",
-              "text": "Stop the VM to change it"
-            },
             "set": {
               "method": "vms.set",
               "param": "diskGb",
@@ -950,6 +946,7 @@
         "cpus": 4,
         "created": "2026-10-20T08:00:00Z",
         "diskGB": 64,
+        "diskGBNow": 64,
         "display": "gpu",
         "displays": 2,
         "ephemeral": false,
@@ -1212,8 +1209,11 @@
           {
             "enabled": false,
             "help": {
-              "key": "Only larger. The VM takes the new space at its next start (images built with omaflake 0.8.0 or later).",
-              "text": "Only larger. The VM takes the new space at its next start (images built with omaflake 0.8.0 or later)."
+              "args": [
+                80
+              ],
+              "key": "Larger from the next start – until then it can go back to %lld GB.",
+              "text": "Larger from the next start – until then it can go back to 80 GB."
             },
             "id": "diskGb",
             "kind": "number",
@@ -1225,7 +1225,7 @@
               "text": "Disk: 100 GB"
             },
             "max": 4096,
-            "min": 100,
+            "min": 80,
             "set": {
               "method": "vms.set",
               "param": "diskGb",
@@ -1509,6 +1509,7 @@
         "cpus": 6,
         "created": "2026-10-21T12:30:00Z",
         "diskGB": 100,
+        "diskGBNow": 80,
         "display": "window",
         "displays": 1,
         "ephemeral": true,

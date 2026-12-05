@@ -720,6 +720,7 @@ impl View<'_> {
             cpus: c.cpus,
             memory_gb: c.memory_gb,
             disk_gb: c.disk_gb,
+            disk_gb_now: crate::instance_store::InstanceStore::disk_gb_now(self.paths, c),
             network: c.network,
             share: c.share,
             share_path: volumes.first().map(|v| v.folder.clone()),

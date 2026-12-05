@@ -92,12 +92,12 @@ jobs:
         # A test that waits forever held a macOS runner for six hours and every release behind it (plan B176); one at a
         # time: in parallel on the runner's few cores one run in two still hung after the PortWriter fix (its output
         # comes only at the end, so it does not say which test) – the suite takes a second either way.
-        # OPEN (plan B204): the app's client against the real `omaf serve` (CoreEndToEndTests, with OMAF_BIN) is not
-        # run here yet – its recipe still comes from the flake's `lib.recipeDefaults`, which the core has not read
-        # since recipes come from sources (it fails with 0.8.5 as well); once it installs its recipe from a local
-        # source: `cargo build -p omaflake && OMAF_BIN=$PWD/target/debug/omaf swift test --no-parallel`
+        # With OMAF_BIN the app's client also talks to the real `omaf serve` (CoreEndToEndTests, plan B204: a data
+        # folder and a local recipe source of its own; nothing built, no VM started) – the omaf of the Rust tests above.
         timeout-minutes: 15
-        run: swift test --no-parallel
+        run: |
+          cargo build -p omaflake --locked
+          OMAF_BIN="$PWD/target/debug/omaf" swift test --no-parallel
       # The release build, signed ad hoc: what a release without a Developer ID ships as it is (release.yml takes this
       # artifact of the tagged commit and builds nothing). A tar keeps what an artifact's zip loses – the executable
       # bits, the symlinks and with them the signature.

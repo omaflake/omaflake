@@ -38,6 +38,7 @@ pub mod locales;
 pub mod looks;
 pub mod mac_base_installer;
 pub mod mac_base_unchain;
+pub mod mac_disk;
 pub mod mac_image_builder;
 pub mod mac_vm;
 pub mod models;

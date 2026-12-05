@@ -1505,8 +1505,9 @@ fn a_vm_shows_its_cores_and_memory_as_fields() {
             (json!("text"), row["vm"]["forwards"].clone().as_str().map_or(json!(""), |s| json!(s)))
         );
         assert_eq!(forwards["set"]["param"], "forwards");
-        // The disk only grows (plan B164): its smallest value is what it has
-        assert_eq!(fields[2]["min"], row["vm"]["diskGB"]);
+        // The disk only grows (plan B164): its smallest value is the disk it has now – a larger one not made yet
+        // may go back (plan B205)
+        assert_eq!(fields[2]["min"], row["vm"]["diskGBNow"]);
         assert_eq!(fields[2]["max"], json!(crate::instance_store::InstanceStore::MAX_DISK_GB));
         let name = row["name"].clone();
         let running = row["vm"]["status"] == "running";
@@ -1515,7 +1516,9 @@ fn a_vm_shows_its_cores_and_memory_as_fields() {
             assert_eq!(f["set"]["method"], "vms.set");
             assert_eq!(f["set"]["params"], json!({"name": name}));
             assert_eq!(f["set"]["param"], f["id"]);
-            assert_eq!(f["enabled"], !running && row["vm"]["busy"] == false);
+            // The disk also while it runs: it grows at the next start
+            let stopped_only = f["id"] != "diskGb";
+            assert_eq!(f["enabled"], !(running && stopped_only) && row["vm"]["busy"] == false);
         }
         assert_eq!((fields[0]["min"].clone(), fields[1]["min"].clone()), (json!(1), json!(2)));
         assert_eq!((fields[0]["max"].clone(), fields[1]["max"].clone()), (json!(10), json!(30)));

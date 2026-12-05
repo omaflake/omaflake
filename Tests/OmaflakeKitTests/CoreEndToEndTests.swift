@@ -12,7 +12,9 @@ import Testing
                 "set OMAF_BIN to a built omaf (target/debug/omaf)"),
        .timeLimit(.minutes(3)))
 struct CoreEndToEndTests {
-    /// A data folder and an image flake of its own, in the system's temporary folder (left there for the system)
+    /// A data folder, an image flake and a recipe source of its own, in the system's temporary folder (left there for
+    /// the system). Recipes come from sources (plan B107, B140): a local folder with one recipe of data, no modules –
+    /// read as it is, nothing fetched; the official catalog stays in the list, switched off
     static func sandbox() throws -> (home: URL, flake: URL) {
         // Without symlinks (/var → /private/var): Nix refuses a flake path through one
         // (Foundation's resolvingSymlinksInPath keeps /var, realpath does not)
@@ -20,19 +22,43 @@ struct CoreEndToEndTests {
         defer { free(temp) }
         let root = URL(fileURLWithPath: String(cString: temp)).appendingPathComponent("omaflake-e2e-\(UUID().uuidString)")
         let home = root.appendingPathComponent("data"), flake = root.appendingPathComponent("flake")
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: flake, withIntermediateDirectories: true)
-        // No inputs: `nix eval` needs neither the network nor the recipes
+        let source = root.appendingPathComponent("source"), recipe = source.appendingPathComponent("recipes/test/nixos/tiny")
+        for dir in [home, flake, recipe] {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        // No inputs: nothing here needs the network
         try """
         {
-          outputs = { self }: {
-            lib.recipeDefaults."test.nixos.tiny" = {
-              kind = "nixos"; systems = [ "aarch64-linux" ]; cpus = 2; memory_gb = 2; disk_gb = 10;
-              network = "shared"; share = false; ephemeral = true; description = "A tiny test recipe";
-            };
-          };
+          outputs = { self }: { };
         }
         """.write(to: flake.appendingPathComponent("flake.nix"), atomically: true, encoding: .utf8)
+        try """
+        "$schema" = "https://omaflake.dev/schema/recipe/v2.json"
+        author = "test"
+        license = "MIT"
+        description = "A tiny test recipe"
+        platform = "nixos"
+        systems = ["aarch64-linux"]
+        modules = []
+
+        [requirements]
+        cpus = 2
+        memory_gb = 2
+        disk_gb = 10
+
+        [vm]
+        network = "shared"
+        share = false
+        ephemeral = true
+        """.write(to: recipe.appendingPathComponent("recipe.toml"), atomically: true, encoding: .utf8)
+        let config: [String: Any] = [
+            "$schema": "https://omaflake.dev/schema/settings/v7.json",
+            "flake": flake.path,
+            "sources": [["kind": "folder", "location": source.path],
+                        ["kind": "github", "location": "omaflake/catalog", "enabled": false]],
+        ]
+        try JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted])
+            .write(to: home.appendingPathComponent("config.json"))
         return (home, flake)
     }
 

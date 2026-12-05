@@ -295,21 +295,24 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
             limits.max_memory_gb,
         ),
     ];
-    // A larger disk (plan B164): only up, never down; the guest takes the space at its next boot
-    fields.push(
-        resource(
-            "diskGb",
-            tf!("Disk: %lld GB", v.disk_gb),
-            v.disk_gb,
-            v.disk_gb,
-            crate::instance_store::InstanceStore::MAX_DISK_GB,
-        )
-        .help(Text::new(if mac {
-            "Only larger. The VM takes the new space at its next start (images built with omaflake 0.8.0 or later)."
-        } else {
-            "Only larger. The VM takes the new space at its next start."
-        })),
-    );
+    // A larger disk (plan B164, B205): made at the next start – until then it may go back down to the disk it has;
+    // also while it runs
+    {
+        let now = v.disk_gb_now.unwrap_or(0).min(v.disk_gb);
+        let mut f = Field::new("diskGb", FieldKind::Number, tf!("Disk: %lld GB", v.disk_gb), json!(v.disk_gb))
+            .range(
+                i64::from(now.max(1)),
+                i64::from(crate::instance_store::InstanceStore::MAX_DISK_GB.max(v.disk_gb)),
+                1,
+            )
+            .help(if now > 0 && now < v.disk_gb {
+                tf!("Larger from the next start – until then it can go back to %lld GB.", now)
+            } else {
+                Text::new("Only larger. The disk grows at the VM's next start.")
+            });
+        f.set = Some(Setter { method: "vms.set".into(), params: json!({"name": name}), param: "diskGb".into() });
+        fields.push(f.enabled_if(!v.busy, None));
+    }
     // Ports of other VMs on its localhost (plan B180), over its agent – from the next start, also while it runs
     {
         let mut f = Field::new("forwards", FieldKind::Text, Text::new("Ports of other VMs"), json!(v.forwards))
@@ -429,7 +432,19 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
         if let Some(status) = &agent.status {
             let line = guest_line(status);
             let full = line.text.clone();
-            info.push(InfoLine::new("Guest", line).full(full));
+            let mut guest = InfoLine::new("Guest", line).full(full);
+            // Someone is logged in, but not the user omaflake logs in as over SSH: the image's user is another one –
+            // a developer's nix/local/settings.nix may set its own (seen in plan B206's check)
+            if let Some(users) = status.users.as_ref().filter(|u| !u.is_empty())
+                && !v.user.is_empty()
+                && !users.iter().any(|u| u == &v.user)
+            {
+                guest = guest.note(
+                    tf!("logged in as %@ – omaflake connects as %@, so SSH may be refused", users.join(", "), &v.user),
+                    Tone::Warning,
+                );
+            }
+            info.push(guest);
         }
     }
 

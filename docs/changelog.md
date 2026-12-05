@@ -13,6 +13,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.9.0] – 2026-12-05
+
 ### Added
 
 - **Modules ask for values – in the New VM form, in a VM's settings, in the image** – a module can ask for what it
@@ -24,9 +26,16 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   the recipe, the image, the Nix Store and every log, in the Keychain only as long as needed. The catalog's GitHub
   runner recipes ask their repository URL and registration token this way from their version 2.1.0 (older omaflakes
   cannot build them).
+- **A waiting Keychain says so** – when macOS asks in a dialog whether omaflake may read its Keychain item (after an
+  update of an omaflake without a Developer ID), the app and `omaf` now say "Waiting for the Keychain …" instead of
+  looking hung.
+- **A warning when the guest's user is another one** – when someone is logged in to a VM, but not the user omaflake
+  connects as over SSH, the VM's Guest line says so.
 
 ### Changed
 
+- **A larger disk can be taken back until the VM starts** – the disk is made larger at the VM's next start, so
+  until then its size can go back down to what the disk has (never below), and it can be set while the VM runs.
 - **`omaf` changes things through the omaflake service** – every command that changes something (`new`, `start`,
   `stop`, `set`, `reset`, `upgrade`, `rm`, sources, credentials, locales, profiles, looks, modules, recipes, networks,
   volumes, `import`, `export`, `external`, `images rm`, `macos install`/`remove`/`assign`, `config`) now asks the
@@ -59,9 +68,19 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 - **Passwords stay out of the VMs' clipboard** – what a password manager marks as concealed or transient on the Mac's
   clipboard is no longer passed to guests, and a guest cannot empty the Mac's clipboard with content of an unknown
   kind.
+- **Networks between VMs: no VM takes another's address** – a VM that sends with the address of another VM in the
+  network is ignored instead of receiving its traffic, and a VM can use a few addresses at most.
+- **omaflake's QEMU of this release** – the Doctor installs and updates QEMU from the release's own tag instead of the
+  repository's moving main branch, so it is the QEMU this omaflake was checked with.
 
 ### Fixed
 
+- **A larger disk reaches macOS VMs** – a macOS VM whose disk was made larger kept its old system size: macOS may not
+  remove the spare recovery partition in the way while System Integrity Protection is on. omaflake now makes the
+  room on the Mac at the VM's next start (the spare recovery goes, the paired recovery inside the system stays and
+  `omaf start --recovery` works) – also for a VM made larger with 0.8.x.
+- **Paths with a comma** – a data folder, volume or firmware path with a comma in its name no longer breaks a NixOS
+  VM's start.
 - **`omaf ui` and the Linux app after the service restarted, and quick fingers** – a new build no longer shows the log
   of an old one and the Linux app's tray no longer lists builds that are gone; switching tabs quickly cannot leave the
   page of the tab before on screen; in `omaf ui`, Esc while a chosen package is being checked really cancels the
