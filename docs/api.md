@@ -168,7 +168,7 @@ sizes in bytes, paths absolute.
   "system": "aarch64-linux",
   "status": "running",                  // stopped | running
   "busy": false,                        // an action on it is in progress in this server
-  "cpus": 4, "memoryGB": 8, "diskGB": 64,
+  "cpus": 4, "memoryGB": 8, "diskGB": 64, "diskGBNow": 64,   // diskGBNow: the disk it has now (plan B205)
   "network": "shared",                  // shared | isolated | none
   "share": true, "sharePath": "/…",     // share: it has volumes; sharePath: its first volume's folder
   "volumes": [{"volume": "projects", "mount": "projects", "named": false, "folder": "/…"}],  // plan B187
@@ -187,7 +187,15 @@ sizes in bytes, paths absolute.
   "accelerator": "kvm",                 // NixOS while running: hvf | kvm | tcg (Linux without /dev/kvm: emulated, slow)
   "location": "/Volumes/…",             // the package's place when it runs from elsewhere (plan B108)
   "latestImage": "…",                   // the newest image of its recipe's line
-  "upgradable": true
+  "upgradable": true,
+  "modules": [{"module": "omaflake.macos.github-runner", "reference": "omaflake/github-runner",   // plan B206
+               "title": "GitHub Actions runner",
+               "applied": "2026-12-05T10:00:00Z",     // missing: not handed to the VM yet (or not since a reset)
+               "pending": false,                      // values not handed over yet: at once while it runs, else at its next start
+               "missing": [],                         // required fields without a value – the row shows "not set up yet"
+               "values": {"url": "https://github.com/acme"},   // its plain values – never a secret
+               "secrets": ["token"],                  // secrets kept in the Keychain – names only
+               "fields": [ModuleField, …]}]           // the module's create and always fields (§4.3)
 }
 ```
 
@@ -198,7 +206,8 @@ sizes in bytes, paths absolute.
 `instances` (VM names using it), `current` (it is the newest of its line), `outdated` (its recipe evaluates to
 something else now, plan B73/B82 – left out while that is not known: the check runs `nix eval` in the background, and
 a recipe version that is gone has nothing to compare with; it is checked again right after the guest settings change),
-`look` (the guest look it was built with, plan B135 – left out for an image from before looks). `sizeBytes` (allocated blocks, so it walks the image's
+`look` (the guest look it was built with, plan B135 – left out for an image from before looks), `fields` (its
+modules' build values, `{<author>/<name>: {<field>: value}}`, plan B206 – left out when none). `sizeBytes` (allocated blocks, so it walks the image's
 files) is only in `images.get`, not in the lists.
 
 ### 4.3 Recipe
@@ -219,7 +228,13 @@ only), from? (the key binding set that gave the key or `after`)}] (plan B147), i
 capability} | incompatible {capability, modules} | keysOverlap {first, second} | keyRule {binding}}], unfree,
 requirements: {cpus, memory_gb, disk_gb}, locales: {rtl?, languages?}, files?: [{module, name, title, storePath, present,
 found?, from, url?}] (plan B198: files its modules need – in the Nix Store, `found` on this computer and added at the
-build's start, or missing: `images.build` then fails with `prerequisite` and the build page offers `files.add`)}`. `cpus`, `memoryGB`, `diskGB` are the
+build's start, or missing: `images.build` then fails with `prerequisite` and the build page offers `files.add`),
+fields?: [{module, reference, title, command?, fields: [ModuleField]}] (plan B206: what its modules ask – a
+**ModuleField** is `{name, type (text | secret | file | choice | number | switch), when (build | create | always),
+title, titleDe?, help?, helpDe?, required?, default?, options?, min?, max?, step?, accept?, keep?}`: `build` values are
+built into the image and part of its identity (`images.build fields`; never a secret), `create` values are asked when
+the VM is created and handed to it at its first start, `always` values too, and they can change later (`vms.settings`);
+`command` is the module's `[setup]` command that gets them)}`. `cpus`, `memoryGB`, `diskGB` are the
 recipe's `[requirements]`, `network`, `share`, … its `[vm]`. `lab` is a boolean here (false when unset).
 
 **Version** – `id`, `source`, `added` (left out for the recipe a local folder has now), `newest` (the line's
@@ -269,7 +284,7 @@ comes as events, and `jobs.*` ask and steer.
                             // | builder-apply | builder-clean-up | nix-clean-up | cli-install | import | export | data-move
                             // | recipe-install | look-install | module-install
                             // | builder-uninstall-nix | builder-trust | qemu-install | setup (plan B160) | diagnostics (B162)
-                            // | file-add (B198)
+                            // | file-add (B198) | vm-setup (B206: a VM's module values handed over)
   "title": "Build dev",
   "recipe": "omaflake.nixos.dev@…",    // build, recipe-install
   "guestKind": "nixos",
@@ -400,12 +415,14 @@ Params and results in short; the types are those of §4.
 |---|---|---|
 | `vms.list` | – | `{vms: [Vm], unreadable}` |
 | `vms.get` | `name` | `Vm` |
-| `vms.create` | `name, image, settings: RecipeSettings, sharePath?, volumes?: [{volume, as?, create?, path?}], start?` | `Vm` – from exactly that image (plan B100); `volumes` (plan B187): its volumes – `create` makes a new one first (in `path` or `share/<volume>`), `as` the name in the VM; without `volumes` the recipe's own one when it shares a folder (in `sharePath`); `start` starts it after creating (a macOS VM beyond the limit is created, not started, with a `message`) |
-| `vms.start` | `name, display?: "auto"|"none"|"window"|"gpu", gl?: "on"|"es"` | `Vm` – `auto` (default): the UI's start – a window, with 3D where QEMU can; refused beyond the macOS limit (`mac-limit`) |
+| `vms.create` | `name, image, settings: RecipeSettings, sharePath?, volumes?: [{volume, as?, create?, path?}], start?, fields?: {<module>: {<field>: value}}` | `Vm` – from exactly that image (plan B100); `fields` (plan B206): its modules' create and always values, checked as `vms.settings` checks them – a required one missing is refused; `volumes` (plan B187): its volumes – `create` makes a new one first (in `path` or `share/<volume>`), `as` the name in the VM; without `volumes` the recipe's own one when it shares a folder (in `sharePath`); `start` starts it after creating (a macOS VM beyond the limit is created, not started, with a `message`) |
+| `vms.start` | `name, display?: "auto"|"none"|"window"|"gpu", gl?: "on"|"es", recovery?` | `Vm` – `auto` (default): the UI's start – a window, with 3D where QEMU can; refused beyond the macOS limit (`mac-limit`); `recovery`: a macOS VM into macOS Recovery (`omaf start --recovery`; `unsupported-system` for a NixOS VM) |
 | `vms.stop` | `name, timeout? (s, 60)` | `{result}` – `alreadyStopped`, `powerdown`, `quit`, `forcedOff`, `killed`; anything but `powerdown`/`alreadyStopped` is an activity line ("… forced off – the clean shutdown did not take") |
 | `vms.reset` / `vms.remove` | `name` | `null` – refused while running |
 | `vms.upgrade` | `name, image?, keep?` | `Vm` – to its line's newest image unless `image` is named; refused while running (a fresh disk from the image). `keep: true` (plan B178): Job (`vm-upgrade`) → `result: {message}` – the running VM gets the image's system in place (built if needed, `nix copy` over SSH, switched to: NixOS `switch-to-configuration switch`, macOS `activate`), keeps its disk and files; the VM's `systemImage` (instance.json) names it. Needs an image from 0.8.0 on in a NixOS VM (its sudo rule) |
-| `vms.set` | `name, audio?, microphone?, clipboard?, camera?, midi?, cpus?, memoryGb?, diskGb?, displays?, forwards?` | `{vm, takesEffectAtNextStart}` – `forwards` (plan B180): "<port>=<vm>[:<port>]" apart by commas, null or "" for none – ports of other VMs on its localhost from the next start (`Vm.forwards` says them); `diskGb` (plan B164) only larger and while stopped (`vm-running`; smaller or above 4096 `unsupported-system`): NixOS `qemu-img resize` of the overlay, macOS disk.img; the guest takes the space at its next boot; `cpus`/`memoryGb` (plan B164) only while stopped (`vm-running`), 1 to this computer's cores and 2 GB to its memory less 2 GB (`unsupported-system` beyond); `displays` (plan B171) NixOS only, 1 to 4, while stopped |
+| `vms.setup` | `name, module?` (its reference or id), `all?` | Job (`vm-setup`) → `result: {message}` (plan B206): hands the running VM its modules' values – those not handed over yet (`pending`), or every module's with `all`, `module` only that one's. For each module the guest's `[setup]` command (module/v4) runs as `<command> --omaflake-setup` over SSH, after waiting until it is on the PATH, with one JSON object on standard input: every create and always field in its type (text, number, switch, choice as given; a file field as the path the file was copied to in the guest; a missing optional value `null`). No value reaches a log, the activity or an event. `vm-stopped` when the VM does not answer over SSH; refused at once while a required value is missing. After `vms.start` it runs by itself when values are pending (an ephemeral VM: every start) and none is missing |
+| `vms.settings` | `name, fields?: {<module>: {<field>: value}}, clear?: {<module>: [<field>]}, apply?` (default true) | `Vm`, or with `apply` on a running VM with new values the `vm-setup` job (plan B206) – stores a VM's always values (create values are given only to `vms.create`; a field that is not an always field is refused): each checked against its field; a plain value in the VM's `setup.json`, a secret in the Keychain or Secret Service (account `vm-field:<omaflake ID>:<module>:<field>`) – or, without `keep`, only until it is handed over. `clear` removes values. With `apply` and the VM running, the new values are handed over at once; else at its next start. `vms.remove` deletes the kept secrets; `vms.reset` and an upgrade keep the values and hand them over again |
+| `vms.set` | `name, audio?, microphone?, clipboard?, camera?, midi?, cpus?, memoryGb?, diskGb?, displays?, forwards?` | `{vm, takesEffectAtNextStart}` – `forwards` (plan B180): "<port>=<vm>[:<port>]" apart by commas, null or "" for none – ports of other VMs on its localhost from the next start (`Vm.forwards` says them); `diskGb` (plan B164, B205) the size the disk gets at the VM's next start – also while it runs; until then it may go back down to the disk it has now (`Vm.diskGBNow`; smaller than that or above 4096 `unsupported-system`). At the start a NixOS VM's overlay grows (`qemu-img resize`, the guest's file system takes it at boot); a macOS VM's disk.img grows on the Mac – the partition table written anew without the fallback recovery behind the system container, then `diskutil apfs resizeContainer` on the image attached without mounting (also for a disk an older omaflake made larger whose guest could not take it); `cpus`/`memoryGb` (plan B164) only while stopped (`vm-running`), 1 to this computer's cores and 2 GB to its memory less 2 GB (`unsupported-system` beyond); `displays` (plan B171) NixOS only, 1 to 4, while stopped |
 | `vms.ssh` | `name, command?: [string]` | `{argv, shellLine}` – what to run in a terminal |
 | `vms.agent` | `name, wait? (s)` | the agent's report (spec §11.9; agent.json) or `null` – `wait`: up to that long for a report that says the agent is up |
 | `vms.log` | `name, lines? (200), qemu?` | `{lines: [string]}` – NixOS: the serial console (`qemu`: QEMU's own log); macOS: the runner's log |
@@ -433,7 +450,7 @@ Params and results in short; the types are those of §4.
 | `images.list` | – | `{images: [Image], unreadable}` |
 | `images.get` | `name` | `Image` with `sizeBytes` |
 | `images.unchain` | `name, noTools?` | Job `build` (under the image's recipe, in the macOS builds' queue) → `result: {image, removed: []}` – the unchained copy of a macOS image (plan B184): a second image with `unchained: true`, the same system, System Integrity Protection off, omaflake Tools with the camera extension (`noTools`: without). Its log says what the user is to do in the VM's window, as for `macos.unchainBase`. The image needs its credential here (`prerequisite` without) |
-| `images.build` | `recipe, credential?, look?, locale?, base?, unchained?, keepFailed?, window?` | Job `build` – `credential`: a credential's id, left out (or `""`) the default – without any credential `prerequisite`; `look`: an installed look (id, `<author>/<name>`, name or title), left out (or `""`) the default (plan B137, B141) – its data goes to the image flake (`settings.look`); without any look the Doctor blocks the build; left out, the recipe's suggested look when it is installed (plan B142);
+| `images.build` | `recipe, credential?, look?, locale?, base?, unchained?, keepFailed?, window?, fields?` | Job `build` – `fields` (plan B206): the modules' build values `{<module>: {<field>: value}}` (a field's default when left out; a secret is refused), built into the image (`settings.json` → the module's `omaflake.fields`) and part of its key; `credential`: a credential's id, left out (or `""`) the default – without any credential `prerequisite`; `look`: an installed look (id, `<author>/<name>`, name or title), left out (or `""`) the default (plan B137, B141) – its data goes to the image flake (`settings.look`); without any look the Doctor blocks the build; left out, the recipe's suggested look when it is installed (plan B142);
 `locale`: a locale's id or name, left out (or `""`) the default – without any locale the image gets this computer's
 values (plan B141). A recipe whose modules or key binding sets are not here is refused (`prerequisite`, plan B142). A macOS recipe is built on the newest base of the chosen credential (plan B166; without one: `prerequisite` "No macOS base for the credential …") with the base's user and the credential's stored password – nothing is asked (plan B139); when the credential has no base but a base without a credential exists, that one is taken and refused (`prerequisite`, assign a credential); `base`: the base folder, default as said; `keepFailed`: keep a failed build folder; `window`: the build VM in a window (`omaf-runner run --window`), NixOS builds ignore it) |
 | `images.remove` | `name` | `null` – refused while VMs use it (`in-use`) |
@@ -480,7 +497,7 @@ values (plan B141). A recipe whose modules or key binding sets are not here is r
 | `macos.downloadIpsw` | – | Job `ipsw-download` → `result: {file, version}` (cancel pauses; it continues from there) |
 | `macos.removeBase` | `name` | `null` – removes a base (its folder, plan B166); refused while an image build uses it (`in-use`) |
 | `macos.unchainBase` | `name, noTools?` | Job `macos-install` → `result: {base, existing, ready}` – the unchained copy of a ready base (plan B184): `bases/mac-unchained-<…>`, System Integrity Protection off, with omaflake Tools and omaflake's camera extension (`noTools`: without). The job starts the copy in a window twice and its log says what the user is to do there: `csrutil disable` in macOS Recovery, the approval of the camera extension. The base it is copied from is `inUse` meanwhile. `images.build` with `unchained: true` builds from the credential's newest unchained base (none: `prerequisite`); an image from one has `unchained: true`, is never its recipe's current image and is left by the retention |
-| `macos.installBase` | `credential?, ipsw?, replace?` | Job `macos-install` → `result: {base, existing, ready}` – one base per macOS build and credential (plan B166): `mac-base-<build>` for the first, `mac-base-<build>-<credential>` for others; `replace`: a base to supersede – the new one is made first, the old one removed after it is ready – the guest user, full name and password from the credential (ID or name; default: the default credential), recorded in the base (plan B139); `user, fullName, password` directly still work (API version 1) |
+| `macos.installBase` | `credential?, ipsw?, replace?, cpus?, memoryGb?, diskGb?, window?, noFirstBoot?` | Job `macos-install` → `result: {base, existing, ready}` – one base per macOS build and credential (plan B166): `mac-base-<build>` for the first, `mac-base-<build>-<credential>` for others; `replace`: a base to supersede – the new one is made first, the old one removed after it is ready; `cpus`, `memoryGb`, `diskGb`: the installation's size (4, 8, 80), `window`: the first boot in a window, `noFirstBoot`: stop after the clone (`ready: false`) – what `omaf macos install` passes – the guest user, full name and password from the credential (ID or name; default: the default credential), recorded in the base (plan B139); `user, fullName, password` directly still work (API version 1) |
 | `doctor.installCli` / `doctor.uninstallCli` | – | Job `cli-install` → `result: {link, installed, message}` – the `omaf` command (plan B122): a symlink to this omaflake's `omaf` (inside omaflake.app the bundled `Contents/MacOS/omaf`, else the running executable or the `omaf` next to it). macOS: `/usr/local/bin/omaf` through the administrator dialog (a dismissed dialog cancels the job); Linux: `~/.local/bin/omaf`, no root. Install replaces a link or an older `omaf` there and refuses another file (`exists`); Uninstall removes only omaflake's link (`not-found` otherwise); one at a time (`in-use`) |
 | `builder.installNix` / `builder.mountNix` / `builder.uninstallNix` / `builder.trust` | – | Job → `result: {message}` – the only steps that ask for an administrator (the system's own dialog; their output streams into the job): Nix with `--no-modify-profile --enable-flakes` and the user among `trusted-users`; mount the Nix Store; remove a half-done install (`/nix/nix-installer uninstall`); add the user to `trusted-users` for a Nix omaflake did not install (plan B160). A dismissed dialog cancels the job |
 | `builder.setup` / `builder.apply` (`force?`) / `builder.cleanUp` | – | Job → `result: {message}` – omaflake's own Linux builder, as the user: set up (key, nixpkgs' builder from the binary cache, LaunchAgent, then omaflake's builder – docs/linux-builder.md), built again with its settings, unused data removed. With nix-darwin's builder (Nix has one of its own) apply and clean up keep their administrator steps, and `builder.apply` on a nix-darwin system that is not omaflake's needs `force` (error data `replacesConfiguration`) |
@@ -592,6 +609,7 @@ Pages and their params:
 | `profiles`, `profile` | `id?, values?` | the profiles and one profile's form (plan B142; the credentials' shapes) |
 | `recipeStudio` | `id?, values?` | a recipe of your own put together from the catalog's modules – searched with suggestions, narrowed by chips, five a page (plan B148) –, a look and key bindings (plan B147; before it `recipeEditor`, plan B142) |
 | `credential` | `id?` | one credential's form: new, or to edit (only the name while images use it) |
+| `vmSettings` | `name` | a VM's settings (plan B206): every always field of its modules, grouped by module, in the credentials' shape; Save sends `vms.settings` |
 | `baseCredential` | `name` | the same form for a macOS base from before bases kept their credential: which one its user has (plan B139) |
 | `recipeCatalog` | `filter?` | the recipes the sources offer (plan B147): the shape of `recipes` with `rows` empty – `offered`, the sources' `errors`, the lab hint, Install All; `recipes` itself ("Build Images") has the recipes here, their updates and the first start's suggestion |
 | `keymaps` | – | the key binding sets here and offered (plan B147), in the shape of `modules` (which has the modules only); each row opens it in the key binding studio, "New Key Bindings …" in the head |
@@ -709,7 +727,8 @@ group ids are the keys of `params.filter`: `status` (true/false/null – running
 The core applies them; a UI keeps the chosen values per tab and asks with them.
 
 **Field** – `{id, kind, label, value, help?, placeholder?, choices?, min?, max?, step?, enabled, reason?, error?,
-param?, valueParam?, set?, ask?}`; `kind`: `toggle`, `text`, `number`, `choice`, `path` (chosen with `ask`), `info`, `color` ("#rrggbb", the system's colour picker where there is one, plan B150)
+param?, valueParam?, set?, ask?}`; `kind`: `toggle`, `text`, `secret` (plan B206: typed hidden; `value` is always "" and the `placeholder` says
+whether one is kept – the typed text goes back only in the action's params), `number`, `choice`, `path` (chosen with `ask`), `info`, `color` ("#rrggbb", the system's colour picker where there is one, plan B150)
 (shown, not edited; `value` is a text). On a form page (`newVm`, `macBase`, the new source in `settings`) the UI keeps
 what the user set under **`params.values.<valueParam>`** of that page and asks the page again with it (validation:
 `error`, `enabled`); the page's action already holds the values it was built with, and `param` says where a field's
@@ -788,7 +807,9 @@ microphone (turning it on turns sound on), camera (not for macOS guests), MIDI (
 `idLengths.vm`), Recipe, Resources, Network, SSH (the command line, or "address while running"), Share folder,
 Ephemeral, Created, Runs from, Agent, Guest (load, memory, disk, addresses, users); actions export (asks a folder),
 forget (runs from elsewhere), upgrade (to `latestImage`, with its question), reset, remove – all greyed out while it
-runs ("Shut the VM down first") or is busy.
+runs ("Shut the VM down first") or is busy. A VM whose modules have always fields has Settings … (`ui.show vmSettings`);
+while a required module value is missing the row has the badge `setup` (warning) and the info line Module says so
+(plan B206).
 
 **images** – list head (filter `status`: In use/Not in use, `kind`, `recipe`; tool: import), `jobs` (builds that wait,
 run, failed or were cancelled: `{id, name, kind, state, title, count?, fraction?, actions: [cancel | dismiss], open,
@@ -875,7 +896,7 @@ from the next start, while the VM is stopped (`vm-running` otherwise), checked a
 details show them as fields (`detail.fields`: `cpus`, `memoryGb` – number fields whose `set` is `vms.set {name}` with
 the value at `param`; enabled while stopped and not busy; `min`/`max` the limits above). A macOS VM's folder
 (`config.json`: cpus, memoryMB) is written along – its runner reads it at start; QEMU takes the instance's values at
-start. The disk size stays as created (OPEN).
+start. The disk: `diskGb`, a field also while the VM runs, `min` the disk it has now (plan B205).
 CLI `omaf set <name> --cpus N --memory GB`. **Stop (plan B165 round-up):** `vms.stop` – a clean shutdown (macOS: SSH,
 NixOS: ACPI/agent); when it cannot be asked (SSH refused) or the guest is still running after the timeout (60 s), the
 VM is forced off, and the activity list says which ("forced off – the clean shutdown did not take"). macOS: when SSH

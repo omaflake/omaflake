@@ -182,10 +182,15 @@ impl Prerequisites {
 
     /// nix-darwin's documented flake setup in /etc/nix-darwin (README of nix-darwin)
     /// nix-darwin with omaflake's Linux builder host, in two stages (`omaf builder setup`; the app's "Set Up …")
-    /// omaflake's patched QEMU from the flake (spec §11.2)
-    pub const INSTALL_QEMU: &'static str = "nix profile install github:omaflake/omaflake#qemu";
-    /// Updates an installed omaflake QEMU (the profile element is named after the flake output)
-    pub const UPGRADE_QEMU: &'static str = "nix profile upgrade qemu";
+    /// omaflake's patched QEMU from the flake (spec §11.2) – of this release's tag, not of the moving main (plan B204):
+    /// what is installed is the QEMU this omaflake was checked with
+    pub const INSTALL_QEMU: &'static str =
+        concat!("nix profile install github:omaflake/omaflake/v", env!("CARGO_PKG_VERSION"), "#qemu");
+    /// Replaces an installed omaflake QEMU with this release's (the profile element is named after the flake output; a
+    /// pinned reference does not move with `nix profile upgrade`, so the element is removed first – `install_qemu`);
+    /// `--priority 4` (Nix's default is 5) changes nothing else and keeps it apart from `INSTALL_QEMU` for the Doctor
+    pub const UPGRADE_QEMU: &'static str =
+        concat!("nix profile install github:omaflake/omaflake/v", env!("CARGO_PKG_VERSION"), "#qemu --priority 4");
     /// The Doctor's detail for an omaflake QEMU older than patchset 6 (plan B155)
     pub const QEMU_OLD_PATCHSET: &'static str = "older patchset";
     pub const INSTALL_GIT: &'static str = "xcode-select --install";

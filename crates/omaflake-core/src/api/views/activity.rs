@@ -173,6 +173,9 @@ pub fn job_ended(job: &JobDto) -> Option<(Level, Text, Option<Notification>)> {
             None,
         ),
         (K::VmUpgrade, S::Failed) => (Level::Error, tf!("%@: %@", job.title.clone(), error), None),
+        // Plan B206: the job's title names module and VM, never a value
+        (K::VmSetup, S::Finished) => (Level::Info, tf!("%@ – done", job.title.clone()), None),
+        (K::VmSetup, S::Failed) => (Level::Error, tf!("%@: %@", job.title.clone(), error), None),
         (K::BuilderCheck | K::BuilderRepair, S::Finished) => {
             (Level::Info, Text::new("The Linux builder accepts this Mac's builds"), None)
         }

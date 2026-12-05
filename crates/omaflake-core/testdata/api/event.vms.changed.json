@@ -38,6 +38,7 @@
       "cpus": 4,
       "created": "2026-10-20T08:00:00Z",
       "diskGB": 64,
+      "diskGBNow": 64,
       "display": "gpu",
       "displays": 2,
       "ephemeral": false,
@@ -79,6 +80,7 @@
       "cpus": 6,
       "created": "2026-10-21T12:30:00Z",
       "diskGB": 100,
+      "diskGBNow": 80,
       "display": "window",
       "displays": 1,
       "ephemeral": true,
@@ -88,6 +90,30 @@
       "memoryGB": 16,
       "microphone": true,
       "midi": true,
+      "modules": [
+        {
+          "fields": [
+            {
+              "name": "token",
+              "required": true,
+              "title": "Registration token",
+              "titleDe": "Registrierungstoken",
+              "type": "secret",
+              "when": "always"
+            }
+          ],
+          "missing": [
+            "token"
+          ],
+          "module": "omaflake.macos.github-runner",
+          "pending": true,
+          "reference": "omaflake/github-runner",
+          "title": "GitHub Actions runner",
+          "values": {
+            "url": "https://github.com/omaflake"
+          }
+        }
+      ],
       "name": "work",
       "network": "isolated",
       "omaflakeId": "vm:work:?",

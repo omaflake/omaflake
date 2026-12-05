@@ -246,6 +246,7 @@ pub(crate) fn vm_full() -> Vm {
         cpus: 4,
         memory_gb: 8,
         disk_gb: 64,
+        disk_gb_now: Some(64),
         network: NetworkMode::Shared,
         share: true,
         share_path: Some("/data/share/research".into()),
@@ -276,6 +277,7 @@ pub(crate) fn vm_full() -> Vm {
         latest_image: Some("omaflake.nixos.dev@mint-river-cloud".into()),
         upgradable: true,
         forwards: "5432=docker:5432".into(),
+        modules: vec![],
     }
 }
 
@@ -292,6 +294,7 @@ pub(crate) fn vm_mac() -> Vm {
         cpus: 6,
         memory_gb: 16,
         disk_gb: 100,
+        disk_gb_now: Some(80),
         network: NetworkMode::Isolated,
         share: false,
         share_path: None,
@@ -317,6 +320,33 @@ pub(crate) fn vm_mac() -> Vm {
         latest_image: None,
         upgradable: false,
         forwards: String::new(),
+        modules: vec![omaflake_sdk::types::VmModuleDto {
+            module: "omaflake.macos.github-runner".into(),
+            reference: "omaflake/github-runner".into(),
+            title: "GitHub Actions runner".into(),
+            applied: None,
+            pending: true,
+            missing: vec!["token".into()],
+            values: BTreeMap::from([("url".into(), json!("https://github.com/omaflake"))]),
+            secrets: vec![],
+            fields: vec![omaflake_sdk::types::ModuleFieldDto {
+                name: "token".into(),
+                kind: omaflake_sdk::types::FieldType::Secret,
+                when: omaflake_sdk::types::FieldWhen::Always,
+                title: "Registration token".into(),
+                title_de: Some("Registrierungstoken".into()),
+                help: None,
+                help_de: None,
+                required: true,
+                default: None,
+                options: vec![],
+                min: None,
+                max: None,
+                step: None,
+                accept: vec![],
+                keep: false,
+            }],
+        }],
     }
 }
 
@@ -345,6 +375,7 @@ pub(crate) fn image(size: bool) -> ImageDto {
         locale: Some("l-1".into()),
         locale_name: Some("German".into()),
         unchained: false,
+        fields: BTreeMap::from([("omaflake/seeded".into(), BTreeMap::from([("seed".into(), json!("blue-river"))]))]),
     }
 }
 
@@ -373,6 +404,7 @@ pub(crate) fn image_old() -> ImageDto {
         locale: None,
         locale_name: None,
         unchained: false,
+        fields: BTreeMap::new(),
     }
 }
 
@@ -592,6 +624,7 @@ pub(crate) fn recipe_parts() -> RecipePartsDto {
         requirements: Requirements { cpus: 4, memory_gb: 8, disk_gb: 40 },
         locales: LocaleRules { rtl: Some(false), languages: vec![] },
         files: vec![],
+        fields: vec![],
     }
 }
 

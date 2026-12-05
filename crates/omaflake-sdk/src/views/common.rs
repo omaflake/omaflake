@@ -716,6 +716,9 @@ pub enum FieldKind {
     Info,
     /// A colour, "#rrggbb" – chosen with the system's colour picker where there is one (plan B150)
     Color,
+    /// A text typed hidden (a token, a key, plan B206): the UI shows dots; its `value` is never the secret – the
+    /// placeholder says whether one is given or kept
+    Secret,
 }
 
 /// How a field's change is stored at once (Settings): send `method` with `params`, the new value put at `param`

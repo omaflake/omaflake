@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 
 use crate::agent_protocol::AgentState;
 use crate::backend::{StartOptions, VmBackend};
-use crate::error::{Error, IoContext, Result};
+use crate::error::{Error, Result};
 use crate::image_store::Image;
 use crate::instance_store::InstanceStore;
 use crate::mac_vm::{DhcpLeases, MacVmBundle, RunnerClient};
@@ -131,13 +131,15 @@ impl VzBackend {
             &["clone".into(), path_string(&source), path_string(&ip.vm())],
             &RunOptions::default(),
         )?;
-        Self::apply_resources(&self.paths, c)
+        Self::apply_resources(&self.paths, c, true)
     }
 
     /// Cores, memory and disk of a stopped macOS VM into its folder (config.json, disk.img) – the runner reads them at
-    /// start (plan B164). The disk only grows: disk.img (raw, sparse) gets the new size; the guest's
-    /// `omaflake-grow-disk` (darwin-guest.nix) moves its system container into the new space at the next boot.
-    pub(crate) fn apply_resources(paths: &Paths, c: &InstanceConfig) -> Result<()> {
+    /// start (plan B164). A larger disk is made here, on the Mac (plan B205, `mac_disk::grow`): disk.img gets the
+    /// new size, its partition table is written anew without the fallback recovery and the system container takes the
+    /// space – also for a disk an older omaflake made larger, whose guest could not take it.
+    /// `grow`: at a start (the disk only then, so a larger size may be taken back until the VM starts).
+    pub(crate) fn apply_resources(paths: &Paths, c: &InstanceConfig, grow: bool) -> Result<()> {
         let vm = MacVmBundle::new(paths.instance(&c.name).vm());
         // Not cloned yet (ephemeral, or never started): the clone gets them when it is made (`clone_image`)
         if !vm.config().exists() {
@@ -148,12 +150,12 @@ impl VzBackend {
         cfg.memory_mb = c.memory_gb * 1024;
         let disk = vm.disk();
         if let Ok(have) = fs::metadata(&disk).map(|m| m.len()) {
-            let want = u64::from(c.disk_gb) << 30;
-            if want > have {
-                let f = fs::OpenOptions::new().write(true).open(&disk).with_path(&disk)?;
-                f.set_len(want).with_path(&disk)?;
+            if grow && (u64::from(c.disk_gb) << 30 > have || crate::mac_disk::needs_growing(&disk)) {
+                crate::mac_disk::grow(&disk, c.disk_gb)
+                    .map_err(|e| vm_err!("Making the disk of {} larger failed: {}", c.name, e.message()))?;
             }
-            cfg.disk_gb = cfg.disk_gb.max((want.max(have) >> 30) as u32);
+            let now = fs::metadata(&disk).map(|m| m.len()).unwrap_or(have);
+            cfg.disk_gb = now.div_ceil(1 << 30) as u32;
         }
         vm.save(&cfg)
     }
@@ -441,6 +443,9 @@ impl VmBackend for VzBackend {
             self.reset(c)?;
         } else if !ip.vm().exists() {
             self.clone_image(c)?;
+        } else {
+            // Cores, memory and a larger disk set since the last start (plan B164, B205)
+            Self::apply_resources(&self.paths, c, true)?;
         }
         let networks = crate::networks::Networks::new(self.paths.clone()).prepare(&c.name)?;
         let args = self.runner_arguments(c, options, &networks)?;
@@ -874,13 +879,14 @@ pub(crate) mod tests {
         assert!(p.instance("m1").vm().join("config.json").exists());
     }
 
-    /// A larger disk (plan B164): disk.img grows (sparse) to the instance's size, config.json says so; never smaller
+    /// A larger disk (plan B164, B205): at a start disk.img grows (sparse) to the instance's size, config.json says so;
+    /// never smaller
     #[test]
     fn a_macos_disk_only_grows() {
         let (_t, p) = temp_paths();
         let mut c = mac_config("m2", NetworkMode::Shared);
         // Not cloned yet: nothing to change, no error
-        VzBackend::apply_resources(&p, &c).unwrap();
+        VzBackend::apply_resources(&p, &c, true).unwrap();
         mac_image(&p, &c.image);
         let dir = p.instance("m2").vm();
         std::fs::create_dir_all(&dir).unwrap();
@@ -893,12 +899,16 @@ pub(crate) mod tests {
         let disk = dir.join("disk.img");
         std::fs::OpenOptions::new().write(true).open(&disk).unwrap().set_len(80 << 30).unwrap();
         c.disk_gb = 120;
-        VzBackend::apply_resources(&p, &c).unwrap();
+        VzBackend::apply_resources(&p, &c, true).unwrap();
         assert_eq!(std::fs::metadata(&disk).unwrap().len(), 120 << 30);
         assert_eq!(MacVmBundle::new(&dir).load_config().unwrap().disk_gb, 120);
         c.disk_gb = 40;
-        VzBackend::apply_resources(&p, &c).unwrap();
+        VzBackend::apply_resources(&p, &c, true).unwrap();
         assert_eq!(std::fs::metadata(&disk).unwrap().len(), 120 << 30, "never smaller");
+        // Set while it is not started: nothing happens to the disk yet
+        c.disk_gb = 160;
+        VzBackend::apply_resources(&p, &c, false).unwrap();
+        assert_eq!(std::fs::metadata(&disk).unwrap().len(), 120 << 30, "only at a start");
     }
 
     #[test]

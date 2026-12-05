@@ -5,6 +5,11 @@
       "credential": "c-1",
       "credentialName": "Work",
       "current": true,
+      "fields": {
+        "omaflake/seeded": {
+          "seed": "blue-river"
+        }
+      },
       "instances": [
         "research"
       ],

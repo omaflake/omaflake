@@ -49,6 +49,9 @@ impl InstanceStore {
         InstanceStore { paths, qemu_img: qemu_img.into() }
     }
 
+    /// Names no VM can have: folders of omaflake's own under `<data>/run/`
+    pub const RESERVED: [&'static str; 1] = ["net"];
+
     /// Lowercase letters, digits, hyphen, 1–32 characters, not starting with "-"; short enough for Unix sockets
     /// (< 104 bytes for the longest, runner.sock, plan B12). Errors: "Invalid name \"<name>\": 1–32 characters a–z,
     /// 0–9, \"-\"", "Path <socket> too long for a Unix socket (max. 103 bytes) – choose a shorter name or VM_HOME".
@@ -59,6 +62,11 @@ impl InstanceStore {
             && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
         if !ok {
             return Err(vm_err!("Invalid name \"{name}\": 1–32 characters a–z, 0–9, \"-\""));
+        }
+        // `<data>/run/net/` holds the networks' switches (`Networks::run_dir`): a VM of that name would share its run
+        // folder with them, and removing it would take every network's sockets along
+        if Self::RESERVED.contains(&name) {
+            return Err(vm_err!("\"{name}\" is a name omaflake uses itself – choose another one"));
         }
         // longest socket name of both guest kinds (qmp.sock, runner.sock)
         let socket = self.paths.instance(name).runner_socket();
@@ -276,6 +284,18 @@ impl InstanceStore {
             .map_err(|e| vm_err!("Growing the disk of {} failed: {}", config.name, e.message()))
     }
 
+    /// How large a VM's disk is now, in GB rounded up (plan B205): a NixOS VM's overlay its qcow2 header's virtual
+    /// size, a macOS VM's disk.img its length; none while it has no disk (not started yet, or ephemeral)
+    pub fn disk_gb_now(paths: &Paths, config: &InstanceConfig) -> Option<u32> {
+        let bytes = match config.guest_kind() {
+            omaflake_sdk::models::GuestKind::Nixos => qcow2_size(&paths.instance(&config.name).disk())?,
+            omaflake_sdk::models::GuestKind::Macos => {
+                fs::metadata(crate::mac_vm::MacVmBundle::new(paths.instance(&config.name).vm()).disk()).ok()?.len()
+            }
+        };
+        Some(bytes.div_ceil(1 << 30) as u32)
+    }
+
     /// Reset: the old state is deleted, a fresh overlay from the same image.
     pub fn reset(&self, name: &str) -> Result<()> {
         let config = self.load(name)?;
@@ -387,6 +407,14 @@ fn open_up_for_owner(path: &Path) {
             open_up_for_owner(&e.path());
         }
     }
+}
+
+/// A qcow2 file's virtual size: big-endian at byte 24 of its header, after the magic "QFI\xfb"
+fn qcow2_size(path: &std::path::Path) -> Option<u64> {
+    use std::io::Read;
+    let mut header = [0u8; 32];
+    fs::File::open(path).ok()?.read_exact(&mut header).ok()?;
+    (header[0..4] == *b"QFI\xfb").then(|| u64::from_be_bytes(header[24..32].try_into().unwrap_or_default()))
 }
 
 #[cfg(test)]
@@ -503,7 +531,7 @@ mod tests {
         let text = fs::read_to_string(&json)
             .unwrap()
             .replace("\"recipe\"", "\"flavor\"")
-            .replace(r#""$schema" : "https://omaflake.dev/schema/image/v4.json","#, "");
+            .replace(r#""$schema" : "https://omaflake.dev/schema/image/v5.json","#, "");
         assert!(!text.contains("$schema"));
         fs::write(&json, text).unwrap();
         assert_eq!(ImageStore::read_info(&dir).unwrap().recipe, "omaflake.nixos.minimal");

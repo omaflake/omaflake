@@ -107,6 +107,12 @@ impl VmBackend for QemuBackend {
         if options.recovery {
             return Err(vm_err!(codes::UNSUPPORTED_SYSTEM, "Recovery is for macOS VMs"));
         }
+        // A larger disk set since the last start (plan B205): the overlay grows now, the guest takes it at boot
+        if InstanceStore::disk_gb_now(&self.store.paths, c).is_some_and(|now| now < c.disk_gb)
+            && self.runtime.pid(&c.name).is_none()
+        {
+            self.store.grow_disk(c)?;
+        }
         self.runtime.start(c, options.display, options.gl)
     }
 

@@ -30,6 +30,7 @@
   "cpus": 4,
   "created": "2026-10-20T08:00:00Z",
   "diskGB": 64,
+  "diskGBNow": 64,
   "display": "gpu",
   "displays": 2,
   "ephemeral": false,

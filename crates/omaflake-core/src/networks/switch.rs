@@ -104,9 +104,18 @@ fn send_to(socket: &UnixDatagram, frame: &[u8], peer: &Peer) -> std::io::Result<
 struct Port {
     endpoint: Endpoint,
     status: PortStatus,
+    /// The first source address it sent from: its VM's card
     mac: Option<Mac>,
+    /// Every source address it sent from, at most `MAX_MACS_PER_PORT` (plan B204: port security)
+    macs: Vec<Mac>,
     closed: bool,
 }
+
+/// Source addresses one port may use (a VM's card, and a few behind it – a bridged container): beyond, its frames
+/// from further addresses are dropped, so no port fills the switch's table (plan B204)
+const MAX_MACS_PER_PORT: usize = 8;
+/// Ports one switch takes: a network of more VMs is not what it is for, and every port costs a descriptor
+const MAX_PORTS: usize = 256;
 
 /// How long the switch stays without any port before it ends
 pub const IDLE: Duration = Duration::from_secs(60);
@@ -279,13 +288,14 @@ impl Switch {
         loop {
             match self.qemu.accept() {
                 Ok((stream, _)) => {
-                    if stream.set_nonblocking(true).is_err() {
+                    if stream.set_nonblocking(true).is_err() || self.ports.len() >= MAX_PORTS {
                         continue;
                     }
                     self.ports.push(Port {
                         endpoint: Endpoint::Stream { stream, input: vec![], output: vec![] },
                         status: PortStatus { kind: "qemu".into(), ..Default::default() },
                         mac: None,
+                        macs: Vec::new(),
                         closed: false,
                     });
                 }
@@ -312,6 +322,7 @@ impl Switch {
                         endpoint: Endpoint::Datagram { peer },
                         status: PortStatus { kind: "vz".into(), ..Default::default() },
                         mac: None,
+                        macs: Vec::new(),
                         closed: false,
                     });
                     self.ports.len() - 1
@@ -423,18 +434,31 @@ impl Switch {
     /// A frame from port `from`
     fn handle(&mut self, from: usize, frame: &[u8]) {
         let Some((dst, src, _)) = packets::ethernet(frame) else { return };
+        // A source is never a group address
+        if packets::is_group(&src) {
+            return;
+        }
+        // Port security (plan B204): an address another connected port uses is not taken over, and a port sends from
+        // at most MAX_MACS_PER_PORT addresses – the table stays as small as the network
+        if self.table.get(&src).is_some_and(|&at| at != from && !self.ports[at].closed) {
+            return;
+        }
         {
             let p = &mut self.ports[from];
+            if !p.macs.contains(&src) {
+                if p.macs.len() >= MAX_MACS_PER_PORT {
+                    return;
+                }
+                p.macs.push(src);
+            }
             p.status.rx_frames += 1;
             p.status.rx_bytes += frame.len() as u64;
-            if !packets::is_group(&src) && p.mac != Some(src) {
+            if p.mac.is_none() {
                 p.mac = Some(src);
                 p.status.mac = Some(mac_text(&src));
             }
         }
-        if !packets::is_group(&src) {
-            self.table.insert(src, from);
-        }
+        self.table.insert(src, from);
         let own = self.network.switch_mac();
         // Names of the network's VMs (plan B179): "<vm>.<network>.local" over mDNS – the query still goes to all
         if dst == packets::MDNS_MAC
@@ -525,7 +549,7 @@ impl Switch {
 
     /// Indices shift when a port goes: the table is rebuilt from the ports' own MACs
     fn rebuild_table(&mut self) {
-        self.table = self.ports.iter().enumerate().filter_map(|(i, p)| p.mac.map(|m| (m, i))).collect();
+        self.table = self.ports.iter().enumerate().flat_map(|(i, p)| p.macs.iter().map(move |m| (*m, i))).collect();
     }
 
     fn member(&self, mac: &Mac) -> Option<String> {
@@ -772,6 +796,20 @@ mod tests {
         let docker_port = status.ports.iter().find(|p| p.vm.as_deref() == Some("docker")).unwrap();
         assert_eq!((docker_port.kind.as_str(), docker_port.address.as_deref()), ("qemu", Some("10.231.1.10")));
         assert!(status.flows.iter().any(|f| f.from == "docker" && f.to == "mac1" && f.bytes == 60));
+
+        // Port security (plan B204): mac2 sending as mac1 is dropped and does not take mac1's place in the table
+        v2.send(&raw(m_docker, m_mac1, "mac2 as mac1"));
+        assert!(q.frames(Duration::from_millis(200)).is_empty(), "a frame from another port's address is dropped");
+        q.send(&raw(m_mac1, m_docker, "still to mac1"));
+        assert_eq!(v1.frames(wait).iter().map(|f| text_of(f)).collect::<Vec<_>>(), ["still to mac1"]);
+        assert!(v2.frames(Duration::from_millis(100)).is_empty());
+        // A port sends from a few addresses at most: the ninth is dropped
+        for i in 0..super::MAX_MACS_PER_PORT as u8 {
+            v2.send(&raw(BROADCAST, [0x02, 0x99, 0, 0, 0, i], "many"));
+        }
+        let _ = (q.frames(wait), v1.frames(wait));
+        v2.send(&raw(BROADCAST, [0x02, 0x99, 0, 0, 1, 0], "one too many"));
+        assert!(q.frames(Duration::from_millis(200)).is_empty(), "beyond MAX_MACS_PER_PORT nothing goes");
 
         // A QEMU card that goes is a port less
         drop(q);

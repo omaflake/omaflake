@@ -543,10 +543,10 @@
             "value": 8
           },
           {
-            "enabled": false,
+            "enabled": true,
             "help": {
-              "key": "Only larger. The VM takes the new space at its next start.",
-              "text": "Only larger. The VM takes the new space at its next start."
+              "key": "Only larger. The disk grows at the VM's next start.",
+              "text": "Only larger. The disk grows at the VM's next start."
             },
             "id": "diskGb",
             "kind": "number",
@@ -559,10 +559,6 @@
             },
             "max": 4096,
             "min": 64,
-            "reason": {
-              "key": "Stop the VM to change it",
-              "text": "Stop the VM to change it"
-            },
             "set": {
               "method": "vms.set",
               "param": "diskGb",
@@ -950,6 +946,7 @@
         "cpus": 4,
         "created": "2026-10-20T08:00:00Z",
         "diskGB": 64,
+        "diskGBNow": 64,
         "display": "gpu",
         "displays": 2,
         "ephemeral": false,
@@ -1031,6 +1028,18 @@
           "icon": "network-isolated",
           "id": "network",
           "tone": "normal"
+        },
+        {
+          "help": {
+            "args": [
+              "GitHub Actions runner"
+            ],
+            "key": "%@ is not set up yet – Settings …",
+            "text": "GitHub Actions runner is not set up yet – Settings …"
+          },
+          "icon": "warning",
+          "id": "setup",
+          "tone": "warning"
         }
       ],
       "detail": {
@@ -1068,6 +1077,22 @@
             "params": {
               "kind": "vm",
               "name": "work"
+            }
+          },
+          {
+            "enabled": false,
+            "icon": "settings",
+            "id": "settings",
+            "label": {
+              "key": "Settings …",
+              "text": "Settings …"
+            },
+            "method": "ui.show",
+            "params": {
+              "page": "vmSettings",
+              "params": {
+                "name": "work"
+              }
             }
           },
           {
@@ -1184,8 +1209,11 @@
           {
             "enabled": false,
             "help": {
-              "key": "Only larger. The VM takes the new space at its next start (images built with omaflake 0.8.0 or later).",
-              "text": "Only larger. The VM takes the new space at its next start (images built with omaflake 0.8.0 or later)."
+              "args": [
+                80
+              ],
+              "key": "Larger from the next start – until then it can go back to %lld GB.",
+              "text": "Larger from the next start – until then it can go back to 80 GB."
             },
             "id": "diskGb",
             "kind": "number",
@@ -1197,7 +1225,7 @@
               "text": "Disk: 100 GB"
             },
             "max": 4096,
-            "min": 100,
+            "min": 80,
             "set": {
               "method": "vms.set",
               "param": "diskGb",
@@ -1321,6 +1349,20 @@
             "value": {
               "key": "address while running",
               "text": "address while running"
+            }
+          },
+          {
+            "label": {
+              "key": "Module",
+              "text": "Module"
+            },
+            "note": {
+              "key": "not set up yet – its settings need values",
+              "text": "not set up yet – its settings need values"
+            },
+            "tone": "warning",
+            "value": {
+              "text": "GitHub Actions runner"
             }
           },
           {
@@ -1467,6 +1509,7 @@
         "cpus": 6,
         "created": "2026-10-21T12:30:00Z",
         "diskGB": 100,
+        "diskGBNow": 80,
         "display": "window",
         "displays": 1,
         "ephemeral": true,
@@ -1476,6 +1519,30 @@
         "memoryGB": 16,
         "microphone": true,
         "midi": true,
+        "modules": [
+          {
+            "fields": [
+              {
+                "name": "token",
+                "required": true,
+                "title": "Registration token",
+                "titleDe": "Registrierungstoken",
+                "type": "secret",
+                "when": "always"
+              }
+            ],
+            "missing": [
+              "token"
+            ],
+            "module": "omaflake.macos.github-runner",
+            "pending": true,
+            "reference": "omaflake/github-runner",
+            "title": "GitHub Actions runner",
+            "values": {
+              "url": "https://github.com/omaflake"
+            }
+          }
+        ],
         "name": "work",
         "network": "isolated",
         "omaflakeId": "vm:work:?",

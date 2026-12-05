@@ -270,6 +270,50 @@ impl SourceTokens {
 
 // MARK: macOS
 
+/// Plan B204: a newly built omaf (ad hoc signed: a new signature) reading a Keychain item makes macOS ask in a dialog
+/// whether it may – until someone answers, the read waits and nothing says why. A read that takes longer than
+/// `KEYCHAIN_PATIENCE` says so: through the hook the service sets (a message in every client), else on standard error.
+#[cfg(target_os = "macos")]
+pub mod keychain_wait {
+    use std::sync::Mutex;
+    use std::sync::mpsc::{self, RecvTimeoutError};
+    use std::time::Duration;
+
+    pub const KEYCHAIN_PATIENCE: Duration = Duration::from_secs(3);
+    pub const WAITING: &str =
+        "Waiting for the Keychain – macOS asks whether omaflake may read its item; answer its dialog";
+
+    type Hook = Box<dyn Fn() + Send + Sync>;
+    static HOOK: Mutex<Option<Hook>> = Mutex::new(None);
+
+    /// What says that a read waits (the service: a message to its clients)
+    pub fn set_hook(hook: impl Fn() + Send + Sync + 'static) {
+        if let Ok(mut h) = HOOK.lock() {
+            *h = Some(Box::new(hook));
+        }
+    }
+
+    fn say() {
+        match HOOK.lock().ok().as_ref().and_then(|h| h.as_ref()) {
+            Some(hook) => hook(),
+            None => eprintln!("omaf: {WAITING}"),
+        }
+    }
+
+    /// Runs `read`; when it takes longer than `KEYCHAIN_PATIENCE`, says why it waits
+    pub fn watch<T>(read: impl FnOnce() -> T) -> T {
+        let (done, wait) = mpsc::channel::<()>();
+        std::thread::spawn(move || {
+            if matches!(wait.recv_timeout(KEYCHAIN_PATIENCE), Err(RecvTimeoutError::Timeout)) {
+                say();
+            }
+        });
+        let result = read();
+        let _ = done.send(());
+        result
+    }
+}
+
 #[cfg(target_os = "macos")]
 mod keychain {
     use super::{SecretStore, SourceTokens, StoreError, TokenPlace};
@@ -283,9 +327,11 @@ mod keychain {
         }
 
         fn get(&self, account: &str) -> Result<Option<String>, StoreError> {
-            Ok(security_framework::passwords::get_generic_password(SourceTokens::SERVICE, account)
-                .ok()
-                .and_then(|data| String::from_utf8(data).ok()))
+            Ok(super::keychain_wait::watch(|| {
+                security_framework::passwords::get_generic_password(SourceTokens::SERVICE, account)
+            })
+            .ok()
+            .and_then(|data| String::from_utf8(data).ok()))
         }
 
         fn has(&self, account: &str) -> Result<bool, StoreError> {
@@ -309,7 +355,9 @@ mod keychain {
         }
 
         fn delete(&self, account: &str) -> Result<(), StoreError> {
-            let _ = security_framework::passwords::delete_generic_password(SourceTokens::SERVICE, account);
+            let _ = super::keychain_wait::watch(|| {
+                security_framework::passwords::delete_generic_password(SourceTokens::SERVICE, account)
+            });
             Ok(())
         }
     }

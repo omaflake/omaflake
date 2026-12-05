@@ -128,6 +128,10 @@ pub(crate) fn row(ctx: &Ctx, v: &Vm) -> VmRowView {
     if v.upgradable {
         badges.push(Badge::new("upgradable", "upgrade", Text::new("Newer image available"), Tone::Warning));
     }
+    // A module that still needs values (plan B206): seen in the row, its settings fix it
+    if let Some(m) = v.modules.iter().find(|m| !m.missing.is_empty()) {
+        badges.push(Badge::new("setup", "warning", tf!("%@ is not set up yet – Settings …", &m.title), Tone::Warning));
+    }
     let mut subtitle = vec![recipe_name(ctx, &v.recipe)];
     // The image's credential and look (plan B137)
     if let Some(image) = ctx.images.iter().find(|i| i.name == v.image) {
@@ -291,21 +295,24 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
             limits.max_memory_gb,
         ),
     ];
-    // A larger disk (plan B164): only up, never down; the guest takes the space at its next boot
-    fields.push(
-        resource(
-            "diskGb",
-            tf!("Disk: %lld GB", v.disk_gb),
-            v.disk_gb,
-            v.disk_gb,
-            crate::instance_store::InstanceStore::MAX_DISK_GB,
-        )
-        .help(Text::new(if mac {
-            "Only larger. The VM takes the new space at its next start (images built with omaflake 0.8.0 or later)."
-        } else {
-            "Only larger. The VM takes the new space at its next start."
-        })),
-    );
+    // A larger disk (plan B164, B205): made at the next start – until then it may go back down to the disk it has;
+    // also while it runs
+    {
+        let now = v.disk_gb_now.unwrap_or(0).min(v.disk_gb);
+        let mut f = Field::new("diskGb", FieldKind::Number, tf!("Disk: %lld GB", v.disk_gb), json!(v.disk_gb))
+            .range(
+                i64::from(now.max(1)),
+                i64::from(crate::instance_store::InstanceStore::MAX_DISK_GB.max(v.disk_gb)),
+                1,
+            )
+            .help(if now > 0 && now < v.disk_gb {
+                tf!("Larger from the next start – until then it can go back to %lld GB.", now)
+            } else {
+                Text::new("Only larger. The disk grows at the VM's next start.")
+            });
+        f.set = Some(Setter { method: "vms.set".into(), params: json!({"name": name}), param: "diskGb".into() });
+        fields.push(f.enabled_if(!v.busy, None));
+    }
     // Ports of other VMs on its localhost (plan B180), over its agent – from the next start, also while it runs
     {
         let mut f = Field::new("forwards", FieldKind::Text, Text::new("Ports of other VMs"), json!(v.forwards))
@@ -387,6 +394,23 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
                 .note(tf!("volume %@ · %@", &m.volume, &m.folder), Tone::Normal),
         );
     }
+    // Its modules' values (plan B206): handed over, waiting, or missing
+    for m in &v.modules {
+        let line = InfoLine::new("Module", Text::verbatim(&m.title));
+        info.push(if !m.missing.is_empty() {
+            line.note(Text::new("not set up yet – its settings need values"), Tone::Warning)
+        } else if m.pending && v.status == VmStatus::Running {
+            // Running and still pending: handing them over failed or did not run (its log says why)
+            line.note(Text::new("new values – not handed over yet: Settings … to try again"), Tone::Warning)
+        } else if m.pending {
+            line.note(Text::new("new values – handed over at the next start"), Tone::Normal)
+        } else {
+            match m.applied {
+                Some(at) => line.note(Text::fmt("set up %@", vec![Arg::date(at)]), Tone::Normal),
+                None => line,
+            }
+        });
+    }
     if v.ephemeral {
         info.push(InfoLine::new("Ephemeral", Text::new("changes are discarded on power-off")));
     }
@@ -408,7 +432,19 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
         if let Some(status) = &agent.status {
             let line = guest_line(status);
             let full = line.text.clone();
-            info.push(InfoLine::new("Guest", line).full(full));
+            let mut guest = InfoLine::new("Guest", line).full(full);
+            // Someone is logged in, but not the user omaflake logs in as over SSH: the image's user is another one –
+            // a developer's nix/local/settings.nix may set its own (seen in plan B206's check)
+            if let Some(users) = status.users.as_ref().filter(|u| !u.is_empty())
+                && !v.user.is_empty()
+                && !users.iter().any(|u| u == &v.user)
+            {
+                guest = guest.note(
+                    tf!("logged in as %@ – omaflake connects as %@, so SSH may be refused", users.join(", "), &v.user),
+                    Tone::Warning,
+                );
+            }
+            info.push(guest);
         }
     }
 
@@ -494,6 +530,11 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
             .enabled_if(running && !v.busy, (!running).then(|| Text::new("Start the VM first"))),
         );
     }
+    // Plan B206: the values of its modules that can change after it was created
+    if v.modules.iter().any(|m| m.fields.iter().any(|f| f.when == omaflake_sdk::types::FieldWhen::Always)) {
+        let at = actions.iter().position(|a| a.id == "reset").unwrap_or(actions.len());
+        actions.insert(at, settings_action(v).enabled_if(!v.busy, None));
+    }
     let actions = actions;
     VmDetail {
         switches,
@@ -502,6 +543,11 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
         info,
         actions,
     }
+}
+
+/// "Settings …" (plan B206): the VM's module fields that can change after it was created (`vmSettings`)
+pub(crate) fn settings_action(v: &Vm) -> Action {
+    Action::show("settings", Text::new("Settings …"), Some("settings"), "vmSettings", json!({"name": v.name}))
 }
 
 /// Load, free memory and disk, addresses, users – as the agent reported them (plan B96)
@@ -541,4 +587,84 @@ pub fn short_id(id: &str, count: usize) -> String {
 
 pub(crate) fn vm_page(ctx: &Ctx, p: &VmParams) -> Option<VmPage> {
     ctx.vms.iter().find(|v| v.name == p.name).map(|v| VmPage { title: Text::verbatim(&v.name), row: row(ctx, v) })
+}
+
+/// `vmSettings` (plan B206): the VM's module fields that can change after it was created (`always`), with what it has
+/// now; Save keeps them and hands them to the VM at once while it runs, else at its next start
+pub(crate) fn settings_page(
+    ctx: &Ctx,
+    p: &omaflake_sdk::views::vms::VmSettingsParams,
+) -> Option<omaflake_sdk::views::credentials::CredentialPage> {
+    use omaflake_sdk::types::{FieldType, FieldWhen};
+    let v = ctx.vms.iter().find(|v| v.name == p.name)?;
+    let language = ctx.language.as_deref();
+    let mut fields = Vec::new();
+    let mut values: std::collections::BTreeMap<String, std::collections::BTreeMap<String, serde_json::Value>> =
+        Default::default();
+    let mut clear: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+    let mut problem = None;
+    for m in &v.modules {
+        for f in m.fields.iter().filter(|f| f.when == FieldWhen::Always) {
+            let typed = super::module_fields::typed_of(&p.values, &m.reference, &f.name);
+            let secret =
+                super::module_fields::SecretState { kept: m.secrets.contains(&f.name), taken: m.applied.is_some() };
+            let (mut field, value) =
+                super::module_fields::field(ctx, &m.reference, f, typed, m.values.get(&f.name), secret);
+            // Several modules: each field says whose it is
+            if v.modules.len() > 1 {
+                field.label = Text::verbatim(format!("{} – {}", m.title, f.title_in(language)));
+            }
+            let has = match f.kind {
+                FieldType::Secret => value.is_some() || secret.kept || secret.taken,
+                _ => value.is_some() || f.default.is_some(),
+            };
+            if problem.is_none() {
+                if let Some(e) = &field.error {
+                    problem = Some(tf!("%@: %@", f.title_in(language), e.text.clone()));
+                } else if f.required && !has {
+                    problem = Some(tf!("%@ needs a value", f.title_in(language)));
+                }
+            }
+            match value {
+                Some(x) => {
+                    values.entry(m.reference.clone()).or_default().insert(f.name.clone(), x);
+                }
+                // Emptied: back to the default (a kept secret stays unless it is typed anew)
+                None if f.kind != FieldType::Secret && typed.is_some() && m.values.contains_key(&f.name) => {
+                    clear.entry(m.reference.clone()).or_default().push(f.name.clone());
+                }
+                None => {}
+            }
+            // A secret is sent only when typed; the others with the values the VM has
+            if f.kind == FieldType::Secret && typed.is_none() {
+                values.get_mut(&m.reference).map(|x| x.remove(&f.name));
+            }
+            fields.push(field);
+        }
+    }
+    let running = v.status == VmStatus::Running;
+    let save = Action::call(
+        "save",
+        Text::new("Save"),
+        Some("apply"),
+        "vms.settings",
+        json!({"name": v.name, "fields": values, "clear": clear}),
+    )
+    .then(Then::Back)
+    .enabled_if(problem.is_none(), problem)
+    .primary();
+    Some(omaflake_sdk::views::credentials::CredentialPage {
+        title: tf!("Settings of %@", &v.name),
+        id: Some(v.name.clone()),
+        intro: if running {
+            Text::new("What its modules take after the VM was created. Saved values are handed to the VM at once.")
+        } else {
+            Text::new(
+                "What its modules take after the VM was created. Saved values are handed to the VM at its next start.",
+            )
+        },
+        fields,
+        locked: None,
+        actions: vec![Action::call("cancel", Text::new("Cancel"), None, "ui.back", json!({})), save],
+    })
 }

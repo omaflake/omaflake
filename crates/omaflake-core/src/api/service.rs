@@ -166,6 +166,17 @@ impl Listening {
     pub fn serve(self, server: Server, idle_exit: Option<Duration>) -> Ended {
         // The first connection of `Server::new` is not a client
         server.disconnect();
+        // A Keychain read waiting for macOS's question says so in every client (plan B204)
+        #[cfg(target_os = "macos")]
+        {
+            let events = server.inner.events.clone();
+            crate::source_tokens::keychain_wait::set_hook(move || {
+                events.message_text(
+                    omaflake_sdk::types::Level::Warning,
+                    omaflake_sdk::text::Text::new(crate::source_tokens::keychain_wait::WAITING),
+                );
+            });
+        }
         let root = server.paths().root;
         let conns: Arc<Mutex<HashMap<u64, UnixStream>>> = Arc::default();
         let next = AtomicU64::new(0);

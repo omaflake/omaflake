@@ -97,13 +97,20 @@ pub enum Command {
     #[command(about = "Shut down cleanly; force off after the timeout.")]
     Stop(Stop),
     #[command(about = "Reset: delete the instance's state and start over from its image.")]
-    Reset(NameArg),
+    Reset(DestroyArg),
     #[command(
         about = "Upgrade to the recipe's current image (the old state is deleted; --keep: a running VM keeps its files)."
     )]
     Upgrade(UpgradeArgs),
+    /// Plan B206
+    #[command(
+        about = "The values of a VM's modules that can change after it was created – a runner's URL and token: asked \
+                 here, handed to the module in the VM over SSH (at once while it runs, else at its next start), never \
+                 written to Nix or a log."
+    )]
+    Settings(SettingsArgs),
     #[command(name = "rm", about = "Delete an instance (its share folder stays).")]
-    Remove(NameArg),
+    Remove(DestroyArg),
     #[command(about = "Instances with status.")]
     List(List),
     #[command(
@@ -575,6 +582,13 @@ pub struct Build {
     pub recipe: String,
     #[arg(
         long,
+        value_name = "field=value",
+        help = "A value of one of its modules' build fields (plan B206), built into the image – <module>/<field>=<value> \
+                or <field>=<value>; never a secret"
+    )]
+    pub set: Vec<String>,
+    #[arg(
+        long,
         value_name = "base",
         help = "macOS: base folder (default: the credential's newest ~/.omaflake/bases/mac-base-*)"
     )]
@@ -798,6 +812,19 @@ pub fn inverted(yes: bool, no: bool) -> Option<bool> {
 pub struct New {
     #[arg(value_name = "name", help = "Instance name (a–z, 0–9, -)")]
     pub name: String,
+    #[arg(
+        long,
+        value_name = "field=value",
+        help = "A value for one of its modules (plan B206) – <module>/<field>=<value>, or <field>=<value> when one \
+                module has it; a secret is asked in a terminal or read with --stdin"
+    )]
+    pub set: Vec<String>,
+    #[arg(
+        long,
+        value_name = "field",
+        help = "Read this module field – a secret, say – from standard input (one line)"
+    )]
+    pub stdin: Option<String>,
     #[arg(short, long, value_name = "recipe", help = "Recipe: its name, or <kind>/<name> (e.g. macos/minimal)")]
     pub recipe: Option<String>,
     #[arg(
@@ -961,6 +988,25 @@ pub struct UpgradeArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct SettingsArgs {
+    #[arg(value_name = "name")]
+    pub name: String,
+    #[arg(
+        long,
+        value_name = "field=value",
+        help = "A value that is not secret – <module>/<field>=<value>, or <field>=<value> when one module has it \
+                (several: --set a=1 --set b=2)"
+    )]
+    pub set: Vec<String>,
+    #[arg(long, value_name = "field", help = "Read this field – a secret, say – from standard input (one line)")]
+    pub stdin: Option<String>,
+    #[arg(long, value_name = "field", help = "Empty this field: back to its default; a kept secret is forgotten")]
+    pub clear: Vec<String>,
+    #[arg(long, help = "The VM's module settings, their values and whether the VM has them")]
+    pub list: bool,
+}
+
+#[derive(Debug, Args)]
 pub struct Start {
     #[arg(value_name = "name")]
     pub name: String,
@@ -993,6 +1039,15 @@ pub struct Stop {
     pub name: String,
     #[arg(long, value_name = "timeout", default_value_t = 60.0, help = "Seconds until forced power-off")]
     pub timeout: f64,
+}
+
+/// A command that deletes an instance's state: asks first in a terminal
+#[derive(Debug, Args)]
+pub struct DestroyArg {
+    #[arg(value_name = "name")]
+    pub name: String,
+    #[arg(short = 'y', long, help = "Do not ask (scripts: without a terminal nothing is asked anyway)")]
+    pub yes: bool,
 }
 
 #[derive(Debug, Args)]

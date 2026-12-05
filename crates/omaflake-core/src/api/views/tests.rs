@@ -554,7 +554,8 @@ fn vm_rows_say_what_the_app_said() {
     assert!(camera["help"]["text"].as_str().unwrap().contains("OBS Virtual Camera"));
     assert!(camera.get("reason").is_none(), "no longer \"comes with a signed release\"");
     let badges: Vec<&str> = work["badges"].as_array().unwrap().iter().map(|b| b["icon"].as_str().unwrap()).collect();
-    assert_eq!(badges, ["microphone", "camera", "midi", "ephemeral", "network-isolated"]);
+    // Its runner still needs a token (plan B206): a warning in the row
+    assert_eq!(badges, ["microphone", "camera", "midi", "ephemeral", "network-isolated", "warning"]);
     // MIDI reaches every guest kind (plan B161): macOS and NixOS guests have the switch
     let midi = action(&work["detail"]["switches"], "midi");
     assert_eq!(midi["on"], true);
@@ -1504,8 +1505,9 @@ fn a_vm_shows_its_cores_and_memory_as_fields() {
             (json!("text"), row["vm"]["forwards"].clone().as_str().map_or(json!(""), |s| json!(s)))
         );
         assert_eq!(forwards["set"]["param"], "forwards");
-        // The disk only grows (plan B164): its smallest value is what it has
-        assert_eq!(fields[2]["min"], row["vm"]["diskGB"]);
+        // The disk only grows (plan B164): its smallest value is the disk it has now – a larger one not made yet
+        // may go back (plan B205)
+        assert_eq!(fields[2]["min"], row["vm"]["diskGBNow"]);
         assert_eq!(fields[2]["max"], json!(crate::instance_store::InstanceStore::MAX_DISK_GB));
         let name = row["name"].clone();
         let running = row["vm"]["status"] == "running";
@@ -1514,7 +1516,9 @@ fn a_vm_shows_its_cores_and_memory_as_fields() {
             assert_eq!(f["set"]["method"], "vms.set");
             assert_eq!(f["set"]["params"], json!({"name": name}));
             assert_eq!(f["set"]["param"], f["id"]);
-            assert_eq!(f["enabled"], !running && row["vm"]["busy"] == false);
+            // The disk also while it runs: it grows at the next start
+            let stopped_only = f["id"] != "diskGb";
+            assert_eq!(f["enabled"], !(running && stopped_only) && row["vm"]["busy"] == false);
         }
         assert_eq!((fields[0]["min"].clone(), fields[1]["min"].clone()), (json!(1), json!(2)));
         assert_eq!((fields[0]["max"].clone(), fields[1]["max"].clone()), (json!(10), json!(30)));
@@ -2634,4 +2638,131 @@ fn volumes_tab_and_forms() {
     let choices = &action(&new_vm["sections"][2]["fields"], "volume")["choices"];
     assert_eq!(choices.as_array().unwrap().len(), 3);
     assert_eq!(action(&new_vm["actions"], "create")["params"]["volumes"], json!([{"volume": "projects"}]));
+}
+
+// MARK: Module fields (plan B206)
+
+/// The dev recipe with a module that asks for a seed at the build, a runner's URL and token for a VM
+fn ctx_with_fields() -> Ctx {
+    use omaflake_sdk::types::{FieldType, FieldWhen, ModuleFieldDto, ModuleFieldsDto};
+    let f = |name: &str, kind: FieldType, when: FieldWhen, required: bool| ModuleFieldDto {
+        name: name.into(),
+        kind,
+        when,
+        title: name.to_uppercase(),
+        title_de: None,
+        help: None,
+        help_de: None,
+        required,
+        default: None,
+        options: vec![],
+        min: None,
+        max: None,
+        step: None,
+        accept: vec![],
+        keep: false,
+    };
+    let mut c = ctx();
+    let dev = c.recipes.recipes.iter_mut().find(|r| r.id == "omaflake.nixos.dev@velvet-tiger-orbit").unwrap();
+    dev.parts.as_mut().unwrap().fields = vec![ModuleFieldsDto {
+        module: "omaflake.nixos.github-runner".into(),
+        reference: "omaflake/github-runner".into(),
+        title: "Runner".into(),
+        command: Some("github-runner-setup".into()),
+        fields: vec![
+            f("seed", FieldType::Text, FieldWhen::Build, false),
+            f("url", FieldType::Text, FieldWhen::Always, true),
+            f("token", FieldType::Secret, FieldWhen::Always, true),
+            f("count", FieldType::Number, FieldWhen::Create, false),
+        ],
+    }];
+    c
+}
+
+#[test]
+fn new_vm_asks_its_modules_fields() {
+    let c = ctx_with_fields();
+    let image = "omaflake.nixos.dev@cedar-mango-lift";
+    let page = get(&c, "newVm", json!({"image": image}));
+    let section = page["sections"].as_array().unwrap().iter().find(|s| s["title"]["text"] == "Runner").unwrap();
+    let ids: Vec<&str> = section["fields"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
+    assert_eq!(
+        ids,
+        [
+            "field:omaflake/github-runner:url",
+            "field:omaflake/github-runner:token",
+            "field:omaflake/github-runner:count"
+        ],
+        "for a VM only – the build's seed is not here"
+    );
+    let token = &section["fields"][1];
+    assert_eq!(
+        (token["kind"].clone(), token["param"].clone()),
+        (json!("secret"), json!("fields.omaflake/github-runner.token"))
+    );
+    // Required ones empty: not yet
+    let create = action(&page["actions"], "create");
+    assert_eq!(create["enabled"], false);
+    assert_eq!(create["reason"]["key"], "%@ needs a value");
+    // Given: created with them; the secret's value is never the field's
+    let values = json!({"field:omaflake/github-runner:url": "https://github.com/o", "field:omaflake/github-runner:token": "t1",
+                        "field:omaflake/github-runner:count": 3});
+    let page = get(&c, "newVm", json!({"image": image, "values": values}));
+    let create = action(&page["actions"], "create");
+    assert_eq!(create["enabled"], true);
+    assert_eq!(
+        create["params"]["fields"],
+        json!({"omaflake/github-runner": {"url": "https://github.com/o", "token": "t1", "count": 3}})
+    );
+    let section = page["sections"].as_array().unwrap().iter().find(|s| s["title"]["text"] == "Runner").unwrap();
+    assert_eq!(section["fields"][1]["value"], "");
+    assert_eq!(section["fields"][1]["placeholder"]["key"], "•••••••• (typed)");
+    // A wrong value: said at the field
+    let bad = get(&c, "newVm", json!({"image": image, "values": {"field:omaflake/github-runner:count": "x"}}));
+    let section = bad["sections"].as_array().unwrap().iter().find(|s| s["title"]["text"] == "Runner").unwrap();
+    assert!(section["fields"][2]["error"].is_object());
+}
+
+#[test]
+fn the_build_asks_its_build_fields() {
+    let mut c = ctx_with_fields();
+    // No build running: the form is shown
+    c.jobs.clear();
+    let recipe = "omaflake.nixos.dev@velvet-tiger-orbit";
+    let page = get(&c, "build", json!({"recipe": recipe}));
+    let seed = page["fields"].as_array().unwrap().iter().find(|f| f["id"] == "field:omaflake/github-runner:seed");
+    assert!(seed.is_some(), "the build field");
+    assert!(page["fields"].as_array().unwrap().iter().all(|f| f["id"] != "field:omaflake/github-runner:url"));
+    assert!(
+        page["notes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["text"]["key"].as_str().is_some_and(|k| k.contains("built into the image")))
+    );
+    let typed = get(&c, "build", json!({"recipe": recipe, "values": {"field:omaflake/github-runner:seed": "blue"}}));
+    let build = action(&typed["actions"], "build");
+    assert_eq!(build["params"]["fields"], json!({"omaflake/github-runner": {"seed": "blue"}}));
+}
+
+#[test]
+fn a_vms_settings_are_its_always_fields() {
+    let c = ctx();
+    // The macOS VM's runner has no token yet: its row says so, its detail has Settings …
+    let vms = get(&c, "vms", json!({}));
+    let work = vms["rows"].as_array().unwrap().iter().find(|r| r["name"] == "work").unwrap();
+    assert!(work["badges"].as_array().unwrap().iter().any(|b| b["id"] == "setup"));
+    assert_eq!(
+        action(&work["detail"]["actions"], "settings")["params"],
+        json!({"page": "vmSettings", "params": {"name": "work"}})
+    );
+    let page = get(&c, "vmSettings", json!({"name": "work"}));
+    assert_eq!(page["fields"][0]["id"], "field:omaflake/github-runner:token");
+    let save = action(&page["actions"], "save");
+    assert_eq!(save["enabled"], false, "the token is needed");
+    let typed = get(&c, "vmSettings", json!({"name": "work", "values": {"field:omaflake/github-runner:token": "t2"}}));
+    let save = action(&typed["actions"], "save");
+    assert_eq!(save["enabled"], true);
+    assert_eq!(save["method"], "vms.settings");
+    assert_eq!(save["params"]["fields"], json!({"omaflake/github-runner": {"token": "t2"}}));
 }

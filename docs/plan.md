@@ -486,7 +486,16 @@ Lume (trycua) only after a license review (OPEN).
 
 ---
 
-## 8. Next steps (as of 2026-11-27)
+## 8. Next steps (as of 2026-12-05)
+
+**Release 0.9.0 (prepared 2026-12-05, not tagged):** B204 (the review: parts are data, one write path through the
+service, one client state machine, releases not checked twice – and its leftovers: QEMU from the release's tag, commas
+in QEMU paths, the switch's port security, `CoreEndToEndTests` in CI, the VM commands checked with real VMs), B205 (a
+larger disk reaches macOS VMs, made on the Mac at the next start; until then it can go back), B206 (module fields:
+build, create and always values, secrets in the Keychain, the New VM form, a VM's Settings, `omaf settings`) and the
+Keychain wait's message. The catalog's branch `b206-module-setup` (github-runner 2.1.0 on module/v4) goes to the
+catalog's main only after the tag. OPEN before the tag: a real runner registration with the 2.1.0 modules (needs a
+registration token), the CI of the pull request, the image flake's `omaflake` input locked at the release's code.
 
 **Release 0.8.5 (2026-11-28):** B202 – the image flake takes module/v3, so the catalog's `xcode` builds (0.8.3 and
 0.8.4 refused it) – and B203 – `omaf build` without the service adds the needed files too. Checked before the tag with
@@ -745,6 +754,53 @@ the catalog (CLAUDE.md asks for both); the evaluation with the catalog had been 
 `darwinConfigurations."omaflake.macos.xcode"` pass. Releases from now on run the check with `--override-input
 omaflake-catalog` as CLAUDE.md says.
 
+**B204 (2026-11-28, a review of the whole repository; unreleased).** *Found and fixed:*
+- *Parts are data:* a look's or key binding set's strings reached Lua, Elisp and KDL unchecked, and a set's entry
+  could redefine what an action does – now checked in the image flake (`nix/lib/validate.nix`, `checks.<system>.data`)
+  and in the core (`LookStore::read`, `KeymapStore::read`, `parse_key`), and by the catalog's `catalog.py`.
+- *A part is author, name, version and content, whatever its source:* the same version with other content is refused
+  (`PartStore::install`, `install_recipe_parts`). OPEN: a source can still offer a *new* version under another
+  author's name – that needs the author's signature or the content hash named in the recipe (spec's OPEN item on
+  signing sources).
+- *`[[files]]`:* plain names in Downloads, Desktop, Applications; the store name checked (`..` emptied the cache).
+- *The Mac's clipboard:* concealed and transient contents stay on the Mac (`ClipboardPolicy`).
+- *State files:* an unreadable `config.json`/`volumes.json` is not overwritten with defaults (`FileFormat::check_intact`);
+  `write_atomic` has its own temporary file per write and syncs it.
+- *Processes:* `omaf-runner` ignores SIGPIPE; QEMU's `stop` retries a busy monitor and sends SIGTERM before SIGKILL; a
+  child another process waits for counts as gone once it has exited (`wait_for_exit`).
+- *Names and removals:* no VM named `net`; `vms.forget` refuses a running VM; images are not pruned or removed while
+  a VM's file cannot be read.
+- *Clients:* the app asks a service of another API version to make way; `omaf ui` confirms what deletes with `y`;
+  `omaf rm`/`reset` ask in a terminal.
+- *One write path:* `omaf`'s changing commands go through the service (`service::rpc`, `rpc_job`); left in the
+  terminal on purpose: `macos unchain`, `images unchain`, `builder …`, `doctor --install-cli`. One client state
+  machine for `omaf ui` and the Linux app: `omaflake_sdk::session`.
+- *CI:* a tag starts only release.yml, which asks for CI's result of the commit and takes the app CI built; the
+  crates are published as packed (`--no-verify`). To do by the maintainer: crates.io's trusted publisher of every
+  crate names the workflow `release.yml` now (was `ci.yml`), environment `crates-io`.
+*Not checked (2026-11-28):* nothing was run in a VM – the VM commands through the service (`new`, `start`, `stop`, `reset`, `rm`,
+`upgrade`, `set`), the runner and clipboard changes on a real guest, the Linux app in a window, the workflows on
+GitHub. *Left OPEN from the review:* QEMU installed from a moving `main` (`Prerequisites::INSTALL_QEMU`), the `/tmp`
+socket fallback, the switch's unbounded flow table and missing port security, comma-escaping of paths in QEMU
+options, a CI job that builds an image and boots it; `CoreEndToEndTests` (Swift, with `OMAF_BIN`) fails since recipes come
+from sources – its recipe is still the flake's `lib.recipeDefaults` – and is therefore not in CI yet.
+*Closed for 0.9.0 (2026-12-05):* the VM commands through the service checked with real VMs in a development data
+folder (the bundled development app): macOS – `new` (the clone made larger on the Mac, B205), `start`, `wait`, `ssh`,
+`set` (disk while running, back down, below refused), `stop`, `start` (the disk grown), `reset` (a fresh clone, grown
+again; the module values pending again), `rm` (the Keychain item gone); NixOS – `new --image <older>`, `set --cpus
+--memory --disk`, `start` (the overlay grown, the guest's file system 73.6 GB), `stop`, `upgrade` (to the current
+image, its size kept), `reset`, `rm`. QEMU now from the release's tag (`INSTALL_QEMU`/`UPGRADE_QEMU` name
+`github:omaflake/omaflake/v<version>#qemu`; an update removes the profile element first). Paths in QEMU option lists
+have their commas doubled (`qemu_command::opt`: firmware, efivars, disk, sockets, serial log, volumes, networks). The
+switch: a source address another connected port uses is dropped (no port takes another's traffic), a port sends from
+at most 8 addresses, a group address is never a source, at most 256 ports – so table and flows stay as small as the
+network. `CoreEndToEndTests` installs its recipe from a local folder source of its own and runs in CI (the omaf of
+the Rust tests). The Keychain wait (below) says itself. *Still OPEN:* the `/tmp` socket fallback (used only when the
+data folder's path is too long for a socket); the clipboard changes on a real guest (testing them would replace the
+Mac's clipboard); the Linux app in a window (no Linux desktop here); a CI job that builds an image and boots it
+(needs a runner with KVM); a source offering a *new* version under another author's name (author signature or
+content hash – the maintainer's call, after 0.9.0).
+
 **B203 (2026-11-28, found by the end-to-end check before 0.8.5): `omaf build` without the service skipped the needed
 files.** With no core service running, `omaf build` builds in its own process – a second way B198 missed: it never
 looked for Xcode in Downloads, and Nix stopped with its own requireFile message. *Fixed:* `needed_files::to_add` (what
@@ -759,7 +815,210 @@ Dock, the licence accepted and `swift run` of a SwiftUI package working.
 signature) reading a credential's password makes macOS ask in a dialog whether it may; until someone answers, `omaf
 build` prints nothing and looks hung (seen: 15 minutes, `sample` in `SecItemCopyMatching`). With the Developer ID the
 question goes away (a stable signature). Until then: say "waiting for the Keychain – answer macOS's question" before
-the read (OPEN: where the service does it, the app could show it too).
+the read (OPEN: where the service does it, the app could show it too). *Built 2026-12-05:* every Keychain read and
+delete runs under `keychain_wait::watch` – after 3 s without an answer it says "Waiting for the Keychain – macOS asks
+whether omaflake may read its item; answer its dialog": in the service a warning message to every client, in a
+terminal on standard error. *Seen in B206's check:* a `target/debug/omaf` starts a service of its own and makes macOS
+ask for the bundled app's items.
+
+**B205 (2026-11-28, found on the Mac; built 2026-12-05 – see the end): a larger disk does not reach macOS VMs with System
+Integrity Protection on.** A macOS VM grown from 80 to 120 GB (B164) still had an 80 GB system container after its
+restart. `/var/log/omaflake-grow-disk.log` in the guest: `diskutil repairDisk` grew the partition map, then `diskutil
+eraseVolume free free disk0s3` on the fallback recovery container (`Apple_APFS_Recovery`, 5.4 GB, behind the system
+container) was refused – "This operation is not allowed because the given disk is an APFS Recovery Physical Store …
+csrutil disable from the Recovery OS". So `resizeContainer` never ran; the daemon exits 1 at every start. That is every
+normal VM. *Checked again 2026-12-05 (0.8.5, image `macos/minimal`, base 26B131 / macOS 27.2.1, 80 → 120 GB):* a normal
+VM (SIP enabled) – the same refusal, the container stays at 80.0 GB with 42.9 GB free behind the recovery partition; an
+unchained VM (SIP disabled) – the daemon erased the fallback recovery and grew the container to 128.3 GB on its own
+(`/` 120 Gi), it started again normally and into Recovery (below how that was told). B164's OPEN "checked on a Mac with a grown VM" is
+answered: it fails with SIP on. *Workaround (done by hand, checked):* `omaf start <vm> --recovery`, in Recovery's
+Terminal `diskutil eraseVolume free free <recovery partition>` and `diskutil apfs resizeContainer <system partition>
+0`; after the restart the container had 128.3 GB and the VM ran.
+*Why the fallback recovery has to go:* an APFS container grows only into free space right after it, the order of the
+partitions comes from Apple's IPSW install, and `diskutil` moves no partition. The fallback recovery is dispensable in a
+VM (a broken VM is made anew; macOS is not updated in the guest); the paired recoveryOS inside the system container
+stays and is what `omaf start --recovery` uses.
+*Tried on the Mac (an APFS clone of a base's disk.img, grown to 120 GB with `truncate`; no sudo):* the host refuses the
+same as the guest (`eraseVolume`, `apfs deleteContainer` – the host's SIP is on too). What worked: attach with
+`hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount`, `diskutil repairDisk` (backup GPT to the new end),
+detach; in the file zero the partition entry of type `52637672-7900-11AA-AA11-00306543ECAC` (Apple_APFS_Recovery) in
+the primary and the backup entry array and recompute both headers' CRC32s; attach again, `diskutil apfs
+resizeContainer <diskNs2> 0` → 80.0 → 128.3 GB, detach. *Checked 2026-12-05 with a VM's own disk (after the guest's
+`repairDisk` had moved the backup GPT): the entry zeroed in both arrays with both CRCs recomputed, `resizeContainer`
+without sudo on the image's node (`diskutil info`: Protocol Disk Image) → 128.3 GB; the VM then started normally (SIP
+enabled, container 128.3 GB, `/` 120 Gi) and with `omaf start --recovery`. Recovery was told without a picture (no
+screen recording for the agent): the VM took a fresh DHCP lease named `AppleViMachine1` – normally started VMs report
+their host name –, answered ping, had no SSH and no agent.* So step 1 below works; OPEN only: a look at the Recovery
+window itself.
+*Plan:*
+1. `vms.set diskGb` for a macOS VM grows on the host while the VM is stopped: enlarge disk.img, write the GPT itself
+   (move the backup GPT to the end, drop the fallback recovery entry, CRCs – in omaflake-core, no hdiutil for this
+   part), then attach without mounting and run `diskutil apfs resizeContainer`. Only on the image's own device node
+   (`diskutil info`: Disk Image), never on a host disk.
+2. A new macOS base (`omaf macos install`) drops the fallback recovery once, so later grows only resize the container.
+3. A larger default disk for new bases – disk.img is sparse (seen: a base of 80 GB allocates about 26 GB, a VM of 120
+   GB 75 GB), so a larger guest disk costs little on the Mac. To decide: the size, and what the guest sees when the
+   Mac's disk runs full.
+4. `omaflake-grow-disk` in `nix/modules/darwin-guest.nix` goes, or stays only where it can work.
+5. Check on the Mac: a grown normal VM and a grown unchained VM start normally and into Recovery; then docs (api.md
+   `vms.set`, cli.md `omaf set --disk`, macos-base.md, B164's note) and the changelog.
+*Built (2026-12-05):* step 1 in `mac_disk.rs` – at a start (and when a clone is made) a macOS VM's disk.img gets the
+size the VM is set to; its GPT is read (512- or 4096-byte blocks, both CRCs checked), the Apple_APFS_Recovery entry
+behind the last Apple_APFS partition zeroed, the backup header and entries written to the new end, both CRCs and the
+protective MBR's size; then `hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount`, `diskutil apfs
+resizeContainer <dev>s<entry+1> 0`, detach. `needs_growing`: the backup is not at the end, or more than 1 GiB lies
+behind the last partition – so a disk an older omaflake made larger (its guest repaired the GPT but could not
+resize) is grown too. The maintainer's wish with it: a larger size is made only at the next start, so until then it
+can go back down to the disk it has (`Vm.diskGBNow`: a qcow2's virtual size, disk.img's length) – `vms.set diskGb`
+also while the VM runs; the NixOS overlay grows at the start too. `omaflake-grow-disk` is gone from darwin-guest.nix
+(step 4). Steps 2 and 3 are not needed (the maintainer: 80 GB stays the base's size; every grow drops the fallback
+recovery itself). *Checked:* unit tests on a synthetic GPT; an APFS clone of the development runner image's disk
+(80 GB) grown to 120 GB without sudo – 128.3 GB container, `diskutil verifyDisk` "The partition map appears to be
+OK"; a real VM (macOS github-runner, base 26B131, SIP enabled): created at 150 GB (`/` 150 Gi), set to 180 then 160
+while running, 140 refused, after stop/start `/` 160 Gi (container 171.3 GB), after `reset` again 160 Gi. Recovery
+after the same change was checked by hand before (above); not again with omaflake's own grow. OPEN: `hdiutil attach
+-nomount` is deprecated on macOS 27 ("use diskutil image attach --noMount") – it still works.
+
+**B206 (2026-12-05, the maintainer: "Wäre es möglich für Module auch die Eingabe von Passwörter/Token/Secrets zu
+erlauben – also nicht als Klartext gespeichert?"; built 2026-12-05 on the branches `b206-module-setup` of omaflake and
+the catalog, not released): values a module needs after a VM has
+started, secrets among them.** Found with the catalog's `macos/github-runner` and `nixos/github-runner` (on the
+catalog's main since 2026-12-05, checked against a test repository): a runner needs its repository's URL and a registration token, and
+neither may be in a recipe or an image – a recipe is the same for everyone, an image is shared, exported and the base
+of many VMs, and the Nix store is readable by everyone. Today the only way in is the Mac's Terminal (`omaf ssh <vm>
+github-runner-setup <url>`, the token on standard input); the app has no place for it, and a VM without a window has
+none either. Other modules will need the same (a Tailscale auth key, a licence key, a service's API token).
+*Not B198's way:* `[[files]]` puts a file into the Nix store at build time – right for Xcode, which everyone gets from
+Apple, wrong for a secret. A module's values belong to a **VM, not an image**, and reach the guest **at run time**.
+*What omaflake has already:* a secret store (Keychain on macOS, Secret Service on Linux – `credentials.rs`, the tokens
+of private sources in `recipe_sources.rs`), hidden asks in every interface (B121's ask kind `password`, asked twice),
+and SSH to every guest.
+*Proposal – module.toml v4 (v2/v3 stay readable; only modules with `[setup]` use v4):*
+```toml
+[[inputs]]
+name = "url"
+title = "Repository or organisation URL"
+[[inputs]]
+name = "token"
+title = "Registration token"
+secret = true                   # asked hidden; never written in plain text on the host
+help = "GitHub: Settings → Actions → Runners → New self-hosted runner"
+keep = false                    # false: used once, stored nowhere; true: kept in the Keychain for this VM
+
+[setup]
+command = "github-runner-setup" # a command in the guest (the module's own); gets the inputs as JSON on stdin
+run = "once"                    # once | every-start (every-start needs every secret kept)
+```
+*Flow:* a VM whose recipe has a module with `[setup]` shows "Set up …" until it is set up (the VM's page, a hint on
+its row); the dialog asks the module's inputs (secrets hidden), names the module that gets them, and runs `command`
+over SSH with the values on standard input – nothing on a command line, in a log or in the activity. `omaf setup <vm>
+[<module>]` asks the same in the terminal (`--input name=value`, secrets from `--secret-stdin` for scripts). A kept
+secret is a Keychain/Secret Service item of the VM (`org.omaflake.vm.<id>.<module>.<name>`), deleted with `omaf rm`,
+never in an export (`omaf export vm`) – an imported VM asks again. The VM's state (`setup.json` in its folder: which
+module was set up when, never a value) says whether "Set up …" is shown; `run = "every-start"` runs it at every start
+once the guest is ready, with the kept values.
+*What omaflake does not promise:* what the module does with a value inside the guest is the module's (GitHub's runner
+keeps its own credentials as files in `~/.github-runner` after registering – the registration token itself stays
+nowhere); a module may put a lasting secret into the guest's keychain (`security add-generic-password`). Other modules
+in the same VM run with the same rights – the security model (one user, reviewed modules) is unchanged; REVIEW.md
+gains a line: a module's `[setup]` command reads its inputs from stdin only and writes no secret to a log or the Nix
+store.
+*Ready, not just SSH:* setup must wait until the guest's system is activated – seen 2026-12-05: right after `omaf wait`
+said "SSH ready" the runner's commands were not on the PATH yet, a minute later they were. Needs a readiness signal
+from the agent (activation done), used by `omaf wait` too (OPEN: what the agent can see on macOS and NixOS).
+*Plan:*
+1. Schema module/v4 (`docs/schema/`), the catalog's `tools/catalog.py` (v4 accepted; `[setup].command` required with
+   inputs; `every-start` only with every secret `keep = true`), the image flake's `$schema` check (B202's lesson).
+2. Core: inputs parsed with the recipe's parts; `vms.setup {name, module, values}` (secrets only in memory, then the
+   Keychain when kept), `setup.json`, the run over SSH with stdin, `every-start` at start; the readiness signal.
+3. Views: the VM's "Set up …" action with an ask per input (`password` for secrets, one entry – a token is pasted, not
+   typed twice), the hint on the row; the CLI `omaf setup`; api.md, cli.md, spec §11.3.
+4. Catalog: both `github-runner` modules 2.0.0 on v4 (`[setup]` with url, token, name and labels; its Terminal way stays for older
+   omaflakes – OPEN: whether a v4 module can stay usable for them, or the recipe needs a minimum omaflake).
+5. Check end to end on the Mac: the runner set up from the app, the token in no file on the host (`grep` of the data
+   folder and the logs), a kept secret gone after `omaf rm`; NixOS the same with a NixOS module.
+OPEN: ephemeral VMs (`every-start` covers them, but a one-time token like GitHub's cannot be reused – such a module
+says `run = "once"` and is not for ephemeral recipes; catalog.py could warn); several modules with `[setup]` in one
+recipe (one dialog, in module order).
+*Built (2026-12-05):* module/v4 (`docs/schema/module/v4.json`; `[[inputs]]` name/title/title_de/help/help_de/secret/
+keep/default – an empty default makes an input optional; `[setup]` command/run), read by `ModuleStore` (MODULE_VERSION
+4) with the same checks as `catalog.py`'s; the image flake accepts v4. `module_setup.rs`: the values for a run (given,
+else kept, else the default), the run over SSH (`backend.ssh_arguments`, the command line waits up to 3 minutes in the
+guest for `command -v <command>` – the readiness item above, without an agent signal), `setup.json` (schema setup/v1:
+when, which inputs are kept, kept plain values), kept secrets in `Tokens` (account `vm-setup:<omaflake ID>:<module>:
+<input>`), deleted by `vms.remove`; `vms.reset` and an upgrade keep them but clear "set up". API `vms.setup` (job
+`vm-setup`), `Vm.setup`, `RecipeParts.setup`; the VM's page: an info line "Setup" (set up when / not yet) and "Set Up
+<module> …" while it runs, one ask per input (secrets `password`, once; a kept secret: "leave it empty"); every-start
+setups run after `vms.start` once every input is kept. CLI `omaf setup <vm> [<module>] [--set k=v] [--stdin k]
+[--list]` (secrets refused in `--set`). Catalog: both github-runner modules 2.0.0 on v4 (inputs url – kept –, token –
+secret, not kept –, group – kept, optional); `github-runner-setup --omaflake-setup` reads them with jq, the Terminal
+way stays. REVIEW.md: a line for `[setup]` commands. *Checked 2026-12-05* in a development data folder (the debug
+omaf, the branch's image flake and catalog; macOS with a clone of the base 26B131): NixOS and macOS – image built, VM
+created, `omaf setup` right after `omaf wait`: the values reached `github-runner-setup --omaflake-setup`, `config.sh`
+ran with the URL, GitHub refused the placeholder token (404), the job failed with that line, nothing was kept, and
+the token was in no file of the data folder (logs included); refused as they should: a missing token, a secret in
+`--set`, an unknown module, a stopped VM. The VM page's model (`views.get vm`, German): "Set Up GitHub Actions runner
+…" with the three asks (token `password`, group with the empty default) and the info line "not set up yet". *A real
+registration (2026-12-05, macOS, an organisation's token from the maintainer):* `omaf setup` with the repository's URL
+got GitHub's 404 (an organisation's token – the help text says so), with `https://github.com/omaflake` the runner was
+added and listening; setup.json kept url and group, not the token, which was in no file of the data folder; the VM
+page then offered the kept URL as the default and said "set up …"; a workflow run of omaflake/runner-test
+(47554323487) ran its macOS job on it – checkout, Swift package, C program. OPEN: the action drawn in the app (the
+model is checked); `github-runner-remove` (needs a removal token). *Not done:* the hint on the VM's row (the page has it); one dialog
+for all inputs (each is its own ask, as for every action); the agent's readiness signal. *Release:* the catalog
+branch may reach main only with or after the omaflake release that reads module/v4 – 0.8.5's image flake refuses v4
+(B202's lesson), so the runner recipes would break for 0.8.5 users.
+*Redesigned (2026-12-05, the maintainer: the values belong in the New VM form, grouped by module at its end, some
+once, some changeable in a VM's "Settings …"; one concept with `[[files]]`, each with a `when`; text may be built into
+an image – "aus einem Seed (Text) irgendwas generiert" –, a secret never; choice, number and switch as types too):*
+module/v4 is now `[[fields]]` (name, `type` text | secret | file | choice | number | switch, `when` build | create |
+always, title/title_de, help/help_de, required, default, options, min/max/step, accept, keep – keep only for secrets –
+and for a build file the v3 keys store/hash/mode/from/search/url) and `[setup] command` (no `run`); `[[inputs]]` and
+`[[files]]` are gone from v4 (v3's `[[files]]` stay readable as build file fields). `module_setup.rs` became
+`module_fields.rs`: checks (a secret at build refused, create/always need `[setup]`, a build file needs store and hash),
+values checked and turned into their type (`check`: number/switch from text, choice among its options, text one line of
+at most 4096 characters, a file's extension against `accept`), `setup.json` (setup/v1 redefined: per module values,
+kept secrets' names, new secrets, applied, applied values), secrets in `Tokens` (account `vm-field:<omaflake ID>:
+<module>:<field>`) until the command took them (longer with `keep`). A module is *pending* while not applied, its
+values differ from the applied ones or a new secret waits; *missing* lists required values without one (a secret taken
+before counts as given). Build values: `images.build fields` → `BuildChoice.fields` → the guest settings' `fields` →
+the image flake gives each module `omaflake.fields` (value, else module.toml's default, else null); the image key gets
+`-f<12 hex>` of them, image.json v5 keeps them (`ImageDto.fields`), rebuilds and the outdated check take them. API:
+`vms.create fields` (required ones checked; applied after the first start), `vms.settings {name, fields, clear,
+apply}`, `vms.setup {name, module?, all?}` (the job; after `vms.start` by itself when pending – an ephemeral VM at every
+start – and nothing missing), `Vm.modules`, `RecipeParts.fields`; field kind `secret` (value always "", the placeholder
+says typed/kept/taken). Pages: New VM – a section per module with its create and always fields, Create disabled while
+one is invalid or a required one empty; the build page – the build fields (not files) with the newest image's values;
+the VM – info line Module, the row badge `setup` ("… is not set up yet – Settings …"), the action Settings … →
+`vmSettings` (every always field, by module). CLI `omaf settings <vm> [--set] [--stdin] [--clear] [--list]` (replaces
+`omaf setup`), `omaf new --set/--stdin` (required fields asked in a terminal), `omaf build --set` (only through the
+service). Swift, the Linux app and `omaf ui` draw `secret` hidden and know `vmSettings`. Catalog: both github-runner
+modules 2.1.0 – url (text, always, required), token (secret, always, required), group (text, always); without a new
+token the setup command keeps a registration whose URL matches, else fails with "a new registration token is needed";
+`catalog.py` checks fields as the core does. *Checked:* cargo test (with new tests for the problems, the coercion, the
+stored/missing/pending state, the guest lines, the New VM fields, the build fields, the settings page), clippy, Swift
+build. OPEN: a field's `pattern` (no regex crate); `check()`'s reasons are English only; `accept` is not passed to the
+open panel; a file field is kept as its host path and copied when handed over (gone or changed by then: that is what
+goes); an ephemeral VM's secrets without `keep` are gone after the first start, so it asks again; the New VM form and
+Settings drawn in the app (their models are checked). *Checked end to end (2026-12-05, development data folder, the
+bundled development app, NixOS runner image built with github-runner 2.1.0):* the New VM model has the section
+"GitHub Actions runner" with url, token (`secret`, "Needed") and group ("Optional"), Create disabled with "Repository
+or organisation needs a value"; typed, the token's value stays "" ("•••••••• (typed)") and is only in Create's params.
+`omaf new` without the token refused ("needs a value: GitHub Actions runner – Registration token"), with `--set url=…
+--stdin token` created – setup.json has url and the token's name only, one Keychain item. The first start handed the
+values over by itself (the job ran; it failed on SSH, see below); `omaf settings <vm> --set group=Default` on the
+running VM handed them over at once: `github-runner-setup --omaflake-setup` ran `config.sh` with the URL, GitHub
+refused the placeholder token (404), the job failed with that line and the values stayed pending; `vms.setup` again:
+the same. The token was in no file of the data folder (logs included) nor in the guest (home, /tmp, /var/log, the
+journal). The VM's row: the info line Module, the action Settings …; `vmSettings`: url and group with their values,
+token "Kept – leave it empty to keep it", Save with the values. `omaf rm` removed the Keychain item. *Found and fixed:*
+a running VM whose handing over failed said "handed over at the next start" – now "not handed over yet: Settings … to
+try again" (warning), and `omaf settings <vm>` with nothing changed hands them over again. *Found, not B206's:* a
+developer's `nix/local/settings.nix` with its own `user` overrides the credential's user in the image, while omaflake
+logs in with the credential's – SSH is refused ("Too many authentication failures"); OPEN: warn when they differ. In
+development a Keychain item is readable without a question only by the binary that wrote it: an `omaf` of another
+build (`target/debug/omaf` starts its own service) makes macOS ask. Not checked: a real registration with the new
+modules and their path without a new token (needs a registration token).
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is

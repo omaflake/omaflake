@@ -3421,7 +3421,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake"
-version = "0.8.5"
+version = "0.9.0"
 dependencies = [
  "clap",
  "jiff",
@@ -3429,13 +3429,14 @@ dependencies = [
  "omaflake-core",
  "omaflake-sdk",
  "omaflake-tui",
+ "serde",
  "serde_json",
  "tempfile",
 ]
 
 [[package]]
 name = "omaflake-core"
-version = "0.8.5"
+version = "0.9.0"
 dependencies = [
  "block2 0.6.2",
  "jiff",
@@ -3459,7 +3460,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-gui"
-version = "0.8.5"
+version = "0.9.0"
 dependencies = [
  "iced",
  "image",
@@ -3480,15 +3481,15 @@ dependencies = [
 
 [[package]]
 name = "omaflake-i18n"
-version = "0.8.5"
+version = "0.9.0"
 
 [[package]]
 name = "omaflake-macros"
-version = "0.8.5"
+version = "0.9.0"
 
 [[package]]
 name = "omaflake-sdk"
-version = "0.8.5"
+version = "0.9.0"
 dependencies = [
  "jiff",
  "serde",
@@ -3498,7 +3499,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-tui"
-version = "0.8.5"
+version = "0.9.0"
 dependencies = [
  "crossterm",
  "jiff",

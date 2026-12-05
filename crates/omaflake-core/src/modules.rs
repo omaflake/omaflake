@@ -166,8 +166,14 @@ pub struct Module {
     pub own_keys: bool,
     /// Not free software
     pub unfree: bool,
-    /// Files it needs to be built, which nobody may pass on (module/v3, plan B198)
+    /// Files it needs to be built, which nobody may pass on (module/v3's `[[files]]`, plan B198; module/v4: its
+    /// fields of type "file" for the build)
     pub files: Vec<crate::needed_files::NeededFile>,
+    /// What it asks for, at the build or for a VM (module/v4 `[[fields]]`, plan B206; v3's `[[files]]` as file fields
+    /// of the build)
+    pub fields: Vec<crate::module_fields::ModuleField>,
+    /// The command in the guest that takes a VM's values (module/v4, plan B206)
+    pub setup: Option<crate::module_fields::ModuleSetup>,
     pub actions: BTreeMap<String, ModuleAction>,
     pub modes: BTreeMap<String, ModuleMode>,
     /// `RecipeSource::id` it came from
@@ -222,6 +228,11 @@ struct ModuleToml {
     /// module/v3 (plan B198): files it needs to be built
     #[serde(default)]
     files: Vec<crate::needed_files::NeededFile>,
+    /// module/v4 (plan B206): what it asks for, and the command that takes a VM's values
+    #[serde(default)]
+    fields: Vec<crate::module_fields::ModuleField>,
+    #[serde(default)]
+    setup: Option<crate::module_fields::ModuleSetup>,
     #[serde(flatten)]
     rest: BTreeMap<String, Value>,
 }
@@ -243,8 +254,9 @@ pub struct ModuleStore {
 
 impl ModuleStore {
     /// module.toml's version this omaflake reads (`"$schema" = "https://omaflake.dev/schema/module/v3.json"`; v2:
-    /// modes, several keys and modes, `after`, `does`, `own`, `title_de` – plan B147; v3: `[[files]]`, plan B198)
-    pub const MODULE_VERSION: usize = 3;
+    /// modes, several keys and modes, `after`, `does`, `own`, `title_de` – plan B147; v3: `[[files]]`, plan B198;
+    /// v4: `[[fields]]` and `[setup]`, plan B206)
+    pub const MODULE_VERSION: usize = 4;
     /// The oldest module.toml it reads: v2 has everything but `files`
     pub const MODULE_MINIMUM: usize = 2;
 
@@ -262,11 +274,22 @@ impl ModuleStore {
         let text = fs::read_to_string(&file).with_path(&file)?;
         let m: ModuleToml =
             toml::from_str(&text).map_err(|e| vm_err!("{}: not a module ({})", file.display(), e.message()))?;
-        match FileFormat::parse(&m.schema) {
+        let version = match FileFormat::parse(&m.schema) {
             Some((t, v)) if t == "module" => {
                 FileFormat::check(v, Self::MODULE_MINIMUM, Self::MODULE_VERSION, "module.toml")?;
+                v
             }
             _ => return Err(vm_err!("{}: not a module (\"$schema\" = \"{}\")", file.display(), m.schema)),
+        };
+        // v3's [[files]] are v4's file fields of the build; v4 knows only [[fields]]
+        if version >= 4 && !m.files.is_empty() {
+            return Err(vm_err!(
+                "{}: module/v4 names files as [[fields]] (type = \"file\", when = \"build\")",
+                file.display()
+            ));
+        }
+        if version < 4 && (!m.fields.is_empty() || m.setup.is_some()) {
+            return Err(vm_err!("{}: [[fields]] and [setup] need module/v4", file.display()));
         }
         if !folder.join("default.nix").exists() {
             return Err(vm_err!("{}: a module needs default.nix", folder.display()));
@@ -274,6 +297,16 @@ impl ModuleStore {
         if let Some(problem) = m.files.iter().find_map(crate::needed_files::NeededFile::problem) {
             return Err(vm_err!("{}: {}", file.display(), problem));
         }
+        if let Some(problem) = crate::module_fields::problem(&m.fields, m.setup.as_ref()) {
+            return Err(vm_err!("{}: {}", file.display(), problem));
+        }
+        let mut files = m.files.clone();
+        files.extend(m.fields.iter().filter_map(crate::module_fields::ModuleField::needed_file));
+        let fields: Vec<_> = if version < 4 {
+            m.files.iter().map(crate::module_fields::ModuleField::of_file).collect()
+        } else {
+            m.fields
+        };
         let Some((author, Some(platform), name)) = PartKind::Module.parse_id(id) else {
             return Err(vm_err!("Not a module: {id}"));
         };
@@ -298,7 +331,9 @@ impl ModuleStore {
             desktop: m.desktop,
             own_keys: m.own_keys,
             unfree: m.unfree,
-            files: m.files,
+            files,
+            fields,
+            setup: m.setup,
             actions: m.actions,
             modes: m.modes,
             source,
@@ -424,6 +459,44 @@ pub(crate) mod tests {
         fs::write(f.join("module.toml"), toml).unwrap();
         fs::write(f.join("default.nix"), "{ ... }: { }\n").unwrap();
         f
+    }
+
+    /// module/v4's [[fields]] and [setup] (plan B206); v3's [[files]] as file fields of the build
+    #[test]
+    fn fields_of_v4_and_files_of_v3() {
+        let src = tempfile::tempdir().unwrap();
+        let head = |v: u8| {
+            format!(
+                "\"$schema\" = \"https://omaflake.dev/schema/module/v{v}.json\"\nversion = \"1.0.0\"\ntitle = \"T\"\n"
+            )
+        };
+        let v4 = format!(
+            "{}[setup]\ncommand = \"runner-setup\"\n\n[[fields]]\nname = \"url\"\ntype = \"text\"\nwhen = \"always\"\n\
+             required = true\ntitle = \"URL\"\n\n[[fields]]\nname = \"n\"\ntype = \"number\"\nwhen = \"build\"\ntitle = \"N\"\n\
+             min = 1\nmax = 9\ndefault = 3\n\n[[fields]]\nname = \"xcode\"\ntype = \"file\"\nwhen = \"build\"\ntitle = \"Xcode\"\n\
+             store = \"Xcode.app\"\nhash = \"sha256-zs5OMdddog5+11qHlkkDMC7liJ4qllxmF4qiVy4zdf8=\"\n",
+            head(4)
+        );
+        let dir = put_module(src.path(), "alice", "macos", "runner", &v4);
+        let m = ModuleStore::read("alice.macos.runner", &dir, "s".into(), None).unwrap();
+        assert_eq!(m.fields.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["url", "n", "xcode"]);
+        assert_eq!(m.fields[1].default, Some(serde_json::json!(3)));
+        assert_eq!(m.setup.as_ref().unwrap().command, "runner-setup");
+        assert_eq!(m.files.len(), 1, "the build's file is a needed file");
+        assert_eq!(m.files[0].name, "Xcode.app");
+        // A secret at the build is refused; [[files]] in v4 too; [[fields]] in v3 too
+        let bad = format!("{}[[fields]]\nname = \"t\"\ntype = \"secret\"\nwhen = \"build\"\ntitle = \"T\"\n", head(4));
+        let dir = put_module(src.path(), "alice", "macos", "bad", &bad);
+        let e = ModuleStore::read("alice.macos.bad", &dir, "s".into(), None).unwrap_err();
+        assert!(e.message().contains("never built into an image"), "{}", e.message());
+        let files = "[[files]]\nname = \"Xcode.app\"\nhash = \"sha256-zs5OMdddog5+11qHlkkDMC7liJ4qllxmF4qiVy4zdf8=\"\n";
+        let dir = put_module(src.path(), "alice", "macos", "old", &format!("{}{files}", head(4)));
+        assert!(ModuleStore::read("alice.macos.old", &dir, "s".into(), None).is_err());
+        let dir = put_module(src.path(), "alice", "macos", "v3", &format!("{}{files}", head(3)));
+        let m = ModuleStore::read("alice.macos.v3", &dir, "s".into(), None).unwrap();
+        assert_eq!((m.fields.len(), m.fields[0].name.as_str(), m.files.len()), (1, "xcode_app", 1));
+        let dir = put_module(src.path(), "alice", "macos", "v3f", &format!("{}[setup]\ncommand = \"x\"\n", head(3)));
+        assert!(ModuleStore::read("alice.macos.v3f", &dir, "s".into(), None).is_err());
     }
 
     #[test]

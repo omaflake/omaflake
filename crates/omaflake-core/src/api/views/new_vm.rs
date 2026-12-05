@@ -229,15 +229,27 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
         warnings.push(tf!("%@ – the VM is created but not started.", reason));
     }
     let blockers = blockers_of(&ctx.start_blockers(image.kind), ctx.host);
-    let valid = name_error.is_none() && volume_error.is_none();
+    // Its modules' fields (plan B206): a section each, below the VM's own values
+    let (module_sections, fields_param, fields_error) = module_sections(ctx, recipe, &v.fields);
+    let valid = name_error.is_none() && volume_error.is_none() && fields_error.is_none();
     let mut settings = s.clone();
     settings["share"] = json!(!volume.is_empty());
-    let params =
+    let mut params =
         json!({"name": name, "image": image.name, "settings": settings, "start": start, "volumes": volumes_param});
+    if !fields_param.is_empty() {
+        params["fields"] = json!(fields_param);
+    }
     let create = Action::call("create", Text::new("Create"), Some("create"), "vms.create", params)
         .then(Then::Back)
-        .enabled_if(valid, name_error.or(volume_error))
+        .enabled_if(valid, name_error.or(volume_error).or(fields_error))
         .primary();
+    let mut sections = vec![
+        FormSection { title: None, fields: first },
+        FormSection { title: Some(Text::new("Resources")), fields: resources },
+        FormSection { title: Some(Text::new("Volume")), fields: share_fields },
+    ];
+    sections.extend(module_sections);
+    sections.push(FormSection { title: None, fields: vec![start_field] });
     Some(NewVmPage {
         title: Text::new("New VM"),
         image: image.name.clone(),
@@ -247,16 +259,46 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
         description: recipe.and_then(|r| r.description.clone()),
         lab: recipe.is_some_and(|r| r.lab),
         blockers,
-        sections: vec![
-            FormSection { title: None, fields: first },
-            FormSection { title: Some(Text::new("Resources")), fields: resources },
-            FormSection { title: Some(Text::new("Volume")), fields: share_fields },
-            FormSection { title: None, fields: vec![start_field] },
-        ],
+        sections,
         warnings,
         valid,
         actions: vec![Action::call("cancel", Text::new("Cancel"), None, "ui.back", json!({})), create],
     })
+}
+
+/// The sections of the recipe's modules with fields for a VM (plan B206), their values for `vms.create`'s `fields`
+/// and what keeps the VM from being created (a required field empty, a value that is wrong)
+fn module_sections(
+    ctx: &Ctx,
+    recipe: Option<&RecipeDto>,
+    typed: &std::collections::BTreeMap<String, Value>,
+) -> (Vec<FormSection>, crate::guest_settings::FieldValues, Option<Text>) {
+    let modules = recipe.and_then(|r| r.parts.as_ref()).map(|p| p.fields.as_slice()).unwrap_or_default();
+    let mut sections = Vec::new();
+    let mut values = crate::guest_settings::FieldValues::default();
+    let mut problem = None;
+    for m in modules {
+        let mut fields = Vec::new();
+        for f in m.fields.iter().filter(|f| f.when != omaflake_sdk::types::FieldWhen::Build) {
+            let given = super::module_fields::typed_of(typed, &m.reference, &f.name);
+            let (field, value) = super::module_fields::field(ctx, &m.reference, f, given, None, Default::default());
+            if problem.is_none() {
+                if let Some(e) = &field.error {
+                    problem = Some(tf!("%@: %@", f.title_in(ctx.language.as_deref()), e.text.clone()));
+                } else if f.required && f.default.is_none() && value.is_none() {
+                    problem = Some(tf!("%@ needs a value", f.title_in(ctx.language.as_deref())));
+                }
+            }
+            if let Some(v) = value {
+                values.entry(m.reference.clone()).or_default().insert(f.name.clone(), v);
+            }
+            fields.push(field);
+        }
+        if !fields.is_empty() {
+            sections.push(FormSection { title: Some(Text::verbatim(&m.title)), fields });
+        }
+    }
+    (sections, values, problem)
 }
 
 /// The New VM page's volume (plan B187): none, a new one – its name and folder – or one there is; and the name in the

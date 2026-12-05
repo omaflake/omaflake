@@ -5,7 +5,7 @@
 //! come. Parts a page has that this module does not know are left out (OPEN: a generic fallback once the model
 //! grows parts without a TUI release).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use omaflake_sdk::time::Date;
 use ratatui::style::{Color, Modifier, Style};
@@ -605,6 +605,8 @@ pub fn page(ctx: &Ctx, name: &str, model: &Value) -> Page {
         "network" => credential(ctx, "network", model, &mut p),
         "volume" => credential(ctx, "volume", model, &mut p),
         "volumeMount" => credential(ctx, "volumeMount", model, &mut p),
+        // A VM's module settings (plan B206): a credential form's shape
+        "vmSettings" => credential(ctx, "vmSettings", model, &mut p),
         "networkMember" => credential(ctx, "networkMember", model, &mut p),
         "locale" => credential(ctx, "locale", model, &mut p),
         "profile" => credential(ctx, "profile", model, &mut p),
@@ -1777,11 +1779,9 @@ pub fn tabs(ctx: &Ctx, home: &Value, current: &str) -> Vec<Span<'static>> {
 }
 
 /// The log lines of a job, as the console shows them
-pub fn log_lines(ctx: &Ctx, logs: &HashMap<String, Vec<String>>, log: &LogBox) -> Vec<Line<'static>> {
-    let mut lines: Vec<Line<'static>> = logs
-        .get(&log.job)
-        .map(|l| l.iter().map(|s| Line::from(Span::styled(s.clone(), ctx.theme.console()))).collect())
-        .unwrap_or_default();
+pub fn log_lines(ctx: &Ctx, read: &[String], log: &LogBox) -> Vec<Line<'static>> {
+    let mut lines: Vec<Line<'static>> =
+        read.iter().map(|s| Line::from(Span::styled(s.clone(), ctx.theme.console()))).collect();
     if let Some(n) = &log.note {
         lines.push(Line::from(Span::styled(n.clone(), ctx.theme.secondary())));
     }

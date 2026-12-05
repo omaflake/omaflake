@@ -156,6 +156,7 @@ pub(crate) fn parts_dto(
                 }
             })
             .collect(),
+        fields: c.modules.iter().filter_map(crate::module_fields::dto).collect(),
         locales: spec.locales.clone(),
     }
 }
@@ -719,6 +720,7 @@ impl View<'_> {
             cpus: c.cpus,
             memory_gb: c.memory_gb,
             disk_gb: c.disk_gb,
+            disk_gb_now: crate::instance_store::InstanceStore::disk_gb_now(self.paths, c),
             network: c.network,
             share: c.share,
             share_path: volumes.first().map(|v| v.folder.clone()),
@@ -744,6 +746,12 @@ impl View<'_> {
             upgradable: !unchained && latest.as_ref().is_some_and(|l| l != c.system_image.as_ref().unwrap_or(&c.image)),
             latest_image: latest,
             forwards: crate::models::PortForward::list_text(&c.forwards),
+            modules: self
+                .recipes
+                .parts
+                .get(&c.recipe)
+                .map(|p| crate::module_fields::SetupState::read(&self.paths.instance_dir(&c.name)).dtos(&p.fields))
+                .unwrap_or_default(),
         }
     }
 
@@ -776,6 +784,7 @@ impl View<'_> {
             credential_name: i.info.credential_name.clone(),
             locale: i.info.locale.clone(),
             locale_name: i.info.locale_name.clone(),
+            fields: i.info.fields.clone(),
             unchained: i.info.unchained,
             instances: self
                 .snap

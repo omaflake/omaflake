@@ -15,6 +15,7 @@
 //! values ("Europe/Berlin", "de_DE.UTF-8", "de"). On Linux (OPEN, best effort): `$TZ`, `/etc/localtime`;
 //! `$LC_ALL`/`$LC_MESSAGES`/`$LANG`; `localectl status` (X11 layout).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -29,6 +30,9 @@ use crate::mac_image_builder::MacImageBuilder;
 use crate::paths::{Paths, Settings};
 use crate::platform::{full_user_name, user_name};
 use crate::recipe_sources::RecipeLibrary;
+
+/// Module fields' values by module ("author/name") and field (plan B206)
+pub type FieldValues = BTreeMap<String, BTreeMap<String, serde_json::Value>>;
 
 /// guest/settings.json. Keys: user, fullName, email, timeZone, locale, keyboard, macUser, look, authorizedKeys (None
 /// left out). Written like Swift's JSONEncoder (`json::to_pretty(…, escape_slashes: true)`), only when the bytes change.
@@ -55,6 +59,10 @@ pub struct GuestSettings {
     pub look: Option<serde_json::Value>,
     #[serde(rename = "authorizedKeys")]
     pub authorized_keys: Vec<String>,
+    /// The modules' build fields chosen for the image (plan B206), by module ("author/name") and field – the image
+    /// flake hands each module its own as `omaflake.fields`, the defaults filled in
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, BTreeMap<String, serde_json::Value>>,
 }
 
 impl GuestSettings {
@@ -72,6 +80,7 @@ impl GuestSettings {
             mac_user: None,
             look: None,
             authorized_keys: MacBaseInstaller::default_public_keys(),
+            fields: BTreeMap::new(),
         }
     }
 
@@ -118,6 +127,7 @@ impl GuestSettings {
                 }
             }
         }
+        g.fields = choice.fields.clone();
         // The base of the chosen credential (plan B166), else the newest of any
         let base = MacImageBuilder::base_for_credential(paths, choice.credential.as_ref().map(|c| c.id.as_str()))
             .or_else(|| MacImageBuilder::newest_base_in(paths));
@@ -340,6 +350,9 @@ pub struct BuildChoice {
     pub credential: Option<Credential>,
     pub look: Option<String>,
     pub locale: Option<crate::locales::GuestLocale>,
+    /// The modules' build fields given (plan B206), by module ("author/name") and field; what is not given is the
+    /// field's default
+    pub fields: BTreeMap<String, BTreeMap<String, serde_json::Value>>,
 }
 
 impl BuildChoice {
@@ -349,6 +362,7 @@ impl BuildChoice {
             credential: Credentials::new(paths.clone()).default_credential(),
             look: crate::looks::LookStore::new(paths.clone()).default_look(&Settings::load(paths)).map(|l| l.id),
             locale: crate::locales::Locales::new(paths.clone()).default_locale(),
+            fields: BTreeMap::new(),
         }
     }
 
@@ -359,6 +373,7 @@ impl BuildChoice {
             // Images from before installable looks name a look of omaflake's own (plan B141)
             look: info.look_choice.clone().map(|l| if l.contains(".look.") { l } else { format!("omaflake.look.{l}") }),
             locale: info.locale.as_deref().and_then(|id| crate::locales::Locales::new(paths.clone()).get(id)),
+            fields: info.fields.clone(),
         }
     }
 
@@ -367,7 +382,14 @@ impl BuildChoice {
         let credential = self.credential.as_ref().map_or("computer", |c| c.id.as_str());
         let look = self.look.as_deref().unwrap_or("recipe");
         let locale = self.locale.as_ref().map_or("computer", |l| l.id.as_str());
-        format!("{credential}-{look}-{locale}")
+        // The build fields' values (plan B206): a short hash of them – each set of values its own folder
+        let fields = if self.fields.is_empty() {
+            String::new()
+        } else {
+            let json = serde_json::to_string(&self.fields).unwrap_or_default();
+            format!("-f{}", &crate::encoding::hex(<sha2::Sha256 as sha2::Digest>::digest(json.as_bytes()))[..12])
+        };
+        format!("{credential}-{look}-{locale}{fields}")
             .chars()
             .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
             .collect()
