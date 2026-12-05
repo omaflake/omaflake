@@ -913,9 +913,13 @@ created, `omaf setup` right after `omaf wait`: the values reached `github-runner
 ran with the URL, GitHub refused the placeholder token (404), the job failed with that line, nothing was kept, and
 the token was in no file of the data folder (logs included); refused as they should: a missing token, a secret in
 `--set`, an unknown module, a stopped VM. The VM page's model (`views.get vm`, German): "Set Up GitHub Actions runner
-…" with the three asks (token `password`, group with the empty default) and the info line "not set up yet". OPEN: a
-real registration (needs a fresh registration token from the maintainer – the PAT cannot make one, 403), with it the
-kept URL offered again; the action drawn in the app. *Not done:* the hint on the VM's row (the page has it); one dialog
+…" with the three asks (token `password`, group with the empty default) and the info line "not set up yet". *A real
+registration (2026-12-05, macOS, an organisation's token from the maintainer):* `omaf setup` with the repository's URL
+got GitHub's 404 (an organisation's token – the help text says so), with `https://github.com/omaflake` the runner was
+added and listening; setup.json kept url and group, not the token, which was in no file of the data folder; the VM
+page then offered the kept URL as the default and said "set up …"; a workflow run of omaflake/runner-test
+(47554323487) ran its macOS job on it – checkout, Swift package, C program. OPEN: the action drawn in the app (the
+model is checked); `github-runner-remove` (needs a removal token). *Not done:* the hint on the VM's row (the page has it); one dialog
 for all inputs (each is its own ask, as for every action); the agent's readiness signal. *Release:* the catalog
 branch may reach main only with or after the omaflake release that reads module/v4 – 0.8.5's image flake refuses v4
 (B202's lesson), so the runner recipes would break for 0.8.5 users.
