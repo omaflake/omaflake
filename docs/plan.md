@@ -488,14 +488,15 @@ Lume (trycua) only after a license review (OPEN).
 
 ## 8. Next steps (as of 2026-12-05)
 
-**Release 0.9.0 (prepared 2026-12-05, not tagged):** B204 (the review: parts are data, one write path through the
+**Release 0.9.0 (2026-12-06):** B204 (the review: parts are data, one write path through the
 service, one client state machine, releases not checked twice – and its leftovers: QEMU from the release's tag, commas
 in QEMU paths, the switch's port security, `CoreEndToEndTests` in CI, the VM commands checked with real VMs), B205 (a
 larger disk reaches macOS VMs, made on the Mac at the next start; until then it can go back), B206 (module fields:
 build, create and always values, secrets in the Keychain, the New VM form, a VM's Settings, `omaf settings`) and the
-Keychain wait's message. The catalog's branch `b206-module-setup` (github-runner 2.1.0 on module/v4) goes to the
-catalog's main only after the tag. OPEN before the tag: a real runner registration with the 2.1.0 modules (needs a
-registration token), the CI of the pull request, the image flake's `omaflake` input locked at the release's code.
+Keychain wait's message. Tagged on the image flake's lock of the release code (8fb8723); the crates on crates.io, the
+release published, `update.json` on the website. The catalog's branches `review-b204` and `b206-module-setup` are on
+the catalog's main since the tag. OPEN: a real runner registration with the 2.1.0 modules (needs a registration token);
+recipe authenticity (an author's signature or a content hash, the maintainer's call).
 
 **Release 0.8.5 (2026-11-28):** B202 – the image flake takes module/v3, so the catalog's `xcode` builds (0.8.3 and
 0.8.4 refused it) – and B203 – `omaf build` without the service adds the needed files too. Checked before the tag with
