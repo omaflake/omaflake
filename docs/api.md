@@ -808,7 +808,7 @@ microphone (turning it on turns sound on), camera (not for macOS guests), MIDI (
 Ephemeral, Created, Runs from, Agent, Guest (load, memory, disk, addresses, users); actions export (asks a folder),
 forget (runs from elsewhere), upgrade (to `latestImage`, with its question), reset, remove – all greyed out while it
 runs ("Shut the VM down first") or is busy. A VM whose modules have always fields has Settings … (`ui.show vmSettings`);
-while a required module value is missing the row has the badge `setup` (warning) and the info line Modules says so
+while a required module value is missing the row has the badge `setup` (warning) and the info line Module says so
 (plan B206).
 
 **images** – list head (filter `status`: In use/Not in use, `kind`, `recipe`; tool: import), `jobs` (builds that wait,

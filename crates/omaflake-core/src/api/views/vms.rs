@@ -396,6 +396,9 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
         let line = InfoLine::new("Module", Text::verbatim(&m.title));
         info.push(if !m.missing.is_empty() {
             line.note(Text::new("not set up yet – its settings need values"), Tone::Warning)
+        } else if m.pending && v.status == VmStatus::Running {
+            // Running and still pending: handing them over failed or did not run (its log says why)
+            line.note(Text::new("new values – not handed over yet: Settings … to try again"), Tone::Warning)
         } else if m.pending {
             line.note(Text::new("new values – handed over at the next start"), Tone::Normal)
         } else {

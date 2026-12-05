@@ -111,6 +111,8 @@ fn show(vm: &Vm) {
     for m in &vm.modules {
         let state = if !m.missing.is_empty() {
             format!("needs {}", m.missing.join(", "))
+        } else if m.pending && vm.status == omaflake_sdk::models::VmStatus::Running {
+            format!("new values – not handed over yet: omaf settings {} again", vm.name)
         } else if m.pending {
             "new values – handed over at the next start".into()
         } else {
@@ -184,12 +186,18 @@ pub fn run(name: &str, set: &[String], stdin: Option<&str>, clear: &[String], li
             .collect();
         ask(&offered, &mut values, &|_, _| true)?;
     }
-    if values.is_empty() && cleared.is_empty() {
-        println!("Nothing changed.");
-        return Ok(());
-    }
-    let vm: Vm =
-        service::rpc_as("vms.settings", json!({"name": name, "fields": values, "clear": cleared, "apply": false}))?;
+    // Nothing changed: a running VM still waiting for its values gets them again (the last handing over failed)
+    let vm: Vm = if values.is_empty() && cleared.is_empty() {
+        let waiting = vm.status == omaflake_sdk::models::VmStatus::Running
+            && vm.modules.iter().any(|m| m.pending && m.missing.is_empty());
+        if !waiting {
+            println!("Nothing changed.");
+            return Ok(());
+        }
+        vm
+    } else {
+        service::rpc_as("vms.settings", json!({"name": name, "fields": values, "clear": cleared, "apply": false}))?
+    };
     let running = vm.status == omaflake_sdk::models::VmStatus::Running;
     match vm.modules.iter().find(|m| !m.missing.is_empty()) {
         Some(m) => println!("Saved – {} still needs {}.", m.title, m.missing.join(", ")),

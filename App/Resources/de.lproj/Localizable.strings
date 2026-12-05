@@ -2002,6 +2002,7 @@
 "%@ is not set up yet – Settings …" = "%@ ist noch nicht eingerichtet – Einstellungen …";
 "not set up yet – its settings need values" = "noch nicht eingerichtet – die Einstellungen brauchen Werte";
 "new values – handed over at the next start" = "neue Werte – beim nächsten Start übergeben";
+"new values – not handed over yet: Settings … to try again" = "neue Werte – noch nicht übergeben: „Einstellungen …“ versucht es erneut";
 "set up %@" = "eingerichtet %@";
 "Settings of %@" = "Einstellungen von %@";
 "What its modules take after the VM was created. Saved values are handed to the VM at once." = "Was ihre Module nach dem Erstellen der VM nehmen. Gesicherte Werte werden der VM sofort übergeben.";

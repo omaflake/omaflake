@@ -944,7 +944,7 @@ apply}`, `vms.setup {name, module?, all?}` (the job; after `vms.start` by itself
 start – and nothing missing), `Vm.modules`, `RecipeParts.fields`; field kind `secret` (value always "", the placeholder
 says typed/kept/taken). Pages: New VM – a section per module with its create and always fields, Create disabled while
 one is invalid or a required one empty; the build page – the build fields (not files) with the newest image's values;
-the VM – info line Modules, the row badge `setup` ("… is not set up yet – Settings …"), the action Settings … →
+the VM – info line Module, the row badge `setup` ("… is not set up yet – Settings …"), the action Settings … →
 `vmSettings` (every always field, by module). CLI `omaf settings <vm> [--set] [--stdin] [--clear] [--list]` (replaces
 `omaf setup`), `omaf new --set/--stdin` (required fields asked in a terminal), `omaf build --set` (only through the
 service). Swift, the Linux app and `omaf ui` draw `secret` hidden and know `vmSettings`. Catalog: both github-runner
@@ -955,7 +955,25 @@ stored/missing/pending state, the guest lines, the New VM fields, the build fiel
 build. OPEN: a field's `pattern` (no regex crate); `check()`'s reasons are English only; `accept` is not passed to the
 open panel; a file field is kept as its host path and copied when handed over (gone or changed by then: that is what
 goes); an ephemeral VM's secrets without `keep` are gone after the first start, so it asks again; the New VM form and
-Settings drawn in the app and the whole flow end to end with the redesigned runner modules.
+Settings drawn in the app (their models are checked). *Checked end to end (2026-12-05, development data folder, the
+bundled development app, NixOS runner image built with github-runner 2.1.0):* the New VM model has the section
+"GitHub Actions runner" with url, token (`secret`, "Needed") and group ("Optional"), Create disabled with "Repository
+or organisation needs a value"; typed, the token's value stays "" ("•••••••• (typed)") and is only in Create's params.
+`omaf new` without the token refused ("needs a value: GitHub Actions runner – Registration token"), with `--set url=…
+--stdin token` created – setup.json has url and the token's name only, one Keychain item. The first start handed the
+values over by itself (the job ran; it failed on SSH, see below); `omaf settings <vm> --set group=Default` on the
+running VM handed them over at once: `github-runner-setup --omaflake-setup` ran `config.sh` with the URL, GitHub
+refused the placeholder token (404), the job failed with that line and the values stayed pending; `vms.setup` again:
+the same. The token was in no file of the data folder (logs included) nor in the guest (home, /tmp, /var/log, the
+journal). The VM's row: the info line Module, the action Settings …; `vmSettings`: url and group with their values,
+token "Kept – leave it empty to keep it", Save with the values. `omaf rm` removed the Keychain item. *Found and fixed:*
+a running VM whose handing over failed said "handed over at the next start" – now "not handed over yet: Settings … to
+try again" (warning), and `omaf settings <vm>` with nothing changed hands them over again. *Found, not B206's:* a
+developer's `nix/local/settings.nix` with its own `user` overrides the credential's user in the image, while omaflake
+logs in with the credential's – SSH is refused ("Too many authentication failures"); OPEN: warn when they differ. In
+development a Keychain item is readable without a question only by the binary that wrote it: an `omaf` of another
+build (`target/debug/omaf` starts its own service) makes macOS ask. Not checked: a real registration with the new
+modules and their path without a new token (needs a registration token).
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is

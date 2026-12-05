@@ -1788,6 +1788,7 @@ pub static DE: &[(&str, &str)] = &[
     ("needs Nix", "braucht Nix"),
     ("new terminals do not find nix", "neue Terminals finden nix nicht"),
     ("new values – handed over at the next start", "neue Werte – beim nächsten Start übergeben"),
+    ("new values – not handed over yet: Settings … to try again", "neue Werte – noch nicht übergeben: „Einstellungen …“ versucht es erneut"),
     ("newer image available", "neuere Vorlage verfügbar"),
     ("newest", "neueste"),
     ("newest image: %@", "neueste Vorlage: %@"),
