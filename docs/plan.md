@@ -792,6 +792,67 @@ build` prints nothing and looks hung (seen: 15 minutes, `sample` in `SecItemCopy
 question goes away (a stable signature). Until then: say "waiting for the Keychain – answer macOS's question" before
 the read (OPEN: where the service does it, the app could show it too).
 
+**B206 (2026-12-05, the maintainer: "Wäre es möglich für Module auch die Eingabe von Passwörter/Token/Secrets zu
+erlauben – also nicht als Klartext gespeichert?"; planned – not built): values a module needs after a VM has
+started, secrets among them.** Found with the catalog's `macos/github-runner` and `nixos/github-runner` (on the
+catalog's main since 2026-12-05, checked against a test repository): a runner needs its repository's URL and a registration token, and
+neither may be in a recipe or an image – a recipe is the same for everyone, an image is shared, exported and the base
+of many VMs, and the Nix store is readable by everyone. Today the only way in is the Mac's Terminal (`omaf ssh <vm>
+github-runner-setup <url>`, the token on standard input); the app has no place for it, and a VM without a window has
+none either. Other modules will need the same (a Tailscale auth key, a licence key, a service's API token).
+*Not B198's way:* `[[files]]` puts a file into the Nix store at build time – right for Xcode, which everyone gets from
+Apple, wrong for a secret. A module's values belong to a **VM, not an image**, and reach the guest **at run time**.
+*What omaflake has already:* a secret store (Keychain on macOS, Secret Service on Linux – `credentials.rs`, the tokens
+of private sources in `recipe_sources.rs`), hidden asks in every interface (B121's ask kind `password`, asked twice),
+and SSH to every guest.
+*Proposal – module.toml v4 (v2/v3 stay readable; only modules with `[setup]` use v4):*
+```toml
+[[inputs]]
+name = "url"
+title = "Repository or organisation URL"
+[[inputs]]
+name = "token"
+title = "Registration token"
+secret = true                   # asked hidden; never written in plain text on the host
+help = "GitHub: Settings → Actions → Runners → New self-hosted runner"
+keep = false                    # false: used once, stored nowhere; true: kept in the Keychain for this VM
+
+[setup]
+command = "github-runner-setup" # a command in the guest (the module's own); gets the inputs as JSON on stdin
+run = "once"                    # once | every-start (every-start needs every secret kept)
+```
+*Flow:* a VM whose recipe has a module with `[setup]` shows "Set up …" until it is set up (the VM's page, a hint on
+its row); the dialog asks the module's inputs (secrets hidden), names the module that gets them, and runs `command`
+over SSH with the values on standard input – nothing on a command line, in a log or in the activity. `omaf setup <vm>
+[<module>]` asks the same in the terminal (`--input name=value`, secrets from `--secret-stdin` for scripts). A kept
+secret is a Keychain/Secret Service item of the VM (`org.omaflake.vm.<id>.<module>.<name>`), deleted with `omaf rm`,
+never in an export (`omaf export vm`) – an imported VM asks again. The VM's state (`setup.json` in its folder: which
+module was set up when, never a value) says whether "Set up …" is shown; `run = "every-start"` runs it at every start
+once the guest is ready, with the kept values.
+*What omaflake does not promise:* what the module does with a value inside the guest is the module's (GitHub's runner
+keeps its own credentials as files in `~/.github-runner` after registering – the registration token itself stays
+nowhere); a module may put a lasting secret into the guest's keychain (`security add-generic-password`). Other modules
+in the same VM run with the same rights – the security model (one user, reviewed modules) is unchanged; REVIEW.md
+gains a line: a module's `[setup]` command reads its inputs from stdin only and writes no secret to a log or the Nix
+store.
+*Ready, not just SSH:* setup must wait until the guest's system is activated – seen 2026-12-05: right after `omaf wait`
+said "SSH ready" the runner's commands were not on the PATH yet, a minute later they were. Needs a readiness signal
+from the agent (activation done), used by `omaf wait` too (OPEN: what the agent can see on macOS and NixOS).
+*Plan:*
+1. Schema module/v4 (`docs/schema/`), the catalog's `tools/catalog.py` (v4 accepted; `[setup].command` required with
+   inputs; `every-start` only with every secret `keep = true`), the image flake's `$schema` check (B202's lesson).
+2. Core: inputs parsed with the recipe's parts; `vms.setup {name, module, values}` (secrets only in memory, then the
+   Keychain when kept), `setup.json`, the run over SSH with stdin, `every-start` at start; the readiness signal.
+3. Views: the VM's "Set up …" action with an ask per input (`password` for secrets, one entry – a token is pasted, not
+   typed twice), the hint on the row; the CLI `omaf setup`; api.md, cli.md, spec §11.3.
+4. Catalog: both `github-runner` modules 2.0.0 on v4 (`[setup]` with url, token, name and labels; its Terminal way stays for older
+   omaflakes – OPEN: whether a v4 module can stay usable for them, or the recipe needs a minimum omaflake).
+5. Check end to end on the Mac: the runner set up from the app, the token in no file on the host (`grep` of the data
+   folder and the logs), a kept secret gone after `omaf rm`; NixOS the same with a NixOS module.
+OPEN: ephemeral VMs (`every-start` covers them, but a one-time token like GitHub's cannot be reused – such a module
+says `run = "once"` and is not for ephemeral recipes; catalog.py could warn); several modules with `[setup]` in one
+recipe (one dialog, in module order).
+
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
 published, in step with omaflake's version (like aktujo: the crate with the project's name is the program, the rest
