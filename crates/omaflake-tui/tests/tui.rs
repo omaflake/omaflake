@@ -2,6 +2,7 @@
 //! The TUI on the golden page models of the core (`crates/omaflake-core/testdata/api/views/`): drawn to ratatui's
 //! `TestBackend`, and keys through actions to the requests they send – against a core that records them.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -21,12 +22,16 @@ type Answerer = dyn Fn(&str, &Value) -> Value + Send + Sync;
 struct Fake {
     calls: Mutex<Vec<(String, Value)>>,
     answer: Box<Answerer>,
+    /// Requests asked but not answered yet
+    pending: AtomicUsize,
 }
 
 impl Core for Fake {
     fn call(&self, method: &str, params: Value) -> Result<Value, CoreError> {
+        self.pending.fetch_add(1, Ordering::SeqCst);
         let a = (self.answer)(method, &params);
         self.calls.lock().unwrap().push((method.to_string(), params));
+        self.pending.fetch_sub(1, Ordering::SeqCst);
         Ok(a)
     }
 }
@@ -44,7 +49,7 @@ struct Harness {
 
 impl Harness {
     fn new(answer: impl Fn(&str, &Value) -> Value + Send + Sync + 'static) -> Harness {
-        let fake = Arc::new(Fake { calls: Mutex::default(), answer: Box::new(answer) });
+        let fake = Arc::new(Fake { calls: Mutex::default(), answer: Box::new(answer), pending: AtomicUsize::new(0) });
         let (tx, rx) = mpsc::channel();
         // The expected texts are English, whatever the locale of the test run
         omaflake_tui::text::set_language(omaflake_tui::text::Language::English);
@@ -63,7 +68,8 @@ impl Harness {
 
     /// Answers of the requests sent so far are handled
     fn settle(&mut self) {
-        let end = Instant::now() + Duration::from_millis(300);
+        // (a slow machine: the end is far, a request still being answered is waited for)
+        let end = Instant::now() + Duration::from_secs(2);
         while Instant::now() < end {
             match self.rx.recv_timeout(Duration::from_millis(50)) {
                 Ok(m) => self.app.handle(m),
@@ -74,7 +80,7 @@ impl Harness {
     }
 
     fn app_waits(&self) -> bool {
-        false
+        self.fake.pending.load(Ordering::SeqCst) > 0
     }
 
     fn key(&mut self, code: KeyCode) {
@@ -427,11 +433,6 @@ fn page_sets_reach_the_core_in_order() {
     let before = h.calls("views.subscribe").len();
     h.app.key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
     h.app.key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
-    // (both answers, however slow the machine: `settle` alone stops at the first quiet moment)
-    let end = Instant::now() + Duration::from_secs(2);
-    while h.calls("views.subscribe").len() < before + 2 && Instant::now() < end {
-        h.settle();
-    }
     h.settle();
     assert_eq!(h.app.tab, "activity");
     // (the fake notes a call when it is answered)
