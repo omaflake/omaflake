@@ -151,6 +151,8 @@ pub enum JobKind {
     Diagnostics,
     /// Add a file a module needs to the Nix Store – unpacked, checked against its hash (`files.add`, plan B198)
     FileAdd,
+    /// Give a module in a running VM what it needs – a runner's token, an auth key (`vms.setup`, plan B206)
+    VmSetup,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -451,6 +453,9 @@ pub struct Vm {
     /// Ports of other VMs on its localhost, "5432=db:5432, 8080=web" (plan B180); "" for none
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub forwards: String,
+    /// What its recipe's modules need after it started, and whether it was set up (plan B206)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup: Vec<VmSetupDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -722,6 +727,9 @@ pub struct RecipePartsDto {
     /// Files its modules need to be built, which nobody may pass on (plan B198: Xcode)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<NeededFileDto>,
+    /// What its modules need after a VM started (plan B206: a runner's URL and token)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup: Vec<ModuleSetupDto>,
 }
 
 /// A file a module needs to be built (module.toml `[[files]]`, module/v3, plan B198): a fixed-output path of the Nix
@@ -747,6 +755,92 @@ pub struct NeededFileDto {
     /// Where it can be downloaded
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+}
+
+/// When a module's setup runs (module.toml `[setup].run`, module/v4, plan B206)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SetupRun {
+    /// Once, when the user sets the VM up ("Set up …", `omaf setup`)
+    #[default]
+    Once,
+    /// At every start of the VM too, once it is ready – with the values kept for it
+    EveryStart,
+}
+
+/// A value a module needs after a VM started (module.toml `[[inputs]]`, module/v4, plan B206)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleInputDto {
+    /// Its key in the JSON the module's setup command reads ("url", "token")
+    pub name: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_de: Option<String>,
+    /// Where to get it ("GitHub: Settings → Actions → Runners → New self-hosted runner")
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub help: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub help_de: Option<String>,
+    /// Asked hidden, never shown, logged or written in plain text
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub secret: bool,
+    /// Kept for this VM (secrets in the Keychain or Secret Service) – asked once, used again at every start
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keep: bool,
+    /// What the question starts with (not for secrets)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
+}
+
+impl ModuleInputDto {
+    pub fn title_in(&self, language: Option<&str>) -> &str {
+        match (language, &self.title_de) {
+            (Some("de"), Some(t)) => t,
+            _ => &self.title,
+        }
+    }
+
+    pub fn help_in(&self, language: Option<&str>) -> Option<&str> {
+        match (language, &self.help_de) {
+            (Some("de"), Some(h)) => Some(h),
+            _ => self.help.as_deref(),
+        }
+    }
+}
+
+/// What a module of a recipe needs after a VM started, and the command in the guest that takes it (plan B206)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleSetupDto {
+    /// The module's id ("omaflake.macos.github-runner")
+    pub module: String,
+    /// The module's title ("GitHub Actions runner")
+    pub title: String,
+    /// A command in the guest; it reads the values as one JSON object on standard input
+    pub command: String,
+    pub run: SetupRun,
+    pub inputs: Vec<ModuleInputDto>,
+}
+
+/// A VM's state of one module's setup (plan B206)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmSetupDto {
+    /// The module's id
+    pub module: String,
+    /// The module's title
+    pub title: String,
+    pub run: SetupRun,
+    /// When it was last set up; None: not yet
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "crate::time::iso8601::option")]
+    pub done: Option<Date>,
+    /// The inputs whose values are kept for this VM (names – never a value)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kept: Vec<String>,
+    /// What it asks for; a kept plain value is its `default` here, a kept secret is not sent
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inputs: Vec<ModuleInputDto>,
 }
 
 /// A module as a recipe uses it
@@ -1527,6 +1621,7 @@ mod tests {
             latest_image: Some("omaflake.nixos.dev@c".into()),
             upgradable: true,
             forwards: String::new(),
+            setup: vec![],
         };
         let v = s(&vm);
         for key in ["memoryGB", "diskGB", "sshPort", "sharePath", "omaflakeId", "latestImage"] {

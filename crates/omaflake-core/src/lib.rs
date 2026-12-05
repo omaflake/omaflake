@@ -41,6 +41,7 @@ pub mod mac_base_unchain;
 pub mod mac_image_builder;
 pub mod mac_vm;
 pub mod models;
+pub mod module_setup;
 pub mod modules;
 pub mod my_recipes;
 pub mod needed_files;

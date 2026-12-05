@@ -17,6 +17,8 @@ public struct Job: Decodable, Sendable, Equatable, Identifiable {
         case vmUpgrade = "vm-upgrade"
         /// Plan B198: a file a module needs, added to the Nix Store
         case fileAdd = "file-add"
+        /// Plan B206: a module in a running VM given what it needs
+        case vmSetup = "vm-setup"
         case unknown
 
         public var isBuilderTask: Bool {

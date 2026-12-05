@@ -1997,3 +1997,23 @@
 "%@: %@ %@ – \"%@\" is not a key" = "%@: %@ %@ – „%@“ ist keine Taste";
 "%@: %@ is one line of text" = "%@: %@ ist eine Zeile Text";
 "%@: title and description are one line of text" = "%@: Titel und Beschreibung sind je eine Zeile Text";
+
+/* Plan B206: a module's setup in a running VM */
+"Set Up %@ …" = "%@ einrichten …";
+"Setup" = "Einrichtung";
+"not set up yet – Set Up while it runs" = "noch nicht eingerichtet – einrichten, während sie läuft";
+"set up %@" = "eingerichtet %@";
+"Again – %@ was set up before" = "Erneut – %@ wurde schon eingerichtet";
+"Leave it empty to use the one kept for this VM." = "Leer lassen, um den für diese VM gespeicherten Wert zu nehmen.";
+"%@\n\nLeave it empty to use the one kept for this VM." = "%@\n\nLeer lassen, um den für diese VM gespeicherten Wert zu nehmen.";
+"%@ – done" = "%@ – fertig";
+"%@ does not answer over SSH – is it running?" = "%@ antwortet nicht über SSH – läuft sie?";
+"%@ failed in %@ (exit %@)%@" = "%@ ist in %@ fehlgeschlagen (Exit %@)%@";
+"%@ has no input \"%@\"" = "%@ hat keine Eingabe „%@“";
+"%@ has nothing to set up" = "%@ hat nichts einzurichten";
+"%@ has no module %@ to set up" = "%@ hat kein Modul %@ zum Einrichten";
+"%@ has several modules to set up – say which: %@" = "%@ hat mehrere Module zum Einrichten – sag, welches: %@";
+"%@ is not running – start it first" = "%@ läuft nicht – starte sie zuerst";
+"%@: %@ is needed" = "%@: %@ wird gebraucht";
+"No ssh command" = "Kein ssh-Befehl";
+"Not a command: %@" = "Kein Befehl: %@";

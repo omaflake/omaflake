@@ -324,6 +324,7 @@ impl Server {
             "vms.reset" => self.vms_reset_remove(&params::<Name>(p)?.name, false),
             "vms.remove" => self.vms_reset_remove(&params::<Name>(p)?.name, true),
             "vms.upgrade" => self.vms_upgrade(params(p)?),
+            "vms.setup" => self.vms_setup(params(p)?),
             "vms.set" => self.vms_set(params(p)?),
             "vms.ssh" => self.vms_ssh(params(p)?),
             "vms.agent" => self.vms_agent(params(p)?),
@@ -942,7 +943,25 @@ impl Server {
             Ok(())
         })?;
         self.when_reachable(&p.name);
+        if !recovery {
+            self.setup_at_start(&p.name);
+        }
         Answer::of(self.vm(&p.name)?)
+    }
+
+    /// Plan B206: the setups that run at every start (`run = "every-start"`), with the values kept for the VM – each a
+    /// job that waits for SSH and the command. One whose values are not all kept yet waits for the user's "Set Up …".
+    fn setup_at_start(&self, name: &str) {
+        let Ok(vm) = self.vm(name) else { return };
+        for s in &vm.setup {
+            if s.run == omaflake_sdk::types::SetupRun::EveryStart && s.inputs.iter().all(|i| s.kept.contains(&i.name)) {
+                let _ = self.vms_setup(SetupParams {
+                    name: name.to_string(),
+                    module: Some(s.module.clone()),
+                    values: Default::default(),
+                });
+            }
+        }
     }
 
     fn vms_stop(&self, p: StopParams) -> Reply {
@@ -970,7 +989,18 @@ impl Server {
             if backend.status(&c) != VmStatus::Stopped {
                 return Err(vm_err!(codes::VM_RUNNING, "running – stop it first"));
             }
-            if remove { backend.remove(&c) } else { backend.reset(&c) }
+            if remove {
+                // Plan B206: what its modules' setup kept in the Keychain goes with it
+                crate::module_setup::forget_vm(
+                    &c,
+                    &backends.store.paths.instance_dir(name),
+                    &crate::source_tokens::Tokens::system(),
+                );
+                backend.remove(&c)
+            } else {
+                backend.reset(&c)?;
+                crate::module_setup::SetupState::forget_done(&backends.store.paths.instance_dir(name))
+            }
         })?;
         self.check_doctor_later();
         Ok(Answer::Value(Value::Null))
@@ -1012,6 +1042,8 @@ impl Server {
             }
             let image = ImageStore::new(paths.clone()).image(&target)?;
             backend.upgrade(&c, &image)?;
+            // A fresh disk: its modules are not set up any more (plan B206)
+            crate::module_setup::SetupState::forget_done(&paths.instance_dir(&p.name))?;
             // A fresh disk from the new image: its own system runs
             let mut c = backends.store.load(&p.name)?;
             c.system_image = None;
@@ -1091,6 +1123,75 @@ impl Server {
             }),
         );
         spec.log_file = Some(self.paths().logs().join(format!("upgrade-{log_name}.log")));
+        let s = self.clone();
+        spec.on_end = Some(Box::new(move |_| s.poke()));
+        Ok(Answer::Job(self.inner.jobs.submit(spec)))
+    }
+
+    /// `vms.setup {name, module, values}` (plan B206): runs a module's setup command in the running VM with the values –
+    /// given, else kept for the VM, else the defaults – as a job. The values never reach a log or the activity.
+    fn vms_setup(&self, p: SetupParams) -> Reply {
+        let recipes = self.recipes().map_err(err)?;
+        let backends = crate::backend::Backends::new(self.paths()).map_err(err)?;
+        let c = backends.store.load(&p.name).map_err(err)?;
+        let parts = recipes.parts.get(&c.recipe);
+        let setups: Vec<_> = parts.map(|p| p.setup.clone()).unwrap_or_default();
+        let setup = match &p.module {
+            Some(m) => setups.iter().find(|s| &s.module == m || s.module.ends_with(&format!(".{m}"))).cloned(),
+            None if setups.len() == 1 => setups.first().cloned(),
+            None if setups.is_empty() => None,
+            None => {
+                return Err(RpcError::from(vm_err!(
+                    "{} has several modules to set up – say which: {}",
+                    p.name,
+                    setups.iter().map(|s| s.module.as_str()).collect::<Vec<_>>().join(", ")
+                )));
+            }
+        };
+        let Some(setup) = setup else {
+            return Err(RpcError::from(match &p.module {
+                Some(m) => vm_err!(codes::NOT_FOUND, "{} has no module {} to set up", p.name, m),
+                None => vm_err!(codes::NOT_FOUND, "{} has nothing to set up", p.name),
+            }));
+        };
+        let tokens = crate::source_tokens::Tokens::system();
+        let instance_dir = self.paths().instance_dir(&p.name);
+        let state = crate::module_setup::SetupState::read(&instance_dir);
+        let values = crate::module_setup::values_for(&c, &setup, &p.values, &state, &tokens).map_err(err)?;
+        let s = self.clone();
+        let vm = p.name.clone();
+        let title = format!("Set up {} in {}", setup.title, p.name);
+        let log_name = format!("setup-{}", p.name);
+        let mut spec = JobSpec::new(
+            JobKind::VmSetup,
+            title,
+            Box::new(move |ctx: &JobCtx| {
+                let log = ctx.log_sink();
+                let cancel = ctx.cancellation().clone();
+                s.act(&vm, false, |backends, paths| {
+                    let c = backends.store.load(&vm)?;
+                    let backend = backends.backend_for(&c)?;
+                    if backend.status(&c) != VmStatus::Running {
+                        return Err(vm_err!(codes::VM_STOPPED, "{} is not running – start it first", vm));
+                    }
+                    crate::module_setup::run(
+                        &c,
+                        &paths.instance_dir(&vm),
+                        backend,
+                        &setup,
+                        &values,
+                        &crate::source_tokens::Tokens::system(),
+                        &cancel,
+                        &*log,
+                    )
+                })
+                .map_err(crate::Error::from)?;
+                let done = format!("{} is set up in {vm}", setup.title);
+                ctx.log(&done);
+                result(MessageResult { message: done })
+            }),
+        );
+        spec.log_file = Some(self.paths().logs().join(format!("{log_name}.log")));
         let s = self.clone();
         spec.on_end = Some(Box::new(move |_| s.poke()));
         Ok(Answer::Job(self.inner.jobs.submit(spec)))
@@ -3792,6 +3893,17 @@ struct StopParams {
     /// Seconds
     #[serde(default)]
     timeout: Option<f64>,
+}
+
+#[derive(Deserialize)]
+struct SetupParams {
+    name: String,
+    /// The module's id or name; none: the only one the VM's recipe has to set up
+    #[serde(default)]
+    module: Option<String>,
+    /// The inputs' values by name; what is missing comes from what is kept, then the defaults
+    #[serde(default)]
+    values: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Deserialize)]

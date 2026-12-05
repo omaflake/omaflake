@@ -92,6 +92,21 @@
       "network": "isolated",
       "omaflakeId": "vm:work:?",
       "recipe": "omaflake.macos.dev@ocean-maple",
+      "setup": [
+        {
+          "inputs": [
+            {
+              "name": "token",
+              "secret": true,
+              "title": "Registration token",
+              "titleDe": "Registrierungstoken"
+            }
+          ],
+          "module": "omaflake.macos.github-runner",
+          "run": "once",
+          "title": "GitHub Actions runner"
+        }
+      ],
       "share": false,
       "status": "stopped",
       "system": "aarch64-darwin",

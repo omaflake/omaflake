@@ -2141,6 +2141,7 @@ mod tests {
             Manifest::FILE_FORMAT,
             crate::source_tokens::TokenFile::FILE_FORMAT,
             crate::parts::PartStore::FILE_FORMAT,
+            crate::module_setup::SetupState::FILE_FORMAT,
         ];
         let mut urls: Vec<String> =
             formats.iter().flat_map(|f| (1..=f.current()).map(|v| FileFormat::schema_for(f.type_, v))).collect();

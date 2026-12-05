@@ -156,6 +156,7 @@ pub(crate) fn parts_dto(
                 }
             })
             .collect(),
+        setup: c.modules.iter().filter_map(crate::module_setup::dto).collect(),
         locales: spec.locales.clone(),
     }
 }
@@ -744,6 +745,12 @@ impl View<'_> {
             upgradable: !unchained && latest.as_ref().is_some_and(|l| l != c.system_image.as_ref().unwrap_or(&c.image)),
             latest_image: latest,
             forwards: crate::models::PortForward::list_text(&c.forwards),
+            setup: self
+                .recipes
+                .parts
+                .get(&c.recipe)
+                .map(|p| crate::module_setup::SetupState::read(&self.paths.instance_dir(&c.name)).dtos(&p.setup))
+                .unwrap_or_default(),
         }
     }
 

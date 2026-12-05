@@ -276,6 +276,7 @@ pub(crate) fn vm_full() -> Vm {
         latest_image: Some("omaflake.nixos.dev@mint-river-cloud".into()),
         upgradable: true,
         forwards: "5432=docker:5432".into(),
+        setup: vec![],
     }
 }
 
@@ -317,6 +318,23 @@ pub(crate) fn vm_mac() -> Vm {
         latest_image: None,
         upgradable: false,
         forwards: String::new(),
+        setup: vec![omaflake_sdk::types::VmSetupDto {
+            module: "omaflake.macos.github-runner".into(),
+            title: "GitHub Actions runner".into(),
+            run: omaflake_sdk::types::SetupRun::Once,
+            done: None,
+            kept: vec![],
+            inputs: vec![omaflake_sdk::types::ModuleInputDto {
+                name: "token".into(),
+                title: "Registration token".into(),
+                title_de: Some("Registrierungstoken".into()),
+                help: None,
+                help_de: None,
+                secret: true,
+                keep: false,
+                default: None,
+            }],
+        }],
     }
 }
 
@@ -592,6 +610,7 @@ pub(crate) fn recipe_parts() -> RecipePartsDto {
         requirements: Requirements { cpus: 4, memory_gb: 8, disk_gb: 40 },
         locales: LocaleRules { rtl: Some(false), languages: vec![] },
         files: vec![],
+        setup: vec![],
     }
 }
 

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omaflake.dev/schema/setup/v1.json",
+  "title": "omaflake setup of a VM",
+  "description": "setup.json in a VM package (plan B206): which of its modules were set up when, and which inputs are kept for it – their names; a kept secret is in the Keychain or the Secret Service (account vm-setup:<VM's omaflake ID>:<module>:<input>), only plain values are here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://omaflake.dev/schema/setup/v1.json"
+    },
+    "modules": {
+      "type": "object",
+      "description": "By module id (\"omaflake.macos.github-runner\")",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was last set up; missing: not since the VM was reset"
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The inputs kept for the VM"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The kept plain values – never a secret"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1071,6 +1071,37 @@
             }
           },
           {
+            "ask": [
+              {
+                "kind": "password",
+                "label": {
+                  "text": "Registration token"
+                },
+                "param": "values.token"
+              }
+            ],
+            "enabled": false,
+            "icon": "key",
+            "id": "setup:omaflake.macos.github-runner",
+            "label": {
+              "args": [
+                "GitHub Actions runner"
+              ],
+              "key": "Set Up %@ …",
+              "text": "Set Up GitHub Actions runner …"
+            },
+            "method": "vms.setup",
+            "params": {
+              "module": "omaflake.macos.github-runner",
+              "name": "work",
+              "values": {}
+            },
+            "reason": {
+              "key": "Start the VM first",
+              "text": "Start the VM first"
+            }
+          },
+          {
             "confirm": {
               "button": {
                 "key": "Continue",
@@ -1325,6 +1356,20 @@
           },
           {
             "label": {
+              "key": "Setup",
+              "text": "Setup"
+            },
+            "note": {
+              "key": "not set up yet – Set Up while it runs",
+              "text": "not set up yet – Set Up while it runs"
+            },
+            "tone": "warning",
+            "value": {
+              "text": "GitHub Actions runner"
+            }
+          },
+          {
+            "label": {
               "key": "Ephemeral",
               "text": "Ephemeral"
             },
@@ -1480,6 +1525,21 @@
         "network": "isolated",
         "omaflakeId": "vm:work:?",
         "recipe": "omaflake.macos.dev@ocean-maple",
+        "setup": [
+          {
+            "inputs": [
+              {
+                "name": "token",
+                "secret": true,
+                "title": "Registration token",
+                "titleDe": "Registrierungstoken"
+              }
+            ],
+            "module": "omaflake.macos.github-runner",
+            "run": "once",
+            "title": "GitHub Actions runner"
+          }
+        ],
         "share": false,
         "status": "stopped",
         "system": "aarch64-darwin",

@@ -168,6 +168,10 @@ pub struct Module {
     pub unfree: bool,
     /// Files it needs to be built, which nobody may pass on (module/v3, plan B198)
     pub files: Vec<crate::needed_files::NeededFile>,
+    /// Values it needs for a VM after the start, given to `setup` (module/v4, plan B206)
+    pub inputs: Vec<crate::module_setup::ModuleInput>,
+    /// The command in the guest that takes them (module/v4, plan B206)
+    pub setup: Option<crate::module_setup::ModuleSetup>,
     pub actions: BTreeMap<String, ModuleAction>,
     pub modes: BTreeMap<String, ModuleMode>,
     /// `RecipeSource::id` it came from
@@ -222,6 +226,11 @@ struct ModuleToml {
     /// module/v3 (plan B198): files it needs to be built
     #[serde(default)]
     files: Vec<crate::needed_files::NeededFile>,
+    /// module/v4 (plan B206): values for a VM after the start, and the command that takes them
+    #[serde(default)]
+    inputs: Vec<crate::module_setup::ModuleInput>,
+    #[serde(default)]
+    setup: Option<crate::module_setup::ModuleSetup>,
     #[serde(flatten)]
     rest: BTreeMap<String, Value>,
 }
@@ -243,8 +252,9 @@ pub struct ModuleStore {
 
 impl ModuleStore {
     /// module.toml's version this omaflake reads (`"$schema" = "https://omaflake.dev/schema/module/v3.json"`; v2:
-    /// modes, several keys and modes, `after`, `does`, `own`, `title_de` – plan B147; v3: `[[files]]`, plan B198)
-    pub const MODULE_VERSION: usize = 3;
+    /// modes, several keys and modes, `after`, `does`, `own`, `title_de` – plan B147; v3: `[[files]]`, plan B198;
+    /// v4: `[[inputs]]` and `[setup]`, plan B206)
+    pub const MODULE_VERSION: usize = 4;
     /// The oldest module.toml it reads: v2 has everything but `files`
     pub const MODULE_MINIMUM: usize = 2;
 
@@ -274,6 +284,9 @@ impl ModuleStore {
         if let Some(problem) = m.files.iter().find_map(crate::needed_files::NeededFile::problem) {
             return Err(vm_err!("{}: {}", file.display(), problem));
         }
+        if let Some(problem) = crate::module_setup::problem(&m.inputs, m.setup.as_ref()) {
+            return Err(vm_err!("{}: {}", file.display(), problem));
+        }
         let Some((author, Some(platform), name)) = PartKind::Module.parse_id(id) else {
             return Err(vm_err!("Not a module: {id}"));
         };
@@ -299,6 +312,8 @@ impl ModuleStore {
             own_keys: m.own_keys,
             unfree: m.unfree,
             files: m.files,
+            inputs: m.inputs,
+            setup: m.setup,
             actions: m.actions,
             modes: m.modes,
             source,

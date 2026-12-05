@@ -77,8 +77,9 @@
       # What a recipe of each platform can be built for (plan B114, Platform.swift); recipe.toml lists its own
       kindSystems = { nixos = [ "aarch64-linux" "x86_64-linux" ]; macos = [ "aarch64-darwin" ]; };
       recipeSchema = "https://omaflake.dev/schema/recipe/v2.json";
-      # module/v3 (plan B198) adds `[[files]]`, which omaflake reads before a build – the Nix side is the same as v2's
-      moduleSchemas = [ "https://omaflake.dev/schema/module/v2.json" "https://omaflake.dev/schema/module/v3.json" ];
+      # module/v3 (plan B198) adds `[[files]]`, which omaflake reads before a build; module/v4 (plan B206) `[[inputs]]` and
+      # `[setup]`, which omaflake hands to a running VM – the Nix side is the same as v2's
+      moduleSchemas = map (v: "https://omaflake.dev/schema/module/v${toString v}.json") [ 2 3 4 ];
       keymapSchema = "https://omaflake.dev/schema/keymap/v2.json";
       validName = what: s: lib.assertMsg (builtins.match "[a-z0-9][a-z0-9-]*" s != null)
         "${what} \"${s}\" – use lowercase letters, digits and -";

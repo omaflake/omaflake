@@ -445,6 +445,8 @@ mod tests {
             own_keys: false,
             unfree: false,
             files: vec![],
+            inputs: vec![],
+            setup: None,
             actions: actions
                 .iter()
                 .map(|(a, k, mode)| {

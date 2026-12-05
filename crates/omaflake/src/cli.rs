@@ -102,6 +102,12 @@ pub enum Command {
         about = "Upgrade to the recipe's current image (the old state is deleted; --keep: a running VM keeps its files)."
     )]
     Upgrade(UpgradeArgs),
+    /// Plan B206
+    #[command(
+        about = "Give a module in a running VM what it needs – a runner's token, an auth key: asked here, handed to the \
+                 module in the VM over SSH, never written to Nix or a log."
+    )]
+    Setup(SetupArgs),
     #[command(name = "rm", about = "Delete an instance (its share folder stays).")]
     Remove(DestroyArg),
     #[command(about = "Instances with status.")]
@@ -958,6 +964,20 @@ pub struct UpgradeArgs {
         help = "In place: the running VM gets the new image's system and keeps its disk and files (images from 0.8.0 on)"
     )]
     pub keep: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct SetupArgs {
+    #[arg(value_name = "name")]
+    pub name: String,
+    #[arg(value_name = "module", help = "The module to set up (github-runner) – needed when the VM has several")]
+    pub module: Option<String>,
+    #[arg(long, value_name = "input=value", help = "A value that is not secret (several: --set a=1 --set b=2)")]
+    pub set: Vec<String>,
+    #[arg(long, value_name = "input", help = "Read this input – a secret, say – from standard input (one line)")]
+    pub stdin: Option<String>,
+    #[arg(long, help = "What the VM's modules need and whether they are set up")]
+    pub list: bool,
 }
 
 #[derive(Debug, Args)]

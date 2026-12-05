@@ -387,6 +387,14 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
                 .note(tf!("volume %@ · %@", &m.volume, &m.folder), Tone::Normal),
         );
     }
+    // What its modules need after the start (plan B206): set up or not yet
+    for setup in &v.setup {
+        let line = InfoLine::new("Setup", Text::verbatim(&setup.title));
+        info.push(match setup.done {
+            Some(at) => line.note(Text::fmt("set up %@", vec![Arg::date(at)]), Tone::Normal),
+            None => line.note(Text::new("not set up yet – Set Up while it runs"), Tone::Warning),
+        });
+    }
     if v.ephemeral {
         info.push(InfoLine::new("Ephemeral", Text::new("changes are discarded on power-off")));
     }
@@ -494,6 +502,15 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
             .enabled_if(running && !v.busy, (!running).then(|| Text::new("Start the VM first"))),
         );
     }
+    // Plan B206: give a module what it needs – while the VM runs, values asked one after the other
+    let at = actions.iter().position(|a| a.id == "reset").unwrap_or(actions.len());
+    for (n, setup) in v.setup.iter().enumerate() {
+        actions.insert(
+            at + n,
+            setup_action(ctx, v, setup)
+                .enabled_if(running && !v.busy, (!running).then(|| Text::new("Start the VM first"))),
+        );
+    }
     let actions = actions;
     VmDetail {
         switches,
@@ -502,6 +519,35 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
         info,
         actions,
     }
+}
+
+/// "Set Up …" for one module of the VM (plan B206): each input asked, then `vms.setup`
+fn setup_action(ctx: &Ctx, v: &Vm, setup: &omaflake_sdk::types::VmSetupDto) -> Action {
+    let language = ctx.language.as_deref();
+    let mut action = Action::call(
+        &format!("setup:{}", setup.module),
+        tf!("Set Up %@ …", &setup.title),
+        Some("key"),
+        "vms.setup",
+        json!({"name": v.name, "module": setup.module, "values": {}}),
+    );
+    for i in &setup.inputs {
+        let kind = if i.secret { AskKind::Password } else { AskKind::Text };
+        let mut ask = Ask::new(&format!("values.{}", i.name), kind, Text::verbatim(i.title_in(language)));
+        let help = i.help_in(language).map(Text::verbatim);
+        let kept = setup.kept.contains(&i.name) && i.secret;
+        ask.prompt = match (help, kept) {
+            (Some(h), true) => Some(tf!("%@\n\nLeave it empty to use the one kept for this VM.", h)),
+            (None, true) => Some(Text::new("Leave it empty to use the one kept for this VM.")),
+            (h, false) => h,
+        };
+        ask.default = i.default.clone();
+        action = action.ask(ask);
+    }
+    if setup.done.is_some() {
+        action = action.help(tf!("Again – %@ was set up before", &setup.title));
+    }
+    action
 }
 
 /// Load, free memory and disk, addresses, users – as the agent reported them (plan B96)

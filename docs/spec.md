@@ -209,6 +209,13 @@ omaflake knows from the name and the hash whether the path is in the Nix Store; 
 those places (a `.xip` or `.zip` unpacked), checked to land at that path. Missing everywhere, the build is refused with
 what to do, and the build page asks for the file ("Choose …": a download, a folder or an app; `omaf files add`).
 
+A module may need **values for a running VM** (module/v4, plan B206: a runner's URL and registration token, an auth
+key): `[[inputs]]` (name, title, help, `secret`, `keep`, `default`) and `[setup]` (a command in the guest, run `once`
+or at `every-start`). They belong to the VM – never to the recipe, the image or the Nix Store: the VM's page offers
+"Set Up …" while it runs (`vms.setup`, `omaf setup`), asks each input (secrets hidden) and runs `<command>
+--omaflake-setup` over SSH with the values as JSON on standard input. Kept values are the VM's: secrets in the Keychain
+or the Secret Service, plain values and the time of the last setup in its `setup.json`; removing the VM deletes them.
+
 ### 6.2 Core library + CLI `omaf`
 
 **Rust workspace** (repo root, `Cargo.toml`; every crate on crates.io with omaflake's version, plan B192):

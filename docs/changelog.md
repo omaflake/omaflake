@@ -13,6 +13,15 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Added
+
+- **Set up a VM's modules while it runs – secrets included** – a module can ask for what it needs once the VM is
+  there, such as the URL and registration token of a GitHub Actions runner: **Set Up …** on the VM's page (or
+  `omaf setup <vm>`) asks for each value, secrets hidden, and hands them to the module in the VM over SSH. Nothing of
+  it goes into the recipe, the image, the Nix Store or a log; what a module keeps for the VM is in the Keychain (a
+  secret) or the VM's folder, and goes when the VM is removed. The catalog's GitHub runner recipes use it from their
+  version 2.0.0 (module format v4 – older omaflakes cannot build them).
+
 ### Changed
 
 - **`omaf` changes things through the omaflake service** – every command that changes something (`new`, `start`,

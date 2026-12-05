@@ -187,7 +187,13 @@ sizes in bytes, paths absolute.
   "accelerator": "kvm",                 // NixOS while running: hvf | kvm | tcg (Linux without /dev/kvm: emulated, slow)
   "location": "/Volumes/…",             // the package's place when it runs from elsewhere (plan B108)
   "latestImage": "…",                   // the newest image of its recipe's line
-  "upgradable": true
+  "upgradable": true,
+  "setup": [{"module": "omaflake.macos.github-runner", "title": "GitHub Actions runner", "run": "once",
+             "done": "2026-12-05T10:00:00Z",   // missing: not set up yet (or not since a reset)
+             "kept": ["url"],                  // inputs kept for the VM – names, never a value
+             "inputs": [{"name": "url", "title": "Repository or organisation", "titleDe": "…", "help": "…",
+                         "keep": true, "default": "https://github.com/acme"},   // a kept plain value is the default
+                        {"name": "token", "title": "Registration token", "secret": true}]}]   // plan B206
 }
 ```
 
@@ -219,7 +225,9 @@ only), from? (the key binding set that gave the key or `after`)}] (plan B147), i
 capability} | incompatible {capability, modules} | keysOverlap {first, second} | keyRule {binding}}], unfree,
 requirements: {cpus, memory_gb, disk_gb}, locales: {rtl?, languages?}, files?: [{module, name, title, storePath, present,
 found?, from, url?}] (plan B198: files its modules need – in the Nix Store, `found` on this computer and added at the
-build's start, or missing: `images.build` then fails with `prerequisite` and the build page offers `files.add`)}`. `cpus`, `memoryGB`, `diskGB` are the
+build's start, or missing: `images.build` then fails with `prerequisite` and the build page offers `files.add`),
+setup?: [{module, title, command, run (once | every-start), inputs: [{name, title, titleDe?, help?, helpDe?, secret?,
+keep?, default?}]}] (plan B206: what its modules need after a VM started – `vms.setup`)}`. `cpus`, `memoryGB`, `diskGB` are the
 recipe's `[requirements]`, `network`, `share`, … its `[vm]`. `lab` is a boolean here (false when unset).
 
 **Version** – `id`, `source`, `added` (left out for the recipe a local folder has now), `newest` (the line's
@@ -269,7 +277,7 @@ comes as events, and `jobs.*` ask and steer.
                             // | builder-apply | builder-clean-up | nix-clean-up | cli-install | import | export | data-move
                             // | recipe-install | look-install | module-install
                             // | builder-uninstall-nix | builder-trust | qemu-install | setup (plan B160) | diagnostics (B162)
-                            // | file-add (B198)
+                            // | file-add (B198) | vm-setup (B206)
   "title": "Build dev",
   "recipe": "omaflake.nixos.dev@…",    // build, recipe-install
   "guestKind": "nixos",
@@ -405,6 +413,7 @@ Params and results in short; the types are those of §4.
 | `vms.stop` | `name, timeout? (s, 60)` | `{result}` – `alreadyStopped`, `powerdown`, `quit`, `forcedOff`, `killed`; anything but `powerdown`/`alreadyStopped` is an activity line ("… forced off – the clean shutdown did not take") |
 | `vms.reset` / `vms.remove` | `name` | `null` – refused while running |
 | `vms.upgrade` | `name, image?, keep?` | `Vm` – to its line's newest image unless `image` is named; refused while running (a fresh disk from the image). `keep: true` (plan B178): Job (`vm-upgrade`) → `result: {message}` – the running VM gets the image's system in place (built if needed, `nix copy` over SSH, switched to: NixOS `switch-to-configuration switch`, macOS `activate`), keeps its disk and files; the VM's `systemImage` (instance.json) names it. Needs an image from 0.8.0 on in a NixOS VM (its sudo rule) |
+| `vms.setup` | `name, module?` (id or name; default: the only one), `values?: {<input>: <text>}` | Job (`vm-setup`) → `result: {message}` (plan B206): runs the module's `[setup]` command (module/v4) in the running VM – `<command> --omaflake-setup` over SSH, after waiting in the guest until it is on the PATH, with the values as one JSON object on standard input. A value not given is the one kept for the VM, else the input's default; one still missing is refused at once. An input with `keep` is kept afterwards: a secret in the Keychain or Secret Service (account `vm-setup:<omaflake ID>:<module>:<input>`), a plain value in `setup.json`; no value reaches a log, the activity or an event. `vm-stopped` when the VM does not answer over SSH; `not-found` when its recipe has nothing to set up. Setups with `run = "every-start"` run by themselves after `vms.start`, once every input is kept; `vms.remove` deletes the kept secrets, `vms.reset` and an upgrade keep them but mark the VM not set up |
 | `vms.set` | `name, audio?, microphone?, clipboard?, camera?, midi?, cpus?, memoryGb?, diskGb?, displays?, forwards?` | `{vm, takesEffectAtNextStart}` – `forwards` (plan B180): "<port>=<vm>[:<port>]" apart by commas, null or "" for none – ports of other VMs on its localhost from the next start (`Vm.forwards` says them); `diskGb` (plan B164) only larger and while stopped (`vm-running`; smaller or above 4096 `unsupported-system`): NixOS `qemu-img resize` of the overlay, macOS disk.img; the guest takes the space at its next boot; `cpus`/`memoryGb` (plan B164) only while stopped (`vm-running`), 1 to this computer's cores and 2 GB to its memory less 2 GB (`unsupported-system` beyond); `displays` (plan B171) NixOS only, 1 to 4, while stopped |
 | `vms.ssh` | `name, command?: [string]` | `{argv, shellLine}` – what to run in a terminal |
 | `vms.agent` | `name, wait? (s)` | the agent's report (spec §11.9; agent.json) or `null` – `wait`: up to that long for a report that says the agent is up |

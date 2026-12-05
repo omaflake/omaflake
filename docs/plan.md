@@ -793,7 +793,8 @@ question goes away (a stable signature). Until then: say "waiting for the Keycha
 the read (OPEN: where the service does it, the app could show it too).
 
 **B206 (2026-12-05, the maintainer: "Wäre es möglich für Module auch die Eingabe von Passwörter/Token/Secrets zu
-erlauben – also nicht als Klartext gespeichert?"; planned – not built): values a module needs after a VM has
+erlauben – also nicht als Klartext gespeichert?"; built 2026-12-05 on the branches `b206-module-setup` of omaflake and
+the catalog, not released): values a module needs after a VM has
 started, secrets among them.** Found with the catalog's `macos/github-runner` and `nixos/github-runner` (on the
 catalog's main since 2026-12-05, checked against a test repository): a runner needs its repository's URL and a registration token, and
 neither may be in a recipe or an image – a recipe is the same for everyone, an image is shared, exported and the base
@@ -852,6 +853,22 @@ from the agent (activation done), used by `omaf wait` too (OPEN: what the agent 
 OPEN: ephemeral VMs (`every-start` covers them, but a one-time token like GitHub's cannot be reused – such a module
 says `run = "once"` and is not for ephemeral recipes; catalog.py could warn); several modules with `[setup]` in one
 recipe (one dialog, in module order).
+*Built (2026-12-05):* module/v4 (`docs/schema/module/v4.json`; `[[inputs]]` name/title/title_de/help/help_de/secret/
+keep/default – an empty default makes an input optional; `[setup]` command/run), read by `ModuleStore` (MODULE_VERSION
+4) with the same checks as `catalog.py`'s; the image flake accepts v4. `module_setup.rs`: the values for a run (given,
+else kept, else the default), the run over SSH (`backend.ssh_arguments`, the command line waits up to 3 minutes in the
+guest for `command -v <command>` – the readiness item above, without an agent signal), `setup.json` (schema setup/v1:
+when, which inputs are kept, kept plain values), kept secrets in `Tokens` (account `vm-setup:<omaflake ID>:<module>:
+<input>`), deleted by `vms.remove`; `vms.reset` and an upgrade keep them but clear "set up". API `vms.setup` (job
+`vm-setup`), `Vm.setup`, `RecipeParts.setup`; the VM's page: an info line "Setup" (set up when / not yet) and "Set Up
+<module> …" while it runs, one ask per input (secrets `password`, once; a kept secret: "leave it empty"); every-start
+setups run after `vms.start` once every input is kept. CLI `omaf setup <vm> [<module>] [--set k=v] [--stdin k]
+[--list]` (secrets refused in `--set`). Catalog: both github-runner modules 2.0.0 on v4 (inputs url – kept –, token –
+secret, not kept –, group – kept, optional); `github-runner-setup --omaflake-setup` reads them with jq, the Terminal
+way stays. REVIEW.md: a line for `[setup]` commands. *Not done:* the hint on the VM's row (the page has it); one dialog
+for all inputs (each is its own ask, as for every action); the agent's readiness signal. *Release:* the catalog
+branch may reach main only with or after the omaflake release that reads module/v4 – 0.8.5's image flake refuses v4
+(B202's lesson), so the runner recipes would break for 0.8.5 users.
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
