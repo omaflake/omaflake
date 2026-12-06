@@ -1041,6 +1041,7 @@ has a field "Runner name", empty `<vm>@<host>` (with 0.9.1: the host name and th
 asks the fields the image kept first – a module updated in place had shown "Runner name" for an image whose setup did
 not know it. The ⓘ was hidden by the field's empty tooltip; it is a button with a popover now. *Checked by the
 maintainer:* a registration with the runner name after rebuilding the image; GitHub takes `@` in a runner's name.
+*Released as 0.9.2* (2026-12-06). OPEN: the default `<vm>@<host>` in a real registration, the ⓘ's popover looked at.
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
