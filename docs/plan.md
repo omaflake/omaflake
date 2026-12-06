@@ -1032,7 +1032,9 @@ URL – GitHub's script takes only a whole URL ("Invalid configuration provided 
 field may show an example (`placeholder`, `placeholder_de` – omaflake 0.9.0 ignores it). *Checked in the development
 app:* the form of runner images whose recipe version was moved away shows URL, token and group; a new NixOS runner
 image keeps its fields; a VM with the URL "omaflake" reached GitHub's registration (404 for a made-up token – the URL
-went through); 0.9.0 reads module 2.1.1. OPEN: a real registration on x86_64-linux and of the macOS runner.
+went through); 0.9.0 reads module 2.1.1. *Released as 0.9.1* (2026-12-06, with the ⓘ beside a field in the Mac
+app showing its help; crates on crates.io, website update.json). OPEN: a real registration on x86_64-linux and of the
+macOS runner; the ⓘ looked at in the Mac app.
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
