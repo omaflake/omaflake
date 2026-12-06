@@ -1042,6 +1042,13 @@ asks the fields the image kept first – a module updated in place had shown "Ru
 not know it. The ⓘ was hidden by the field's empty tooltip; it is a button with a popover now. *Checked by the
 maintainer:* a registration with the runner name after rebuilding the image; GitHub takes `@` in a runner's name.
 *Released as 0.9.2* (2026-12-06). OPEN: the default `<vm>@<host>` in a real registration, the ⓘ's popover looked at.
+*Then:* a macOS runner was offline for one to two minutes after a restart, a NixOS runner not – its diagnosis log:
+"Deleting Runner Session…" then "DELETE …/session failed (Socket Error: HostNotFound)": macOS takes the network down
+while it stops the agents at a shutdown, so GitHub kept the session ("A session for this runner already exists").
+`VzBackend::stop` now boots out the user's `org.omaflake.*` agents over SSH first (at most 15 s), then shuts down.
+*Checked* with the maintainer's runner VM (the command by hand, then `omaf stop` and `omaf start --headless`): the
+session ended, the runner listened for jobs 10 s after the start, without a conflict. OPEN: the same through the
+released code path (not released yet).
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is

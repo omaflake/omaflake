@@ -464,6 +464,10 @@ impl VmBackend for VzBackend {
         let socket = self.paths.instance(&c.name).runner_socket();
         let asked = match self.address(c) {
             Some(host) => {
+                // The agents first, while the guest's network is up: macOS takes it down while it stops them at a
+                // shutdown – a GitHub runner could not end its session then and was "offline" for minutes after the
+                // next start (best effort: a guest without such agents or without SSH goes on to the shutdown)
+                let _ = run_ok(&self.ssh_arguments_to(c, &host, &[stop_agents_command()], true));
                 let shutdown = ["sudo", "-n", "/sbin/shutdown", "-h", "now"].map(String::from);
                 run_ok(&self.ssh_arguments_to(c, &host, &shutdown, true))
             }
@@ -621,6 +625,19 @@ fn note_in_runner_log(file: &Path, line: &str) {
 }
 
 /// Runs `args` (program first); true when it exited with 0
+/// How long `omaf stop` gives a macOS guest's own launch agents to end before the shutdown
+const AGENTS_STOP_WAIT: Duration = Duration::from_secs(15);
+
+/// The guest's command that stops the user's launch agents of omaflake's modules (label `org.omaflake.…`, such as
+/// the GitHub runner): `launchctl bootout` sends SIGTERM and waits for the end; all at once, at most
+/// `AGENTS_STOP_WAIT`. They load again at the next login. Runs in `sh` whatever the user's shell
+fn stop_agents_command() -> String {
+    let wait = AGENTS_STOP_WAIT.as_secs();
+    format!(
+        "sh -c 'u=$(id -u); p=; for l in $(launchctl list | cut -f3 | grep \"^org[.]omaflake[.]\"); do launchctl bootout \"gui/$u/$l\" >/dev/null 2>&1 & p=\"$p $!\"; done; i=0; while [ \"$i\" -lt {wait} ]; do a=; for x in $p; do kill -0 \"$x\" 2>/dev/null && a=1; done; [ -n \"$a\" ] || break; sleep 1; i=$((i+1)); done; true'"
+    )
+}
+
 fn run_ok(args: &[String]) -> bool {
     let Some((exe, rest)) = args.split_first() else { return false };
     Shell::run(exe, rest, &RunOptions::default()).is_ok_and(|r| r.status == 0)
@@ -629,6 +646,16 @@ fn run_ok(args: &[String]) -> bool {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    #[test]
+    fn the_agents_stop_before_the_shutdown_in_sh() {
+        let line = stop_agents_command();
+        assert!(line.starts_with("sh -c '") && line.ends_with("; true'"), "{line}");
+        assert_eq!(line.matches('\'').count(), 2, "only the outer quotes: {line}");
+        assert!(line.contains("grep \"^org[.]omaflake[.]\""), "only omaflake's modules' agents: {line}");
+        assert!(line.contains("launchctl bootout \"gui/$u/$l\""), "{line}");
+        assert!(line.contains("-lt 15 ]"), "bounded: {line}");
+    }
     use crate::image_store::ImageInfo;
     use crate::mac_vm::MacVmConfig;
     use crate::paths::tests::temp_paths;
