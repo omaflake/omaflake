@@ -15,6 +15,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Fixed
 
+- A VM is asked for what its image's modules take: the fields its image kept at its build come first. A module updated
+  in place (same recipe version) showed its new fields for an image built before – the GitHub runner's "Runner name"
+  was asked, and the image's older setup ignored it.
 - The ⓘ beside a field in the Mac app shows its explanation: the field's empty tooltip hid it; a click now opens it in
   a popover too.
 

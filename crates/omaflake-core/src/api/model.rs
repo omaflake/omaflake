@@ -84,17 +84,18 @@ impl RecipeCache {
 }
 
 impl RecipeCache {
-    /// What the modules of an image of `recipe` ask for (plan B206): its recipe's, while that version is here; else
-    /// what the image kept at its build; else the newest version of its line here (an image from before images kept
-    /// them, whose version an update removed) – empty when none of them is here
-    /// (`kept`: the image's, read only when needed)
+    /// What the modules of an image of `recipe` ask for (plan B206): what the image kept at its build – its modules'
+    /// code is the one that takes the values, and a module updated in place since (same recipe version, plan B142)
+    /// may ask for more than that code knows; else, for an image from before images kept them, its recipe's while that
+    /// version is here, else the newest version of its line here – empty when none of them is here
+    /// (`kept`: the image's)
     pub fn fields_for(&self, recipe: &str, kept: impl FnOnce() -> Vec<ModuleFieldsDto>) -> Vec<ModuleFieldsDto> {
-        if let Some(p) = self.parts.get(recipe) {
-            return p.fields.clone();
-        }
         let kept = kept();
         if !kept.is_empty() {
             return kept;
+        }
+        if let Some(p) = self.parts.get(recipe) {
+            return p.fields.clone();
         }
         let base = RecipeId::base(recipe);
         self.versions
@@ -107,13 +108,13 @@ impl RecipeCache {
     }
 }
 
-/// One recipe version's module fields as its files and the modules here say (plan B206) – what a build keeps in its
-/// image; None when that version is not here
 /// What an image kept of its modules' fields at its build (plan B206)
 pub(crate) fn kept_fields(paths: &Paths, image: &str) -> Vec<ModuleFieldsDto> {
     ImageStore::new(paths.clone()).image(image).map(|i| i.info.module_fields).unwrap_or_default()
 }
 
+/// One recipe version's module fields as its files and the modules here say (plan B206) – what a build keeps in its
+/// image; None when that version is not here
 pub(crate) fn fields_of_recipe(paths: &Paths, id: &str) -> Option<Vec<ModuleFieldsDto>> {
     let settings = Settings::load(paths);
     let folder = RecipeLibrary::new(paths.clone()).available(&settings).into_iter().find(|a| a.id == id)?.folder;
@@ -1338,8 +1339,10 @@ mod tests {
                 images: vec![],
             }],
         );
-        // The version here: its recipe's
-        assert_eq!(cache.fields_for(new, || module_fields("kept"))[0].title, "now");
+        // What the image kept wins – its modules' code takes the values, even when a module was updated in place
+        assert_eq!(cache.fields_for(new, || module_fields("kept"))[0].title, "kept");
+        // An image from before images kept them: its recipe's, while that version is here
+        assert_eq!(cache.fields_for(new, Vec::new)[0].title, "now");
         // Gone: what the image kept at its build
         assert_eq!(cache.fields_for(old, || module_fields("kept"))[0].title, "kept");
         // Gone, and an image from before images kept them: the newest version of its line
