@@ -13,6 +13,18 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Fixed
+
+- The ⓘ beside a field in the Mac app shows its explanation: the field's empty tooltip hid it; a click now opens it in
+  a popover too.
+
+### Changed
+
+- A module's `[setup]` command gets the VM's name in `OMAFLAKE_VM` and the host's short name in `OMAFLAKE_HOST` – a
+  NixOS guest's host name is its recipe's, the same in every VM of an image. The GitHub runners (catalog module 2.2.0)
+  are named `<vm>@<host>` by default, or as the new field "Runner name" says; before, two NixOS runner VMs registered
+  under the same name and the second replaced the first.
+
 ## [0.9.1] – 2026-12-06
 
 ### Added

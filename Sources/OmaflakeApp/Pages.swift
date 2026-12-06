@@ -46,6 +46,35 @@ extension JSONValue {
     }
 }
 
+/// An (i) that shows `text` as its tooltip and, clicked, in a popover – a tooltip alone shows only after a pause, and
+/// not at all where the window is not key
+struct InfoButton: View {
+    let text: String
+    @State private var shown = false
+
+    var body: some View {
+        Button { shown.toggle() } label: {
+            Image(systemName: "info.circle").foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: text))
+        .accessibilityLabel(Text(verbatim: text))
+        .popover(isPresented: $shown, arrowEdge: .trailing) {
+            Text(verbatim: text).fixedSize(horizontal: false, vertical: true).frame(width: 320, alignment: .leading)
+                .padding(BrandTokens.Spacing.l)
+        }
+    }
+}
+
+/// `.help` with `text`, or nothing at all without one
+private struct DisabledReason: ViewModifier {
+    let text: String?
+
+    func body(content: Content) -> some View {
+        if let text, !text.isEmpty { content.help(Text(verbatim: text)) } else { content }
+    }
+}
+
 /// A form field of a page: its value is the user's (kept by the app, `params.values`) or the page's
 struct FormField: View {
     let field: Field
@@ -70,8 +99,7 @@ struct FormField: View {
             if let explanation {
                 HStack(alignment: .firstTextBaseline, spacing: BrandTokens.Spacing.s) {
                     control
-                    Image(systemName: "info.circle").foregroundStyle(.secondary).help(Text(verbatim: explanation))
-                        .accessibilityLabel(Text(verbatim: explanation))
+                    InfoButton(text: explanation)
                 }
             } else {
                 control
@@ -81,7 +109,8 @@ struct FormField: View {
             }
         }
         .disabled(!field.enabled)
-        .help(Text(verbatim: field.enabled ? "" : model.t(field.reason)))
+        // Only a disabled field says why: an empty tooltip here would hide the (i)'s
+        .modifier(DisabledReason(text: field.enabled ? nil : model.t(field.reason)))
     }
 
     @ViewBuilder private var control: some View {
@@ -362,7 +391,7 @@ struct BuildView: View {
                 Text(verbatim: page.name).font(.headline)
                 ForEach(page.badges) { BadgeView(badge: $0, model: model) }
                 if let description = page.description {
-                    Image(systemName: "info.circle").font(.caption).foregroundStyle(.secondary).help(description)
+                    InfoButton(text: description).font(.caption)
                 }
                 Spacer()
                 ForEach(page.actions) { ActionPlainButton(action: $0, model: model, form: ref, isDefault: $0.primary) }

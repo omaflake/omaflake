@@ -39,6 +39,10 @@ use omaflake_sdk::types::{FieldType, FieldWhen, ModuleFieldDto, ModuleFieldsDto,
 
 /// The argument the command is called with: "the values are on standard input"
 pub const SETUP_ARGUMENT: &str = "--omaflake-setup";
+/// The variable that holds the VM's name for the `[setup]` command
+pub const VM_NAME_VARIABLE: &str = "OMAFLAKE_VM";
+/// The variable that holds the host's short name (up to its first dot) for the `[setup]` command
+pub const HOST_NAME_VARIABLE: &str = "OMAFLAKE_HOST";
 /// How long omaflake waits in the guest for the command to be there (the system activating)
 const WAIT_FOR_COMMAND: Duration = Duration::from_secs(180);
 /// How long the guest may take to answer SSH after a start
@@ -669,12 +673,27 @@ pub fn store_values(
 
 // MARK: Handing them over
 
-/// The line the guest's shell runs: wait until the command is on the PATH, then run it with `SETUP_ARGUMENT`
-pub fn remote_line(command: &str) -> String {
+/// The line the guest's shell runs: wait until the command is on the PATH, then run it with `SETUP_ARGUMENT`, the VM's
+/// name in `VM_NAME_VARIABLE` and the host's in `HOST_NAME_VARIABLE` – a NixOS guest's host name is its recipe's, the
+/// same in every VM of an image, so a command that names something after the VM (a runner) needs these
+pub fn remote_line(command: &str, vm: &str, host: &str) -> String {
     let tries = WAIT_FOR_COMMAND.as_secs() / 2;
+    let clean = |s: &str| -> String { s.chars().filter(|c| c.is_ascii_alphanumeric() || "_-".contains(*c)).collect() };
+    let (vm, host) = (clean(vm), clean(host.split('.').next().unwrap_or_default()));
     format!(
-        "sh -c 'i=0; while ! command -v {command} >/dev/null 2>&1; do i=$((i+1)); if [ \"$i\" -ge {tries} ]; then echo \"omaflake: {command} is not in this VM – was its image built from an older recipe?\" >&2; exit 127; fi; sleep 2; done; exec {command} {SETUP_ARGUMENT}'"
+        "sh -c 'i=0; while ! command -v {command} >/dev/null 2>&1; do i=$((i+1)); if [ \"$i\" -ge {tries} ]; then echo \"omaflake: {command} is not in this VM – was its image built from an older recipe?\" >&2; exit 127; fi; sleep 2; done; exec env {VM_NAME_VARIABLE}={vm} {HOST_NAME_VARIABLE}={host} {command} {SETUP_ARGUMENT}'"
     )
+}
+
+/// This computer's host name (empty when the system has none)
+fn host_name() -> String {
+    let mut buf = [0u8; 256];
+    // SAFETY: the buffer is valid for its length; gethostname writes at most that many bytes
+    if unsafe { libc::gethostname(buf.as_mut_ptr().cast(), buf.len()) } != 0 {
+        return String::new();
+    }
+    let end = buf.iter().position(|&b| b == 0).unwrap_or(buf.len());
+    String::from_utf8_lossy(&buf[..end]).into_owned()
 }
 
 /// A file name the guest's shell takes without quoting
@@ -751,7 +770,7 @@ pub fn apply(
     }
     let data = serde_json::to_vec(&input).map_err(|e| vm_err!("{e}"))?;
     log(&format!("{command} {SETUP_ARGUMENT} in {}", vm.name));
-    let result = ssh(remote_line(command), &data)?;
+    let result = ssh(remote_line(command, &vm.name, &host_name()), &data)?;
     for line in result.stdout.lines().chain(result.stderr.lines()) {
         log(line);
     }
@@ -994,10 +1013,16 @@ mod tests {
 
     #[test]
     fn the_lines_in_the_guest() {
-        let line = remote_line("github-runner-setup");
+        let line = remote_line("github-runner-setup", "ci-x86", "mini-pc.fritz.box");
         assert!(line.starts_with("sh -c '"));
         assert!(line.contains("command -v github-runner-setup"));
-        assert!(line.ends_with("exec github-runner-setup --omaflake-setup'"));
+        assert!(
+            line.ends_with("exec env OMAFLAKE_VM=ci-x86 OMAFLAKE_HOST=mini-pc github-runner-setup --omaflake-setup'")
+        );
+        assert!(
+            remote_line("c", "a'b; rm", "h$(x)").contains("env OMAFLAKE_VM=abrm OMAFLAKE_HOST=hx c "),
+            "only a name's characters"
+        );
         assert_eq!(line.matches('\'').count(), 2, "only the outer quotes");
         let copy = copy_line("omaflake/background", "image", "/tmp/pictures/My Pic's.png");
         assert_eq!(copy.matches('\'').count(), 2, "the file name needs no quotes: {copy}");

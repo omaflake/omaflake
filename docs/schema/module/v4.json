@@ -186,7 +186,7 @@
       "required": [
         "command"
       ],
-      "description": "The command in the guest that takes a VM's values (plan B206): called as `<command> --omaflake-setup` over SSH at the VM's first start and after an always field changed; reads one JSON object – every create and always field in its own type, null without a value, a file as its path in the guest – on standard input and exits 0 when it is done. Required with fields of when create or always.",
+      "description": "The command in the guest that takes a VM's values (plan B206): called as `<command> --omaflake-setup` over SSH at the VM's first start and after an always field changed, with the VM's name in the variable OMAFLAKE_VM and the host's short name in OMAFLAKE_HOST (from omaflake 0.9.2); reads one JSON object – every create and always field in its own type, null without a value, a file as its path in the guest – on standard input and exits 0 when it is done. Required with fields of when create or always.",
       "properties": {
         "command": {
           "type": "string",
