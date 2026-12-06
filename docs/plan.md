@@ -1035,6 +1035,12 @@ image keeps its fields; a VM with the URL "omaflake" reached GitHub's registrati
 went through); 0.9.0 reads module 2.1.1. *Released as 0.9.1* (2026-12-06, with the ⓘ beside a field in the Mac
 app showing its help; crates on crates.io, website update.json). OPEN: a real registration on x86_64-linux and of the
 macOS runner; the ⓘ looked at in the Mac app.
+*Then (2026-12-06):* both NixOS runner VMs registered as "github-runner" – the guest's host name is the recipe's – and
+the second replaced the first. The `[setup]` command now gets `OMAFLAKE_VM` and `OMAFLAKE_HOST`; catalog module 2.2.0
+has a field "Runner name", empty `<vm>@<host>` (with 0.9.1: the host name and the start of the machine id). The form
+asks the fields the image kept first – a module updated in place had shown "Runner name" for an image whose setup did
+not know it. The ⓘ was hidden by the field's empty tooltip; it is a button with a popover now. *Checked by the
+maintainer:* a registration with the runner name after rebuilding the image; GitHub takes `@` in a runner's name.
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
