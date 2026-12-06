@@ -13,6 +13,13 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.9.2] – 2026-12-06
+
+- **Every GitHub runner its own name** – a module's setup knows the VM and the computer it runs on, and the catalog's
+  runners (module 2.2.0) are named `<vm>@<host>`, or as the new field "Runner name" says; two runner VMs of one image
+  no longer replace each other's registration. The (i) beside a field in the Mac app works – on the pointer and on a
+  click.
+
 ### Fixed
 
 - A VM is asked for what its image's modules take: the fields its image kept at its build come first. A module updated
