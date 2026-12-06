@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # omaflake's QEMU as a Nix package (spec §11.2): the same build as qemu/build.sh – QEMU with 3D for NixOS guests
 # (virtio-gpu-gl via virglrenderer, ANGLE from nixpkgs and libepoxy) – but from nixpkgs' derivations, without Homebrew:
-#   nix profile install github:omaflake/omaflake#qemu
+#   nix profile add github:omaflake/omaflake#qemu
 # Sources are pinned by hash; versions and patch lists match qemu/build.sh (patchset 7).
 # Binary cache so that users don't compile it: OPEN.
 {

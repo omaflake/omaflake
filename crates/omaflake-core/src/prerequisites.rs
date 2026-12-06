@@ -185,19 +185,19 @@ impl Prerequisites {
     /// omaflake's patched QEMU from the flake (spec §11.2) – of this release's tag, not of the moving main (plan B204):
     /// what is installed is the QEMU this omaflake was checked with
     pub const INSTALL_QEMU: &'static str =
-        concat!("nix profile install github:omaflake/omaflake/v", env!("CARGO_PKG_VERSION"), "#qemu");
+        concat!("nix profile add github:omaflake/omaflake/v", env!("CARGO_PKG_VERSION"), "#qemu");
     /// Replaces an installed omaflake QEMU with this release's (the profile element is named after the flake output; a
     /// pinned reference does not move with `nix profile upgrade`, so the element is removed first – `install_qemu`);
     /// `--priority 4` (Nix's default is 5) changes nothing else and keeps it apart from `INSTALL_QEMU` for the Doctor
     pub const UPGRADE_QEMU: &'static str =
-        concat!("nix profile install github:omaflake/omaflake/v", env!("CARGO_PKG_VERSION"), "#qemu --priority 4");
+        concat!("nix profile add github:omaflake/omaflake/v", env!("CARGO_PKG_VERSION"), "#qemu --priority 4");
     /// The Doctor's detail for an omaflake QEMU older than patchset 6 (plan B155)
     pub const QEMU_OLD_PATCHSET: &'static str = "older patchset";
     pub const INSTALL_GIT: &'static str = "xcode-select --install";
     /// Linux hosts (plan B124): nixpkgs' QEMU (with virglrenderer, GTK and QEMU's edk2 firmware), git, Nix's
     /// official multi-user installer (nixos.org/download)
-    pub const INSTALL_QEMU_LINUX: &'static str = "nix profile install nixpkgs#qemu";
-    pub const INSTALL_GIT_LINUX: &'static str = "nix profile install nixpkgs#git";
+    pub const INSTALL_QEMU_LINUX: &'static str = "nix profile add nixpkgs#qemu";
+    pub const INSTALL_GIT_LINUX: &'static str = "nix profile add nixpkgs#git";
     pub const INSTALL_NIX_LINUX: &'static str = "curl -L https://nixos.org/nix/install | sh -s -- --daemon";
     /// Other distributions than NixOS: the user into the group kvm (log in again afterwards)
     pub const INSTALL_KVM_GROUP: &'static str = "sudo usermod -aG kvm \"$USER\"";

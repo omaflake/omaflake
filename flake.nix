@@ -13,7 +13,7 @@
     nixosModules.vm-guest = import ./nix/modules/vm-guest.nix;
     nixosModules.default = self.nixosModules.vm-guest;
 
-    # QEMU with 3D for NixOS guests (spec §11.2): nix profile install github:omaflake/omaflake#qemu
+    # QEMU with 3D for NixOS guests (spec §11.2): nix profile add github:omaflake/omaflake#qemu
     packages = {
       aarch64-darwin = let pkgs = nixpkgs.legacyPackages.aarch64-darwin; in {
         qemu = pkgs.callPackage ./qemu/package.nix { };

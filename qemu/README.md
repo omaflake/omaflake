@@ -1,7 +1,7 @@
 # Custom QEMU build with 3D (spec M2, option A)
 
 **Two ways to the same build:**
-- **Nix package (for users, spec §11.2):** `nix profile install github:omaflake/omaflake#qemu`, or
+- **Nix package (for users, spec §11.2):** `nix profile add github:omaflake/omaflake#qemu`, or
   `packages.aarch64-darwin.qemu` of this flake in a nix-darwin configuration. `package.nix` overrides nixpkgs' QEMU,
   virglrenderer and libepoxy with the sources and patches below – no Homebrew. Binary cache: OPEN.
   Differences to `build.sh`: startergo's virglrenderer patches come as one clean re-diffed patch

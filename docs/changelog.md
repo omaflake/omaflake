@@ -13,6 +13,12 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Changed
+
+- **`nix profile add` instead of `nix profile install`** – the Doctor installs QEMU (and on Linux git) with Nix's
+  current command; `install` is only a deprecated alias since Nix 2.30, which now prints a warning. omaflake on Linux
+  needs Nix 2.30 or newer for the Doctor's install buttons; the docs and the website show the new command.
+
 ## [0.9.0] – 2026-12-05
 
 ### Added

@@ -23,7 +23,7 @@ QMP, ephemeral VMs, packages (export/import).
 | Linux on x86_64 or aarch64 | any distribution; NixOS is the tested one |
 | KVM | `/dev/kvm`, read-write for you – otherwise VMs still run, with TCG (below) |
 | Nix with flakes | NixOS: `nix.settings.experimental-features = [ "nix-command" "flakes" ];` – elsewhere Nix's installer (`curl -L https://nixos.org/nix/install \| sh -s -- --daemon`) and the same line in `/etc/nix/nix.conf` |
-| QEMU with UEFI firmware | `nix profile install nixpkgs#qemu` (brings edk2 for both architectures, virglrenderer, GTK, PipeWire/PulseAudio); a distribution's QEMU works when its OVMF (x86_64) or AAVMF (aarch64) package installs QEMU's firmware descriptors (OPEN: not tried yet) |
+| QEMU with UEFI firmware | `nix profile add nixpkgs#qemu` (brings edk2 for both architectures, virglrenderer, GTK, PipeWire/PulseAudio); a distribution's QEMU works when its OVMF (x86_64) or AAVMF (aarch64) package installs QEMU's firmware descriptors (OPEN: not tried yet) |
 | an SSH key | `ssh-keygen -t ed25519` – the images let it in |
 
 No Linux builder, no nix-darwin: `omaf build <recipe>` runs `nix build` of `images.<host system>.<recipe>` right here.
@@ -135,7 +135,7 @@ The steps, on any x86_64 PC with KVM:
 
 ```sh
 # 1. omaflake from this branch, QEMU, a key
-nix profile install nixpkgs#qemu          # or: environment.systemPackages = [ pkgs.qemu ];
+nix profile add nixpkgs#qemu              # or: environment.systemPackages = [ pkgs.qemu ];
 git clone https://github.com/omaflake/omaflake && cd omaflake && git checkout <branch>
 cargo build --release -p omaflake         # in: nix shell nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc
 export PATH=$PWD/target/release:$PATH
@@ -178,7 +178,7 @@ With Nix (aarch64-linux, x86_64-linux):
 
 ```sh
 nix run github:omaflake/omaflake#omaflake-gui          # try it
-nix profile install github:omaflake/omaflake#omaflake-gui
+nix profile add github:omaflake/omaflake#omaflake-gui
 ```
 
 The package holds the app `omaflake` and the CLI `omaf`, a desktop entry (`omaflake.desktop`) and the icon in the
