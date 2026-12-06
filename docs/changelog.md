@@ -13,7 +13,13 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.9.1] – 2026-12-06
+
 ### Added
+
+- **An (i) next to a form field says more** – in the Mac app a field with an explanation (a module's `help`: where to
+  get a runner's token, organisation or repository, which runner group) shows it when the pointer rests on the (i);
+  the Linux app and `omaf ui` showed it already. The catalog's GitHub runner modules explain each of their fields.
 
 - **Examples in a module's text fields** – a module can show an example in an empty text field (module.toml
   `placeholder`, `placeholder_de`), such as the catalog's GitHub runner: "my-org or my-org/my-repo". Older omaflakes
