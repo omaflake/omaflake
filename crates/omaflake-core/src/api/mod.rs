@@ -23,7 +23,7 @@ mod diagnostics;
 pub mod events;
 mod jobs;
 mod methods;
-mod model;
+pub(crate) mod model;
 pub mod protocol;
 mod server;
 pub mod service;

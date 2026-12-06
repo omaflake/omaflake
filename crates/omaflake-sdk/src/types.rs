@@ -605,6 +605,10 @@ pub struct ImageDto {
     /// The modules' build fields it was built with (plan B206), by module ("author/name") and field
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fields: BTreeMap<String, BTreeMap<String, Value>>,
+    /// What its modules ask for when a VM is made of it (plan B206): its recipe's while that version is here, else what
+    /// it kept at its build
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub module_fields: Vec<ModuleFieldsDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -809,7 +813,7 @@ pub enum FieldWhen {
 }
 
 /// A value a module asks for (module.toml `[[fields]]`, module/v4, plan B206)
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModuleFieldDto {
     /// Its key – in the JSON the module's command reads, in the Nix module's `omaflake.fields` ("url", "seed")
@@ -825,6 +829,11 @@ pub struct ModuleFieldDto {
     pub help: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub help_de: Option<String>,
+    /// An example in the empty field ("my-org or my-org/my-repo"); none: the form says whether it is needed
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placeholder: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placeholder_de: Option<String>,
     /// Needs a value (a default counts)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub required: bool,
@@ -862,10 +871,17 @@ impl ModuleFieldDto {
             _ => self.help.as_deref(),
         }
     }
+
+    pub fn placeholder_in(&self, language: Option<&str>) -> Option<&str> {
+        match (language, &self.placeholder_de) {
+            (Some("de"), Some(p)) => Some(p),
+            _ => self.placeholder.as_deref(),
+        }
+    }
 }
 
 /// One module's fields in a recipe (plan B206)
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModuleFieldsDto {
     /// The module's id ("omaflake.macos.github-runner")

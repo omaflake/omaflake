@@ -60,6 +60,10 @@ pub struct ModuleField {
     pub help: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub help_de: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placeholder: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placeholder_de: Option<String>,
     #[serde(default)]
     pub required: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -137,6 +141,8 @@ impl ModuleField {
             title_de: self.title_de.clone(),
             help: self.help.clone(),
             help_de: self.help_de.clone(),
+            placeholder: self.placeholder.clone(),
+            placeholder_de: self.placeholder_de.clone(),
             required: self.required,
             default: self.default.clone(),
             options: self.options.clone(),
@@ -180,6 +186,8 @@ impl ModuleField {
             title_de: None,
             help: None,
             help_de: None,
+            placeholder: None,
+            placeholder_de: None,
             required: true,
             default: None,
             options: vec![],
@@ -458,6 +466,8 @@ pub fn field_of(f: &ModuleFieldDto) -> ModuleField {
         title_de: f.title_de.clone(),
         help: f.help.clone(),
         help_de: f.help_de.clone(),
+        placeholder: f.placeholder.clone(),
+        placeholder_de: f.placeholder_de.clone(),
         required: f.required,
         default: f.default.clone(),
         options: f.options.clone(),
@@ -784,6 +794,8 @@ mod tests {
             title_de: None,
             help: None,
             help_de: None,
+            placeholder: None,
+            placeholder_de: None,
             required: false,
             default: None,
             options: vec![],

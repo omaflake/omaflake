@@ -71,6 +71,26 @@ fn image_v4_to_v5(_: &mut Map<String, Value>) -> Result<()> {
 
 static IMAGE_STEPS: [Step; 5] = [image_v0_to_v1, image_v1_to_v2, image_v2_to_v3, image_v3_to_v4, image_v4_to_v5];
 
+/// A build of a recipe version that is not here any more stops before Nix (plan B206): Nix may still find it in its
+/// staging cache, and its image would not know what its modules ask for – an older recipe list (the app's page from
+/// before an update) asked for it
+pub(crate) fn check_recipe_here(paths: &Paths, recipe: &str) -> Result<()> {
+    let available = RecipeLibrary::new(paths.clone()).available(&Settings::load(paths));
+    if available.iter().any(|a| a.id == recipe) {
+        return Ok(());
+    }
+    let base = RecipeId::base(recipe);
+    Err(match available.iter().find(|a| RecipeId::base(&a.id) == base) {
+        Some(now) => vm_err!(
+            codes::NOT_FOUND,
+            "This version of {} is not here any more – build its current one ({})",
+            RecipeId::qualified(recipe),
+            RecipeId::words(&now.id).unwrap_or(&now.id)
+        ),
+        None => vm_err!(codes::NOT_FOUND, "Recipe \"{}\" is not in your recipes", RecipeId::qualified(recipe)),
+    })
+}
+
 /// Contents of `image.json` (Swift `ImageStore.Info`). Keys: recipe, recipeSource, author, kind, system, name,
 /// source, revision, storePath, look, created (`.iso8601`); None fields left out.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,6 +140,10 @@ pub struct ImageInfo {
     /// asks for again; the fields left at their defaults are not here
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub fields: std::collections::BTreeMap<String, std::collections::BTreeMap<String, Value>>,
+    /// What its modules ask for when a VM is made of it and later (plan B206), as its recipe said at the build – so a
+    /// VM of it is asked the right things when that recipe version is gone (an update removed it)
+    #[serde(rename = "moduleFields", default, skip_serializing_if = "Vec::is_empty")]
+    pub module_fields: Vec<omaflake_sdk::types::ModuleFieldsDto>,
     #[serde(with = "omaflake_sdk::time::iso8601")]
     pub created: Date,
 }
@@ -186,6 +210,7 @@ impl ImageInfo {
             locale_name: None,
             unchained: false,
             fields: Default::default(),
+            module_fields: Vec::new(),
             created,
         }
     }
@@ -386,6 +411,7 @@ impl ImageStore {
         // The Linux builder collects garbage when it runs low on space (min-free) – mid-build that has removed paths
         // the build still needed ("dependencies failed", "is not valid"); a second run then finds the space (plan B79)
         let attribute = Self::image_attribute(recipe)?;
+        check_recipe_here(&self.paths, recipe)?;
         let gc_hit = AtomicBool::new(false);
         let mut args = vec![
             "build".to_string(),
@@ -448,6 +474,7 @@ impl ImageStore {
                 Some(store_path.clone()),
                 omaflake_sdk::time::now(),
             );
+            info.module_fields = crate::api::model::fields_of_recipe(&self.paths, recipe).unwrap_or_default();
             info.set_choice(choice);
             Self::write_info(&info, &dir)?;
         }
@@ -1029,5 +1056,12 @@ mod tests {
         assert!(images.list().is_empty());
         let u = images.unreadable();
         assert_eq!(u.iter().map(|u| u.name.as_str()).collect::<Vec<_>>(), ["omaflake.nixos.minimal@new"]);
+    }
+
+    #[test]
+    fn a_recipe_version_that_is_gone_is_not_built() {
+        let (_dir, paths) = crate::paths::tests::temp_paths();
+        let e = check_recipe_here(&paths, "omaflake.macos.github-runner@pepper-subject-milk").unwrap_err();
+        assert!(e.to_string().contains("is not in your recipes"), "{e}");
     }
 }

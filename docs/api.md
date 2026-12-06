@@ -231,7 +231,8 @@ found?, from, url?}] (plan B198: files its modules need – in the Nix Store, `f
 build's start, or missing: `images.build` then fails with `prerequisite` and the build page offers `files.add`),
 fields?: [{module, reference, title, command?, fields: [ModuleField]}] (plan B206: what its modules ask – a
 **ModuleField** is `{name, type (text | secret | file | choice | number | switch), when (build | create | always),
-title, titleDe?, help?, helpDe?, required?, default?, options?, min?, max?, step?, accept?, keep?}`: `build` values are
+title, titleDe?, help?, helpDe?, placeholder?, placeholderDe?, required?, default?, options?, min?, max?, step?,
+accept?, keep?}` (`placeholder`: a text's example in the empty field, else "Needed" or "Optional"): `build` values are
 built into the image and part of its identity (`images.build fields`; never a secret), `create` values are asked when
 the VM is created and handed to it at its first start, `always` values too, and they can change later (`vms.settings`);
 `command` is the module's `[setup]` command that gets them)}`. `cpus`, `memoryGB`, `diskGB` are the
@@ -447,7 +448,7 @@ Params and results in short; the types are those of §4.
 
 | Method | Params | Result |
 |---|---|---|
-| `images.list` | – | `{images: [Image], unreadable}` |
+| `images.list` | – | `{images: [Image], unreadable}` – an Image's `moduleFields` (plan B206): what its modules ask when a VM is made of it (`[{module, reference, title, command?, fields: [ModuleField]}]`) – its recipe's while that version is here, else what the image kept at its build (`image.json` `moduleFields`), else the newest version of its line here |
 | `images.get` | `name` | `Image` with `sizeBytes` |
 | `images.unchain` | `name, noTools?` | Job `build` (under the image's recipe, in the macOS builds' queue) → `result: {image, removed: []}` – the unchained copy of a macOS image (plan B184): a second image with `unchained: true`, the same system, System Integrity Protection off, omaflake Tools with the camera extension (`noTools`: without). Its log says what the user is to do in the VM's window, as for `macos.unchainBase`. The image needs its credential here (`prerequisite` without) |
 | `images.build` | `recipe, credential?, look?, locale?, base?, unchained?, keepFailed?, window?, fields?` | Job `build` – `fields` (plan B206): the modules' build values `{<module>: {<field>: value}}` (a field's default when left out; a secret is refused), built into the image (`settings.json` → the module's `omaflake.fields`) and part of its key; `credential`: a credential's id, left out (or `""`) the default – without any credential `prerequisite`; `look`: an installed look (id, `<author>/<name>`, name or title), left out (or `""`) the default (plan B137, B141) – its data goes to the image flake (`settings.look`); without any look the Doctor blocks the build; left out, the recipe's suggested look when it is installed (plan B142);

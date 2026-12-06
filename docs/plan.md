@@ -1020,6 +1020,19 @@ logs in with the credential's – SSH is refused ("Too many authentication failu
 development a Keychain item is readable without a question only by the binary that wrote it: an `omaf` of another
 build (`target/debug/omaf` starts its own service) makes macOS ask. Not checked: a real registration with the new
 modules and their path without a new token (needs a registration token).
+*After 0.9.0 (2026-12-06, the maintainer: "Der macOS GitHub Runner fragt beim Erstellen der VM gar nicht nach den
+Credentials" and both Linux runners fail to set up):* (1) The macOS image had been built from a recipe version an update
+had removed minutes before (the build page still held its ID; Nix still had it staged): `image.json` named a recipe
+that was not here, and the fields were looked up only through that recipe – the form asked nothing. Now an image keeps
+its modules' fields (`moduleFields`), `RecipeCache::fields_for` takes the recipe's, else the image's, else the newest
+version of its line (older images), for the New VM form (`Image.moduleFields`), a VM's settings and `vms.setup`; and a
+build of a version that is gone stops before Nix (`check_recipe_here`). (2) The Linux runners got "scoreready" as the
+URL – GitHub's script takes only a whole URL ("Invalid configuration provided for url"). The catalog's runner modules
+2.1.1 add `https://github.com/` to `<org>` or `<org>/<repo>` (a whole URL still works: GitHub Enterprise Server), and a
+field may show an example (`placeholder`, `placeholder_de` – omaflake 0.9.0 ignores it). *Checked in the development
+app:* the form of runner images whose recipe version was moved away shows URL, token and group; a new NixOS runner
+image keeps its fields; a VM with the URL "omaflake" reached GitHub's registration (404 for a made-up token – the URL
+went through); 0.9.0 reads module 2.1.1. OPEN: a real registration on x86_64-linux and of the macOS runner.
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is

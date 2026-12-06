@@ -2653,6 +2653,8 @@ fn ctx_with_fields() -> Ctx {
         title_de: None,
         help: None,
         help_de: None,
+        placeholder: None,
+        placeholder_de: None,
         required,
         default: None,
         options: vec![],
@@ -2671,11 +2673,19 @@ fn ctx_with_fields() -> Ctx {
         command: Some("github-runner-setup".into()),
         fields: vec![
             f("seed", FieldType::Text, FieldWhen::Build, false),
-            f("url", FieldType::Text, FieldWhen::Always, true),
+            ModuleFieldDto {
+                placeholder: Some("my-org or my-org/my-repo".into()),
+                ..f("url", FieldType::Text, FieldWhen::Always, true)
+            },
             f("token", FieldType::Secret, FieldWhen::Always, true),
             f("count", FieldType::Number, FieldWhen::Create, false),
         ],
     }];
+    // The model gives its images the recipe's fields (`RecipeCache::fields_for`)
+    let fields = dev.parts.as_ref().unwrap().fields.clone();
+    for i in c.images.iter_mut().filter(|i| i.recipe == "omaflake.nixos.dev@velvet-tiger-orbit") {
+        i.module_fields = fields.clone();
+    }
     c
 }
 
@@ -2695,6 +2705,8 @@ fn new_vm_asks_its_modules_fields() {
         ],
         "for a VM only – the build's seed is not here"
     );
+    // A module's example in the empty field, instead of "Needed"
+    assert_eq!(section["fields"][0]["placeholder"]["text"], "my-org or my-org/my-repo");
     let token = &section["fields"][1];
     assert_eq!(
         (token["kind"].clone(), token["param"].clone()),

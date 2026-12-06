@@ -90,7 +90,12 @@ pub(crate) fn field(
             Text::new("Optional")
         });
     } else if f.kind == FieldType::Text {
-        field.placeholder = Some(if f.required { Text::new("Needed") } else { Text::new("Optional") });
+        // The module's example, else whether it is needed
+        field.placeholder = Some(match f.placeholder_in(language) {
+            Some(example) => Text::verbatim(example),
+            None if f.required => Text::new("Needed"),
+            None => Text::new("Optional"),
+        });
     }
     let help = f.help_in(language).map(Text::verbatim);
     // A path field's `help` is its button to empty it (the UIs' rule)

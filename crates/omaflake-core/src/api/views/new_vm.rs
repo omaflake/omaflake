@@ -230,7 +230,7 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
     }
     let blockers = blockers_of(&ctx.start_blockers(image.kind), ctx.host);
     // Its modules' fields (plan B206): a section each, below the VM's own values
-    let (module_sections, fields_param, fields_error) = module_sections(ctx, recipe, &v.fields);
+    let (module_sections, fields_param, fields_error) = module_sections(ctx, image, &v.fields);
     let valid = name_error.is_none() && volume_error.is_none() && fields_error.is_none();
     let mut settings = s.clone();
     settings["share"] = json!(!volume.is_empty());
@@ -270,10 +270,11 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
 /// and what keeps the VM from being created (a required field empty, a value that is wrong)
 fn module_sections(
     ctx: &Ctx,
-    recipe: Option<&RecipeDto>,
+    image: &ImageDto,
     typed: &std::collections::BTreeMap<String, Value>,
 ) -> (Vec<FormSection>, crate::guest_settings::FieldValues, Option<Text>) {
-    let modules = recipe.and_then(|r| r.parts.as_ref()).map(|p| p.fields.as_slice()).unwrap_or_default();
+    // The image's: its recipe's, or what it kept when that version is gone (plan B206)
+    let modules = image.module_fields.as_slice();
     let mut sections = Vec::new();
     let mut values = crate::guest_settings::FieldValues::default();
     let mut problem = None;

@@ -337,6 +337,8 @@ pub(crate) fn vm_mac() -> Vm {
                 title_de: Some("Registrierungstoken".into()),
                 help: None,
                 help_de: None,
+                placeholder: None,
+                placeholder_de: None,
                 required: true,
                 default: None,
                 options: vec![],
@@ -376,6 +378,7 @@ pub(crate) fn image(size: bool) -> ImageDto {
         locale_name: Some("German".into()),
         unchained: false,
         fields: BTreeMap::from([("omaflake/seeded".into(), BTreeMap::from([("seed".into(), json!("blue-river"))]))]),
+        module_fields: vec![],
     }
 }
 
@@ -405,6 +408,7 @@ pub(crate) fn image_old() -> ImageDto {
         locale_name: None,
         unchained: false,
         fields: BTreeMap::new(),
+        module_fields: vec![],
     }
 }
 

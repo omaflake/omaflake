@@ -187,6 +187,7 @@ impl MacImageBuilder {
         let cancelled = || vm_err!(codes::CANCELLED, "Build cancelled");
 
         // 1. System closure on the Mac – fails early, before a VM is started
+        crate::image_store::check_recipe_here(paths, &r.recipe)?;
         log(&format!("Building darwinConfigurations.{} on the Mac", r.recipe));
         let mut args: Vec<String> = vec![
             "build".into(),
@@ -310,6 +311,7 @@ impl MacImageBuilder {
         );
         info.set_choice(&r.choice);
         info.unchained = unchained;
+        info.module_fields = crate::api::model::fields_of_recipe(paths, &r.recipe).unwrap_or_default();
         ImageStore::write_info(&info, &work)?;
         fs::rename(&work, &image).with_path(&image)?;
         Shell::check(

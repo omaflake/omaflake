@@ -2045,3 +2045,4 @@
 "Not a command: %@" = "Kein Befehl: %@";
 "Waiting for the Keychain – macOS asks whether omaflake may read its item; answer its dialog" = "Warte auf den Schlüsselbund – macOS fragt, ob omaflake den Eintrag lesen darf; beantworte den Dialog";
 "logged in as %@ – omaflake connects as %@, so SSH may be refused" = "angemeldet als %1$@ – omaflake verbindet sich als %2$@, SSH kann deshalb scheitern";
+"This version of %@ is not here any more – build its current one (%@)" = "Diese Version von %1$@ ist nicht mehr da – baue ihre aktuelle (%2$@)";

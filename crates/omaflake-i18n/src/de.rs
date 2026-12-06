@@ -1593,6 +1593,7 @@ pub static DE: &[(&str, &str)] = &[
     ("This recipe is not made for right-to-left languages like the locale %@", "Dieses Rezept ist nicht für Sprachen von rechts nach links gemacht wie die Region %@"),
     ("This row", "Diese Zeile"),
     ("This value is not kept", "Dieser Wert wird nicht gespeichert"),
+    ("This version of %@ is not here any more – build its current one (%@)", "Diese Version von %1$@ ist nicht mehr da – baue ihre aktuelle (%2$@)"),
     ("Time zone", "Zeitzone"),
     ("Title", "Titel"),
     ("Too many open files", "Zu viele offene Dateien"),

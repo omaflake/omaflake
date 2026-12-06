@@ -83,6 +83,43 @@ impl RecipeCache {
     }
 }
 
+impl RecipeCache {
+    /// What the modules of an image of `recipe` ask for (plan B206): its recipe's, while that version is here; else
+    /// what the image kept at its build; else the newest version of its line here (an image from before images kept
+    /// them, whose version an update removed) – empty when none of them is here
+    /// (`kept`: the image's, read only when needed)
+    pub fn fields_for(&self, recipe: &str, kept: impl FnOnce() -> Vec<ModuleFieldsDto>) -> Vec<ModuleFieldsDto> {
+        if let Some(p) = self.parts.get(recipe) {
+            return p.fields.clone();
+        }
+        let kept = kept();
+        if !kept.is_empty() {
+            return kept;
+        }
+        let base = RecipeId::base(recipe);
+        self.versions
+            .values()
+            .flatten()
+            .find(|v| v.is_newest && RecipeId::base(&v.id) == base)
+            .and_then(|v| self.parts.get(&v.id))
+            .map(|p| p.fields.clone())
+            .unwrap_or_default()
+    }
+}
+
+/// One recipe version's module fields as its files and the modules here say (plan B206) – what a build keeps in its
+/// image; None when that version is not here
+/// What an image kept of its modules' fields at its build (plan B206)
+pub(crate) fn kept_fields(paths: &Paths, image: &str) -> Vec<ModuleFieldsDto> {
+    ImageStore::new(paths.clone()).image(image).map(|i| i.info.module_fields).unwrap_or_default()
+}
+
+pub(crate) fn fields_of_recipe(paths: &Paths, id: &str) -> Option<Vec<ModuleFieldsDto>> {
+    let settings = Settings::load(paths);
+    let folder = RecipeLibrary::new(paths.clone()).available(&settings).into_iter().find(|a| a.id == id)?.folder;
+    recipe_parts(paths, &settings, &HashMap::from([(id.to_string(), folder)])).remove(id).map(|p| p.fields)
+}
+
 /// What each recipe (id → its folder) is made of, with the modules, key bindings and looks here (plan B142)
 pub(crate) fn recipe_parts(
     paths: &Paths,
@@ -746,12 +783,14 @@ impl View<'_> {
             upgradable: !unchained && latest.as_ref().is_some_and(|l| l != c.system_image.as_ref().unwrap_or(&c.image)),
             latest_image: latest,
             forwards: crate::models::PortForward::list_text(&c.forwards),
-            modules: self
-                .recipes
-                .parts
-                .get(&c.recipe)
-                .map(|p| crate::module_fields::SetupState::read(&self.paths.instance_dir(&c.name)).dtos(&p.fields))
-                .unwrap_or_default(),
+            modules: {
+                let fields = self.recipes.fields_for(&c.recipe, || kept_fields(self.paths, &c.image));
+                if fields.is_empty() {
+                    Vec::new()
+                } else {
+                    crate::module_fields::SetupState::read(&self.paths.instance_dir(&c.name)).dtos(&fields)
+                }
+            },
         }
     }
 
@@ -785,6 +824,7 @@ impl View<'_> {
             locale: i.info.locale.clone(),
             locale_name: i.info.locale_name.clone(),
             fields: i.info.fields.clone(),
+            module_fields: self.recipes.fields_for(i.recipe(), || i.info.module_fields.clone()),
             unchained: i.info.unchained,
             instances: self
                 .snap
@@ -1268,5 +1308,43 @@ mod tests {
         let list = view.vms();
         assert_eq!(list.vms[0].network, NetworkMode::None);
         assert!(!list.vms[0].upgradable);
+    }
+
+    fn module_fields(title: &str) -> Vec<ModuleFieldsDto> {
+        vec![ModuleFieldsDto {
+            module: "omaflake.macos.github-runner".into(),
+            reference: "omaflake/github-runner".into(),
+            title: title.into(),
+            command: Some("github-runner-setup".into()),
+            fields: vec![],
+        }]
+    }
+
+    #[test]
+    fn an_image_keeps_asking_its_modules_fields_when_its_recipe_version_is_gone() {
+        let old = "omaflake.macos.github-runner@pepper-subject-milk";
+        let new = "omaflake.macos.github-runner@body-lend-figure";
+        let mut parts = super::super::contract::recipe_parts();
+        parts.fields = module_fields("now");
+        let mut cache = RecipeCache { parts: HashMap::from([(new.to_string(), parts)]), ..Default::default() };
+        cache.versions.insert(
+            "line".into(),
+            vec![Version {
+                id: new.into(),
+                source: "github:omaflake/catalog@main".into(),
+                added: None,
+                is_newest: true,
+                is_live: false,
+                images: vec![],
+            }],
+        );
+        // The version here: its recipe's
+        assert_eq!(cache.fields_for(new, || module_fields("kept"))[0].title, "now");
+        // Gone: what the image kept at its build
+        assert_eq!(cache.fields_for(old, || module_fields("kept"))[0].title, "kept");
+        // Gone, and an image from before images kept them: the newest version of its line
+        assert_eq!(cache.fields_for(old, Vec::new)[0].title, "now");
+        // Nothing of its line here: nothing to ask
+        assert!(cache.fields_for("omaflake.nixos.docker@x", Vec::new).is_empty());
     }
 }

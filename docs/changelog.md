@@ -13,6 +13,23 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Added
+
+- **Examples in a module's text fields** – a module can show an example in an empty text field (module.toml
+  `placeholder`, `placeholder_de`), such as the catalog's GitHub runner: "my-org or my-org/my-repo". Older omaflakes
+  ignore it.
+
+### Fixed
+
+- **A VM is asked what its image's modules need, also when its recipe version is gone** – an image now keeps what its
+  modules ask for (`image.json` `moduleFields`), and the New VM form, a VM's settings and handing the values over take
+  it from there when the recipe version the image was built from is no longer here (an update of the recipe removed
+  it). For older images omaflake takes the newest version of the recipe here. Before, the form asked nothing – a
+  macOS GitHub runner VM was created without its URL and token.
+- **No build of a recipe version that is gone** – a build asked for a recipe version that an update had removed in
+  the meantime (the page from before the update) now stops before Nix with "This version of … is not here any more",
+  instead of building it from Nix's cache into an image that knew nothing of its modules.
+
 ### Changed
 
 - **`nix profile add` instead of `nix profile install`** – the Doctor installs QEMU (and on Linux git) with Nix's

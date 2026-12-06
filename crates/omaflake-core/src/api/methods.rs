@@ -946,7 +946,7 @@ impl Server {
     fn fields_of_image(&self, image: &str) -> Result<Vec<omaflake_sdk::types::ModuleFieldsDto>, RpcError> {
         let recipe = ImageStore::new(self.paths()).image(image).map_err(err)?.recipe().to_string();
         let recipes = self.recipes().map_err(err)?;
-        Ok(recipes.parts.get(&recipe).map(|p| p.fields.clone()).unwrap_or_default())
+        Ok(recipes.fields_for(&recipe, || model::kept_fields(&self.paths(), image)))
     }
 
     fn vms_start(&self, p: StartParams) -> Reply {
@@ -1185,10 +1185,10 @@ impl Server {
         let vm = self.vm(&p.name)?;
         let recipes = self.recipes().map_err(err)?;
         let commands: std::collections::BTreeMap<String, String> = recipes
-            .parts
-            .get(&vm.recipe)
-            .map(|parts| parts.fields.iter().filter_map(|m| Some((m.reference.clone(), m.command.clone()?))).collect())
-            .unwrap_or_default();
+            .fields_for(&vm.recipe, || model::kept_fields(&self.paths(), &vm.image))
+            .iter()
+            .filter_map(|m| Some((m.reference.clone(), m.command.clone()?)))
+            .collect();
         let chosen: Vec<_> = match &p.module {
             Some(m) => {
                 let found = vm.modules.iter().find(|x| {
@@ -1267,7 +1267,7 @@ impl Server {
     fn vms_settings(&self, p: SettingsParams) -> Reply {
         let vm = self.vm(&p.name)?;
         let recipes = self.recipes().map_err(err)?;
-        let modules: Vec<_> = recipes.parts.get(&vm.recipe).map(|x| x.fields.clone()).unwrap_or_default();
+        let modules = recipes.fields_for(&vm.recipe, || model::kept_fields(&self.paths(), &vm.image));
         let fields = crate::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Always]).map_err(err)?;
         for (module, names) in &p.clear {
             let m = modules.iter().find(|m| &m.reference == module);

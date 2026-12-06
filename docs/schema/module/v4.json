@@ -244,6 +244,13 @@
           "help_de": {
             "type": "string"
           },
+          "placeholder": {
+            "type": "string",
+            "description": "An example shown in the empty field of a text (\"my-org or my-org/my-repo\"); without one the form says whether it is needed. omaflake before 0.9.1 ignores it"
+          },
+          "placeholder_de": {
+            "type": "string"
+          },
           "required": {
             "type": "boolean",
             "default": false,
