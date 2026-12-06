@@ -57,9 +57,25 @@ struct FormField: View {
 
     private func set(_ v: JSONValue?, typing: Bool = false) { model.setFormValue(page, field, v, typing: typing) }
 
+    /// A field's explanation (a module's `help`: where to get a token …) – behind an (i) next to it; a path field's `help`
+    /// is its reset button
+    private var explanation: String? {
+        guard field.kind != .path, let help = field.help else { return nil }
+        let text = model.t(help)
+        return text.isEmpty ? nil : text
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: BrandTokens.Spacing.xxs) {
-            control
+            if let explanation {
+                HStack(alignment: .firstTextBaseline, spacing: BrandTokens.Spacing.s) {
+                    control
+                    Image(systemName: "info.circle").foregroundStyle(.secondary).help(Text(verbatim: explanation))
+                        .accessibilityLabel(Text(verbatim: explanation))
+                }
+            } else {
+                control
+            }
             if let error = field.error {
                 Text(verbatim: model.t(error)).font(.caption).foregroundStyle(BrandStyle.red)
             }
