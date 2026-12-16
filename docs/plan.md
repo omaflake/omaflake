@@ -829,7 +829,13 @@ user could make `/tmp/omaflake-<uid>-<hash>.sock` or its lock first and a client
 `/tmp/omaflake-<uid>/<hash>.sock`, the folder made 0700, and one that is there already must be a real folder, the
 user's, closed to others – else the service refuses to start there (`ensure_private`; test with an open folder,
 another owner, a link, a file). `CoreEndToEndTests` in CI: done for 0.9.0 (checked again – the macOS job runs `swift
-test` with `OMAF_BIN`). The author's signature or content hash: B211.
+test` with `OMAF_BIN`). The author's signature or content hash: B211. A CI job that builds an image and boots it: built – job `boot` in
+`ci.yml` (ubuntu-latest with KVM through GitHub's udev rule, the official catalog checked out, `nix build` of the
+x86_64 image `omaflake.nixos.neovim-minimal`, then `scripts/ci-boot.sh`: QEMU with its own EDK2, an overlay over the
+image, user networking with port 2222 to 22, waits for the guest's `SSH-2.0-` greeting and prints the serial tail when
+it does not come). Checked on the Mac: the script boots an aarch64 image (HVF) and gets the greeting after 30 s; the
+x86_64 attribute evaluates. OPEN: the job's first run on GitHub (needs a push and `workflow_dispatch` – the
+maintainer's call); the build time on a hosted runner (the timeout is 90 min).
 
 **B203 (2026-11-28, found by the end-to-end check before 0.8.5): `omaf build` without the service skipped the needed
 files.** With no core service running, `omaf build` builds in its own process – a second way B198 missed: it never
