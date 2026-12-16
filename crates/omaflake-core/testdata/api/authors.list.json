@@ -4,7 +4,8 @@
       "author": "alice",
       "fingerprint": "SHA256:3QU/x0Zh6+PbRREkMCH/1ZdNJwmOY8qjnDXjbBjPemY",
       "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN1hpFjvtFmTUtGMy5YezJWshitTnZz67WVCRDwI1hjv",
-      "seen": "2026-12-16T10:00:00Z"
+      "seen": "2026-12-16T10:00:00Z",
+      "shipped": false
     }
   ]
 }

@@ -313,7 +313,21 @@ public struct AuthorsAnswer: Decodable, Sendable, Equatable {
         public var fingerprint: String
         /// "ssh-ed25519 AAAA…"
         public var key: String
-        public var seen: Date
+        /// When it was first seen; nil for a key that ships with omaflake
+        public var seen: Date?
+        /// It ships with omaflake: only this key counts for the author, and it cannot be forgotten
+        public var shipped: Bool = false
+
+        enum CodingKeys: String, CodingKey { case author, fingerprint, key, seen, shipped }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            author = try c.decode(String.self, forKey: .author)
+            fingerprint = try c.decode(String.self, forKey: .fingerprint)
+            key = try c.decode(String.self, forKey: .key)
+            seen = try c.decodeIfPresent(Date.self, forKey: .seen)
+            shipped = try c.decodeIfPresent(Bool.self, forKey: .shipped) ?? false
+        }
     }
 
     public var authors: [Key]

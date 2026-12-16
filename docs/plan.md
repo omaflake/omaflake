@@ -1316,6 +1316,13 @@ signatures with other key types (RSA, ECDSA, security keys `sk-ssh-ed25519`).
 GitHub secret – proposed: a workflow in omaflake/catalog on main, behind an environment `catalog-signing` with the
 maintainer's approval (the secret only there, actions pinned), runs `catalog.py sign` and commits the signatures back;
 the maintainer makes the key and sets the secret; omaflake ships its public key as the `omaflake` author's.
+*Built (2026-12-16):* omaflake/catalog `.github/workflows/sign.yml` (on main, not on its own commits; environment
+`catalog-signing`, secret `OMAFLAKE_SIGNING_KEY`; `catalog.py sign … omaflake`, then catalog.json; commits only when
+something changed; actionlint clean, never run); `signing::SHIPPED` – authors whose key ships with omaflake: only that
+key counts (no first-seen key kept), `omaf authors forget` refuses it, `authors.list` shows it first (`shipped`, no
+`seen`); test with a list of its own. OPEN: the key itself (SHIPPED is empty until the maintainer makes it), the
+environment and the secret on GitHub, the workflow's first run (pushing to main from a workflow may meet branch
+rules).
 *The maintainer's addition (2026-12-16):* "Es soll in den Einstellungen einen Schalter für das Zulassen von
 unverified Autoren geben (ähnlich wie lab Rezepte), der standarmäßig vor Rezepten von nicht verifizierte Autoren
 warnt. Diese Warnung kann man mit dem Schalter deaktivieren." *Built:* config.json `allowUnverifiedAuthors` (settings

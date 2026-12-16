@@ -211,13 +211,29 @@ static AUTHORS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 #[derive(Debug, Clone)]
 pub struct AuthorKeys {
     pub paths: Paths,
+    /// The keys that ship with omaflake (`SHIPPED`; tests give their own)
+    pub shipped: &'static [(&'static str, &'static str)],
 }
+
+/// Authors whose key ships with omaflake (the maintainer's decision, 2026-12-16): for them only this key counts – not
+/// the first one seen – and it cannot be forgotten. omaflake's own entries in omaflake/catalog are signed with it by
+/// the catalog's workflow `sign` (the secret OMAFLAKE_SIGNING_KEY of its environment `catalog-signing`).
+/// OPEN: omaflake's key – the maintainer makes it; its public half goes here as ("omaflake", "ssh-ed25519 AAAA…").
+pub const SHIPPED: &[(&str, &str)] = &[];
 
 impl AuthorKeys {
     pub const FILE_FORMAT: FileFormat = FileFormat::new("authors", "authors.json", 1, &AUTHORS_STEPS);
 
     pub fn new(paths: Paths) -> Self {
-        AuthorKeys { paths }
+        AuthorKeys { paths, shipped: SHIPPED }
+    }
+
+    /// The key that ships with omaflake for `author`, if any – its key part ("ssh-ed25519 AAAA…", no comment)
+    fn shipped_key(&self, author: &str) -> Option<String> {
+        self.shipped
+            .iter()
+            .find(|(a, _)| *a == author)
+            .map(|(_, k)| k.split_whitespace().take(2).collect::<Vec<_>>().join(" "))
     }
 
     fn file(&self) -> PathBuf {
@@ -251,6 +267,9 @@ impl AuthorKeys {
         signature: Option<&str>,
     ) -> Option<Signed> {
         let key = verify(signature?, message(kind, id, version, hash).as_bytes())?;
+        if let Some(shipped) = self.shipped_key(author) {
+            return Some(if shipped == key.openssh { Signed::Verified(key) } else { Signed::OtherKey(key) });
+        }
         let _guard = AUTHORS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut authors = self.list();
         match authors.get(author) {
@@ -274,6 +293,9 @@ impl AuthorKeys {
 
     /// Forgets the keys known for an author: the next valid signature's key becomes theirs
     pub fn forget(&self, author: &str) -> Result<()> {
+        if self.shipped_key(author).is_some() {
+            return Err(vm_err!("The key of {author} ships with omaflake – it cannot be forgotten"));
+        }
         let _guard = AUTHORS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut authors = self.list();
         if authors.remove(author).is_none() {
@@ -343,20 +365,41 @@ pub fn of_entry(
     dto(AuthorKeys::new(paths.clone()).check(author, kind, id, version, hash, signature))
 }
 
-/// `authors.list`: every author's known keys, by author
+/// `authors.list`: the keys that ship with omaflake, then every other author's known keys, by author
 pub fn authors_answer(paths: &Paths) -> omaflake_sdk::types::AuthorsAnswer {
-    let authors = AuthorKeys::new(paths.clone())
-        .list()
-        .into_iter()
-        .flat_map(|(author, keys)| {
-            keys.into_iter().map(move |k| omaflake_sdk::types::AuthorKeyDto {
-                author: author.clone(),
+    let keys = AuthorKeys::new(paths.clone());
+    authors_of(&keys)
+}
+
+fn authors_of(keys: &AuthorKeys) -> omaflake_sdk::types::AuthorsAnswer {
+    use omaflake_sdk::types::AuthorKeyDto;
+    let mut authors: Vec<AuthorKeyDto> = keys
+        .shipped
+        .iter()
+        .filter_map(|(author, key)| {
+            let blob = crate::encoding::from_base64(key.split_whitespace().nth(1)?)?;
+            let k = PublicKey::from_blob(&blob);
+            Some(AuthorKeyDto {
+                author: author.to_string(),
                 fingerprint: k.fingerprint,
-                key: k.key,
-                seen: k.seen,
+                key: k.openssh,
+                seen: None,
+                shipped: true,
             })
         })
         .collect();
+    for (author, list) in keys.list() {
+        if keys.shipped_key(&author).is_some() {
+            continue; // only the shipped key counts for them
+        }
+        authors.extend(list.into_iter().map(|k| AuthorKeyDto {
+            author: author.clone(),
+            fingerprint: k.fingerprint,
+            key: k.key,
+            seen: Some(k.seen),
+            shipped: false,
+        }));
+    }
     omaflake_sdk::types::AuthorsAnswer { authors }
 }
 
@@ -424,6 +467,37 @@ jtSG08/aF1EGe4SKTnjnsAQGb0Aw==
             keys.check("alice", SignedKind::Module, "alice.nixos.tool", "2.0.0", &"ab".repeat(32), Some(SIGNATURE)),
             None
         );
+    }
+
+    /// A key that ships with omaflake: only it counts for its author, the first key seen does not, and it cannot be
+    /// forgotten; the list shows it first
+    #[test]
+    fn a_shipped_key_is_the_only_one_for_its_author() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::new(dir.path().to_path_buf(), None);
+        let check = |keys: &AuthorKeys| {
+            keys.check("omaflake", SignedKind::Module, "alice.nixos.tool", "1.0.0", &"ab".repeat(32), Some(SIGNATURE))
+        };
+        static RIGHT: [(&str, &str); 1] = [(
+            "omaflake",
+            concat!(
+                "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN1hpFjvtFmTUtGMy5YezJWshitTnZz67WVCRDwI1hjv",
+                " omaflake-catalog"
+            ),
+        )];
+        static WRONG: [(&str, &str); 1] =
+            [("omaflake", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOtherOtherOtherOtherOtherOtherOtherOther")];
+        let right = AuthorKeys { paths: paths.clone(), shipped: &RIGHT };
+        assert!(matches!(check(&right), Some(Signed::Verified(_))));
+        assert!(right.list().is_empty(), "nothing kept for a shipped author");
+        assert!(right.forget("omaflake").is_err());
+        let wrong = AuthorKeys { paths, shipped: &WRONG };
+        assert!(matches!(check(&wrong), Some(Signed::OtherKey(_))));
+        assert!(wrong.list().is_empty(), "the first key seen does not become theirs");
+        let answer = authors_of(&right);
+        assert_eq!(answer.authors.len(), 1);
+        assert_eq!(answer.authors[0].fingerprint, "SHA256:3QU/x0Zh6+PbRREkMCH/1ZdNJwmOY8qjnDXjbBjPemY");
+        assert!(answer.authors[0].shipped && answer.authors[0].seen.is_none());
     }
 
     #[test]

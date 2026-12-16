@@ -1517,6 +1517,7 @@ pub static DE: &[(&str, &str)] = &[
     ("The image %@ is missing – the VM cannot be exported without it", "Die Vorlage %@ fehlt – ohne sie lässt sich die VM nicht exportieren"),
     ("The image is here already", "Die Vorlage gibt es hier schon"),
     ("The instance folder will be moved to the trash folder in the data folder (not deleted).", "Der Instanzordner wird in den Papierkorb-Ordner im Datenordner verschoben (nicht gelöscht)."),
+    ("The key of %@ ships with omaflake – it cannot be forgotten", "Der Schlüssel von %@ wird mit omaflake ausgeliefert – er lässt sich nicht vergessen"),
     ("The keyboard %@ is there twice", "Die Tastatur %@ ist doppelt"),
     ("The keyboard this computer has – new locales start with it", "Die Tastatur dieses Computers – neue Regionen beginnen damit"),
     ("The keyring was not unlocked – the token was not stored", "Der Schlüsselbund wurde nicht entsperrt – der Token wurde nicht abgelegt"),

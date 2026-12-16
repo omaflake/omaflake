@@ -2059,3 +2059,4 @@
 "Off: a recipe whose author has not signed it carries a warning. On: no warning. Nothing else changes – such recipes are built and used as any other." = "Aus: Ein Rezept, das sein Autor nicht signiert hat, trägt eine Warnung. Ein: keine Warnung. Sonst ändert sich nichts – solche Rezepte werden gebaut und genutzt wie jedes andere.";
 "Its author has not signed it – nobody vouches that it comes from them. Settings → Allow unverified authors turns this warning off." = "Sein Autor hat es nicht signiert – niemand bürgt dafür, dass es von ihm stammt. Einstellungen → Nicht verifizierte Autoren zulassen schaltet diese Warnung ab.";
 "unverified" = "nicht verifiziert";
+"The key of %@ ships with omaflake – it cannot be forgotten" = "Der Schlüssel von %@ wird mit omaflake ausgeliefert – er lässt sich nicht vergessen";

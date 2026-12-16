@@ -1026,9 +1026,12 @@ pub struct AuthorKeyDto {
     pub fingerprint: String,
     /// "ssh-ed25519 AAAA…"
     pub key: String,
-    /// When it was first seen
-    #[serde(with = "crate::time::iso8601")]
-    pub seen: Date,
+    /// When it was first seen; none for a key that ships with omaflake
+    #[serde(default, with = "crate::time::iso8601::option", skip_serializing_if = "Option::is_none")]
+    pub seen: Option<Date>,
+    /// It ships with omaflake: only this key counts for the author, and it cannot be forgotten
+    #[serde(default)]
+    pub shipped: bool,
 }
 
 /// `authors.list`

@@ -56,12 +56,12 @@ pub fn list() -> Outcome {
     let env = Env::new();
     let answer = omaflake_core::signing::authors_answer(&env.paths);
     for a in &answer.authors {
-        println!(
-            "  {}{}  first seen {}",
-            pad(&a.author, 20),
-            a.fingerprint,
-            omaflake_sdk::time::local(a.seen, "%Y-%m-%d")
-        );
+        let when = match a.seen {
+            _ if a.shipped => "ships with omaflake".to_string(),
+            Some(seen) => format!("first seen {}", omaflake_sdk::time::local(seen, "%Y-%m-%d")),
+            None => String::new(),
+        };
+        println!("  {}{}  {when}", pad(&a.author, 20), a.fingerprint);
     }
     if answer.authors.is_empty() {
         println!("(no author's key yet – the first valid signature of an author makes its key theirs)");
