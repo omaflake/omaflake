@@ -1167,8 +1167,10 @@ wrote the store marker; in a VM from that image coreaudiod loaded it (device wit
 helper's line made it the default output, system output and input, and sounds played in the VM reached the runner of
 this branch. Not seen: the core's own helper run after a start – the branch's service and the app's (the same
 version) kept restarting each other (B165), so the start lost its service before the helpers; the line itself was
-run by hand, as the unit test has it. *OPEN:* the helper after a start by the core (with `scripts/dev-app.sh` and
-its own data folder); an image with SIP on (built the same way, only not unchained); long runs (drift over an hour, both directions); two clients at once; what happens when the guest's user
+run by hand, as the unit test has it. Then, with the app quit (no
+second core to replace the service), `VM_RUNNER=<this branch's runner> omaf start sound` with this branch's `omaf`:
+the guest's default output, system output and input – set back to Apple's device before – were omaflake Sound after
+the start, and a sound played reached the runner: the core's helper run works. *OPEN:* an image with SIP on (built the same way, only not unchained); long runs (drift over an hour, both directions); two clients at once; what happens when the guest's user
 picks other devices (each start sets them back); the microphone in unchained guests (B210, TCC – not this path's).
 
 **B210 (2026-12-16, found while measuring B209): no microphone for ad hoc signed programs in unchained macOS guests.**
