@@ -1088,6 +1088,60 @@ mounts fail with "Module … is disabled!"; omaflake-volumes-session puts it bac
 `fskit_agent` ends the mounted omaflakefs volumes; unmounting /Volumes/<name> removes the folder, which only root may
 make again – the volume comes back at the VM's next start.
 
+**B209 (2026-12-16, the maintainer: in Teams calls in a macOS VM the others' picture is behind their voice – PROPOSAL,
+not decided): sound out of macOS guests is ~0.8 s late; an own sound path past Virtualization.framework.**
+*Measured* (macOS 27.2.1 guests on a macOS 27.3 host, the host's output a USB interface; tools of a workspace spike,
+not in the repository): a guest program flashes its window and plays a click at once on a trigger over SSH; on the
+Mac, ScreenCaptureKit stamps when the flash shows in the VM's window and when the click is in the system's sound (host
+clock; SSH round trip 1–12 ms, 10 triggers each).
+
+| | picture | sound out | microphone in |
+|---|---|---|---|
+| the same program on the Mac | 20 ms | 19 ms | – |
+| unchained `xcode` VM, 26 min up | 37 ms | **790 ms** (782–795) | – (B210) |
+| `minimal` VM with SIP, 1 min up | – | **869 ms** | **+129 ms** over the Mac (14 claps) |
+
+The microphone: Mac and guest hear the same built-in microphone (the guest through `VZHostAudioInputStreamSource`),
+claps stamped by the buffers' host times on both sides, clocks matched over SSH (0.6 ms round trip). The guest's
+output device ("Apple Virtual Sound Device", 48 kHz) reports latency 0, safety offset 100 and a buffer of 512 frames –
+12.8 ms – so no player in the guest can make up for the rest: every program's sound lags its picture by ~0.75 s
+(QuickTime with a stepped sync video: synchronous only at the last step, 500 ms). The lag is there from the start
+(not drift) and stable within a run. *Not omaflake's doing:* the runner sets only `VZVirtioSoundDeviceConfiguration`
+with `VZHostAudioOutputStreamSink` (`Configuration.swift`); the framework has no buffer or latency setting. Known
+elsewhere without an answer: Apple Developer Forums thread 693897 (2021, ~0.3 s), Eclectic Light, 2026-05-04
+("macOS virtual machines and audio-video syncing", around 2 s in GarageBand). Hardware video decode is there (H.264,
+HEVC through paravirtualized decoders; VP9 and AV1 not) – not the cause. NixOS guests (QEMU, `-audiodev coreaudio`):
+not measured, OPEN.
+*Proposal – stages, each to be decided:*
+0. **Feedback to Apple** with the numbers and the probe (the maintainer's account). Costs nothing, fixes nothing soon.
+1. **Spike, before any design:** (a) does a CoreAudio `AudioServerPlugIn` (HAL plug-in in
+   `/Library/Audio/Plug-Ins/HAL`, put there by the image build) load in a guest with SIP – ad hoc signed, or only with
+   the Developer ID (M12)? In unchained guests library validation is off (B190), so it would load there. (b) How the
+   plug-in, inside `coreaudiod`'s sandbox, hands frames to the agent: a Mach service it names in
+   `AudioServerPlugIn_MachServices` (an XPC service in omaflake Tools), or shared memory set up by it. (c) Throughput
+   and jitter of the agent's port for 48 kHz stereo s16 (192 KB/s in 10 ms packets) next to clipboard chunks of
+   256 KiB – maybe a port of its own.
+2. **Guest:** an output device "omaflake Sound" (later an input) in the plug-in; it reports the latency the Mac
+   measures (welcome/status), so players stay in sync even where the path is not near zero. The default output in
+   images with the feature; the VZ device stays as the fallback.
+3. **Protocol:** agent messages `0x07xx` – format and start/stop, PCM packets with the guest's sample position, the
+   Mac's measured latency back – a version bump of the agent and a feature in the welcome, like the camera (`0x02xx`).
+4. **Mac:** `omaf-runner` plays the packets through an AudioUnit/AVAudioEngine with a small jitter buffer
+   (20–40 ms) and drift correction (resampling by the buffer's fill), per VM switch "Sound with low latency" (default
+   on once checked).
+*Goal:* sound out of the guest under 60 ms; the microphone (129 ms) stays on VZ until stage 4 runs. *Risks:* the
+plug-in's signing (stage 1a may tie this to M12), a third path to maintain beside VZ and QEMU, clock drift between
+the guest's sample clock and the Mac's device.
+
+**B210 (2026-12-16, found while measuring B209): no microphone for ad hoc signed programs in unchained macOS guests.**
+In the unchained `xcode` VM a program asking for the microphone got silence (all zeros): run over SSH, from Terminal
+(which never appeared in Privacy & Security → Microphone), and as an app with `NSMicrophoneUsageDescription` opened
+by a double-click – `AVCaptureDevice.requestAccess` answered `false` at once, without a prompt; the Mac side worked
+(the VM's XPC process had the Mac's microphone open, Teams in the same VM was heard). The same app in a VM with SIP
+asked and recorded. Guess, not checked: TCC does not prompt when AMFI is off (`amfi_get_out_of_my_way`, B190).
+Touches the agent's microphone check (`nix/agent/src/diagnose.rs`, its OPEN on TCC) and "omaflake Test" in unchained
+lab images. OPEN: the cause; whether a Developer ID signature gets the prompt there.
+
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
 published, in step with omaflake's version (like aktujo: the crate with the project's name is the program, the rest
