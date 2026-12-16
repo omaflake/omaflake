@@ -1442,8 +1442,12 @@ device flow, the code typed at GitHub, the tokens in the Keychain, `/user` and `
 ("installed in no organisation yet"); installed by the maintainer in three organisations, `omaf github refresh` lists
 them with their runner group "Default". **The registration-token endpoint takes the GitHub App's user access token:**
 `POST /orgs/omaflake/actions/runners/registration-token` and `…/remove-token` answered 201 with a token, `GET
-…/runners` and `…/runner-groups` 200 (2026-12-16). *OPEN:* a VM of an image with the runner module 3.0 registering
-real runners and removing the VM deregistering them, x86_64-linux built, the in-place upgrade
+…/runners` and `…/runner-groups` 200 (2026-12-16). *End to end (2026-12-16, dev core, catalog
+v094-work):* an image of the NixOS recipe github-runner with module 3.0 built; a VM with `runners=omaflake:1` registered
+`<vm>@<host>-omaflake` (online on GitHub, labels self-hosted, ARM64, omaflake, Linux); `omaf settings --set
+runners=omaflake:2` added `…-omaflake-2` while it ran, `:1` deregistered it again; removing the VM deregistered the
+last one – GitHub listed none of them afterwards. Found: the removal message lacked the runner's name (fixed in the
+catalog). *OPEN:* the macOS module 3.0 on a macOS VM, x86_64-linux, x86_64-linux built, the in-place upgrade
 (B178) of a VM with runners (its `~/.github-runners` stays – nothing re-registers).
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
