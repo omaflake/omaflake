@@ -1435,8 +1435,13 @@ a fake GitHub (sign-in, tokens only in the store, refresh with the client ID alo
 VM's runners and no others deleted), the form's rows, the settings section; the scripts built with shellcheck for
 aarch64-darwin and aarch64-linux; the guest's multi-runner code run against a stub `config.sh` (register, leave as it
 is, group changed, fewer, none); the core reads module 3.0 from the catalog; a device-flow start against GitHub with a
-made-up client ID ends with GitHub's "Not Found". *OPEN:* the app (the maintainer), its client ID in
-`github::CLIENT_ID` and `APP_PAGE`, a real sign-in and runners on GitHub, x86_64-linux built, the in-place upgrade
+made-up client ID ends with GitHub's "Not Found". *The app (2026-12-16):* created by the maintainer (first under
+the personal account – an organisation's app is registered from the organisation's own Settings → Developer settings –
+then transferred to the organisation omaflake; the client ID stayed), client ID `Iv23liINTp47mlZ70MYL` in
+`github::CLIENT_ID`, page `https://github.com/apps/omaflake`. *A real sign-in (dev core, a scratch data folder):* the
+device flow, the code typed at GitHub, the tokens in the Keychain, `/user` and `/user/installations` read
+("installed in no organisation yet"). *OPEN:* runners on GitHub (the app installed in an organisation, the
+registration-token endpoint with the user's token), x86_64-linux built, the in-place upgrade
 (B178) of a VM with runners (its `~/.github-runners` stays – nothing re-registers).
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an

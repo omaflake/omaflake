@@ -30,11 +30,10 @@ use omaflake_sdk::codes;
 use omaflake_sdk::time::Date;
 use omaflake_sdk::types::{GithubOrgDto, GithubPendingDto, GithubStatusDto};
 
-/// omaflake's GitHub App's client ID – public, not a secret. OPEN: empty until the maintainer creates the app (plan
-/// B212); `OMAFLAKE_GITHUB_CLIENT_ID` sets one for development.
-pub const CLIENT_ID: &str = "";
-/// The app's page on GitHub, where it is installed in more organisations. OPEN: the app's name ("omaflake") until it
-/// is created.
+/// omaflake's GitHub App's client ID – public, not a secret (the app "omaflake" of the organisation omaflake, created
+/// 2026-12-16, plan B212); `OMAFLAKE_GITHUB_CLIENT_ID` sets another one for development.
+pub const CLIENT_ID: &str = "Iv23liINTp47mlZ70MYL";
+/// The app's page on GitHub, where it is installed in more organisations
 pub const APP_PAGE: &str = "https://github.com/apps/omaflake";
 /// Where the user types the device flow's code
 pub const DEVICE_PAGE: &str = "https://github.com/login/device";
