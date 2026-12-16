@@ -691,7 +691,14 @@ service" by asking `omaf-runner ip` and probing from a fresh process before givi
 start's `wait_for_ssh` and the service's guest helpers (B194) – asks `Ports::ssh_banner_any`: this process first, then a
 fresh `/usr/bin/nc` (macOS only). When only the helper gets the greeting the build goes on – its SSH and `nix copy`
 are processes of their own – and its log says so. Test: the helper reads a greeting from a local listener. OPEN: the
-cause; whether the helper gets through when the service does not (seen only from a shell, not yet from the service).
+cause; whether the helper gets through when the service does not (seen only from a shell, not yet from the service). *Looked at again for 0.9.4
+(2026-12-16):* in the data folder's 68 logs only the four `xcode` builds of 2026-11-27/28 (one log, addresses .72–.75)
+ran into "No SSH after 10 minutes"; none of the macOS builds since (2026-11-28 to 2026-12-16, `minimal`,
+`github-runner`, `docker-client-check`) did, and none logged "SSH answers a helper process but not this one" – it has
+not come back and the helper was never needed. `log show --last 7d` has no Local Network or NECP denial for `omaf`,
+`omaf-runner` or `nc`. Hypothesis, not checked: macOS's local network privacy, which judges by the responsible
+process – a helper the service starts would then be refused as well, so the helper line appearing would speak against
+it. Still OPEN: the cause; it needs the fault again (keep the service's PID, `lsof -p`, and the log of that moment).
 *Checked with the development app (`~/.omaflake-dev`, 2026-11-27):* an image built at the first try; B194's VM started
 with `omaf start` (no `--wait`, no app) said hello after 37 s, after a restart after 26 s, the diagnosis all green with
 the camera ready. Found there: every start logged "the guest helpers did not start" – the service's first try came
