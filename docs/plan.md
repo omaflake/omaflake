@@ -1215,7 +1215,20 @@ by a double-click – `AVCaptureDevice.requestAccess` answered `false` at once, 
 (the VM's XPC process had the Mac's microphone open, Teams in the same VM was heard). The same app in a VM with SIP
 asked and recorded. Guess, not checked: TCC does not prompt when AMFI is off (`amfi_get_out_of_my_way`, B190).
 Touches the agent's microphone check (`nix/agent/src/diagnose.rs`, its OPEN on TCC) and "omaflake Test" in unchained
-lab images. OPEN: the cause; whether a Developer ID signature gets the prompt there.
+lab images. ~~OPEN: the cause~~ – found for 0.9.4 (2026-12-16, in the unchained `xcode` VM, macOS 27.2.1, SIP off,
+`amfi_get_out_of_my_way=1`): tccd's log says for an ad hoc app with `NSMicrophoneUsageDescription` opened with
+`open` "CS_PLATFORM_BINARY set but not AppleSigned; prompt policy is Deny." and "Policy disallows prompt … access to
+kTCCServiceMicrophone denied" (authValue 0, authReason 5) – it never asks. With AMFI out of the way every process
+carries the platform-binary flag: `csops` (CS_OPS_STATUS) read 0x04000000 set for the ad hoc probe, the omaflake
+agent, Finder, the Dock and a Developer ID app (Claude.app); tccd lets only Apple-signed platform binaries prompt.
+Over SSH the request is the SSH session's (responsible `sshd-keygen-wrapper`, "is Platform Binary" → Deny) – as with
+SIP. So a Developer ID signature will most likely not get the prompt either (inference from the log line, not tried
+with a Developer ID app that asks for the microphone); Teams being heard in such a VM is then OPEN (an entry from
+before? not checked). Affects every program in an unchained guest that needs the microphone or the camera without an
+entry in TCC, omaflake Sound (B209) and the agent's checks included. Proposals, not built: in unchained images write
+the entries (TCC.db, root, SIP is off – needs the client's code requirement) for omaflake's own programs and the
+apps a recipe names; or say in the app that unchained VMs give no microphone to apps that ask for it. OPEN: which, the
+maintainer's call; whether an entry written that way is honoured (sudo in the guest needs the user's password).
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
 optional author's signature.** The maintainer: "Echtheit von Rezepten: Inhalts-Hash. Solange man einer Quelle
