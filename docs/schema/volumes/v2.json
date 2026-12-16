@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omaflake.dev/schema/volumes/v2.json",
+  "title": "omaflake volumes",
+  "description": "<data>/volumes.json: the volumes the user made (plan B187) – folders of this computer that VMs share. A volume without a record here has its folder at <data>/share/<name>; which VMs have it is in their instance.json. v2 (0.9.4): vaults (plan B188).",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "const": "https://omaflake.dev/schema/volumes/v2.json"
+    },
+    "volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,30}$"
+          },
+          "path": {
+            "type": "string",
+            "description": "A folder the user chose; missing: <data>/share/<name>"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vault": {
+            "type": "boolean",
+            "description": "A vault (plan B188): its files are in an encrypted container, <data>/vaults/<name>.sparsebundle (macOS) or <name>.gocryptfs (Linux), and at <data>/share/<name> only while it is unlocked; it has no path. Written only when true."
+          }
+        },
+        "required": [
+          "name",
+          "created"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "$schema"
+  ],
+  "additionalProperties": false
+}

@@ -78,6 +78,7 @@ enum Icons {
         case "official": ("checkmark.seal.fill", nil)
         case "verified": ("checkmark.seal", nil)
         case "lock": ("lock.fill", nil)
+        case "unlock": ("lock.open", nil)
         case "lock-warning": ("lock.trianglebadge.exclamationmark", nil)
         case "unchained": ("lock.open.fill", nil)
         case "github": ("chevron.left.forwardslash.chevron.right", nil)

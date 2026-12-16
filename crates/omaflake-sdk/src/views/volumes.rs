@@ -10,6 +10,8 @@ use serde::Deserialize;
 pub struct VolumeValues {
     pub name: Option<String>,
     pub path: Option<String>,
+    /// A vault (plan B188): encrypted, with a password
+    pub vault: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]

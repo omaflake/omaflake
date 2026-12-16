@@ -131,6 +131,7 @@ the settings file always stays at `~/.omaflake/config.json` and records the data
   recipes/                         downloaded and imported recipes (§11.3), `.installed.json`
   share/<name>/                    default folder of a volume (§11.13): NixOS guests 9p, macOS guests virtiofs
   volumes.json                     the volumes the user made, with a folder of the user's where chosen (§11.13)
+  vaults/<name>.sparsebundle       a vault's encrypted container (§11.13, plan B188; .gocryptfs on Linux)
   qemu/<tag>/, qemu/current        own QEMU build (qemu/build.sh, relocatable)
   logs/                            image builds, first boot of a base
   cache/                           Dock icon for QEMU, askpass helper (no secrets)
@@ -1070,8 +1071,18 @@ the volume. API: `volumes.list/create/remove/attach/detach/rename/reveal`, `vms.
 `omaf new --volume <volume>[=<name>]`; the tab Volumes (Credentials page shape, its VMs as lines, "Add VM" inline) and
 the New VM form's Volume section (none, a new one, one there is; the name in the VM).
 
-**Later (OPEN).** Vaults: volumes encrypted at rest, a file on the host until a VM loads them or the app unlocks them
-(password, Touch ID, a hardware key); VMs that need the same to start (plan B188, proposed).
+**Vaults (plan B188, built for 0.9.4).** A vault is a volume encrypted at rest: its files live in a container in the
+data folder, `vaults/<name>.sparsebundle` on macOS (an APFS sparse bundle, AES-256, up to 1 TB, made and attached by
+`hdiutil`) or `vaults/<name>.gocryptfs` on Linux (gocryptfs, no root). Only while it is unlocked are they at its folder
+`share/<name>` – for its VMs and the Finder; a VM that has a locked vault does not start (`auth`: "unlock it first").
+Unlocking asks its password – in the tab Volumes ("Unlock …", an ask of kind password), `omaf ui`, the Linux app or
+`omaf volumes unlock` – and omaflake keeps it nowhere. It is locked by hand ("Lock", `omaf volumes lock`; not while a
+VM that has it runs) and when `vms.stop` stops the last running VM that has it. A vault has no folder of the user's,
+and removing it forgets it; its container stays. `volumes.json` v2 marks a vault (`vault: true`). The protection is
+against someone at this computer without the password – the Finder, a VM's start –, not against a session while the
+vault is unlocked. **Later (OPEN):** Touch ID or a hardware key instead of the password (a keychain item with user
+presence needs the app signed – M12), protected VMs (their start or their disk behind the same), locking after a VM
+stopped from inside the guest (only `vms.stop` locks today).
 
 ### 11.4 Prerequisites for release
 

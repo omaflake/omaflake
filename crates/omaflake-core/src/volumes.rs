@@ -10,6 +10,13 @@
 //! from before volumes had one named after itself – `InstanceConfig::volume_names`), and a VM from before with a
 //! folder of its own (`sharePath`) gives that folder to its volume. Removing a volume takes it out of its VMs and
 //! forgets it – its folder, the user's files, always stays.
+//!
+//! A vault (plan B188) is a volume whose files live in an encrypted container in the data folder (`vaults/`): on macOS
+//! an APFS sparse bundle with AES-256 (`hdiutil`), on Linux a gocryptfs folder. Only while it is unlocked – with its
+//! password, in the app, `omaf ui` or `omaf volumes unlock` – are its files at its folder `share/<name>`; a VM that has
+//! a locked vault does not start. It is locked by hand, and when the last running VM that has it is stopped. The
+//! password is kept nowhere: whoever unlocks types it. The protection is against someone without the password at this
+//! computer (the Finder, a VM's start), not against a session while the vault is unlocked.
 
 use std::path::{Path, PathBuf};
 
@@ -24,7 +31,8 @@ use crate::vm_err;
 use omaflake_sdk::codes;
 use omaflake_sdk::time::Date;
 
-static VOLUMES_STEPS: [Step; 1] = [|_| Ok(())];
+// v2 (0.9.4): `vault` (plan B188) – a field an older omaflake would ignore, and so show a vault's empty folder
+static VOLUMES_STEPS: [Step; 2] = [|_| Ok(()), |_| Ok(())];
 
 /// Most volumes a NixOS VM can have: one PCI slot each (qemu_command.rs `slot::VOLUMES`)
 pub const MAX_PER_VM: usize = 8;
@@ -42,6 +50,9 @@ pub struct Volume {
     pub path: Option<String>,
     #[serde(with = "omaflake_sdk::time::iso8601")]
     pub created: Date,
+    /// A vault (plan B188): its files are in an encrypted container, at its folder only while it is unlocked
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub vault: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -60,6 +71,10 @@ pub struct VolumeInfo {
     pub custom: bool,
     /// The VMs that have it
     pub vms: Vec<String>,
+    /// A vault (plan B188)
+    pub vault: bool,
+    /// A vault's files are at its folder now
+    pub unlocked: bool,
 }
 
 pub struct Volumes {
@@ -156,7 +171,9 @@ impl Volumes {
 
     /// Every volume: those the user made, those VMs have, and the folders in `share/` (each of them one)
     pub fn list(&self, instances: &[InstanceConfig]) -> Vec<VolumeInfo> {
-        let mut names: Vec<String> = self.read().volumes.into_iter().map(|v| v.name).collect();
+        let records = self.read().volumes;
+        let vaults: Vec<String> = records.iter().filter(|v| v.vault).map(|v| v.name.clone()).collect();
+        let mut names: Vec<String> = records.into_iter().map(|v| v.name).collect();
         for c in instances {
             names.extend(c.volume_names());
         }
@@ -174,7 +191,10 @@ impl Volumes {
             .into_iter()
             .map(|name| {
                 let folder = self.folder(&name, instances);
+                let vault = vaults.contains(&name);
                 VolumeInfo {
+                    vault,
+                    unlocked: vault && Self::is_mount_point(&folder),
                     custom: folder != self.paths.share(&name),
                     vms: instances
                         .iter()
@@ -226,6 +246,8 @@ impl Volumes {
                 name: v.name,
                 folder: v.folder.to_string_lossy().into_owned(),
                 custom: v.custom,
+                vault: v.vault,
+                unlocked: v.unlocked,
             })
             .collect()
     }
@@ -246,16 +268,101 @@ impl Volumes {
             name: name.into(),
             path: path.map(|p| p.to_string_lossy().into_owned()),
             created: omaflake_sdk::time::now(),
+            vault: false,
         });
         self.write(&f)?;
         let folder = self.folder(name, instances);
         std::fs::create_dir_all(&folder).with_path(&folder)?;
-        Ok(VolumeInfo { name: name.into(), custom: path.is_some(), folder, vms: vec![] })
+        Ok(VolumeInfo { name: name.into(), custom: path.is_some(), folder, vms: vec![], vault: false, unlocked: false })
+    }
+
+    // MARK: Vaults (plan B188)
+
+    /// A vault's encrypted container in the data folder
+    pub fn container(&self, name: &str) -> PathBuf {
+        let ext = if cfg!(target_os = "macos") { "sparsebundle" } else { "gocryptfs" };
+        self.paths.root.join("vaults").join(format!("{name}.{ext}"))
+    }
+
+    pub fn is_vault(&self, name: &str) -> bool {
+        self.read().volumes.iter().any(|v| v.name == name && v.vault)
+    }
+
+    /// Something is mounted at `folder` (a vault unlocked): it is on another device than its parent folder
+    fn is_mount_point(folder: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let (Ok(f), Some(Ok(p))) = (std::fs::metadata(folder), folder.parent().map(std::fs::metadata)) else {
+            return false;
+        };
+        f.dev() != p.dev()
+    }
+
+    pub fn is_unlocked(&self, name: &str) -> bool {
+        Self::is_mount_point(&self.paths.share(name))
+    }
+
+    /// A new vault: its container made with `password` and unlocked at `share/<name>`
+    pub fn create_vault(&self, name: &str, password: &str, instances: &[InstanceConfig]) -> Result<VolumeInfo> {
+        Self::validate_name(name)?;
+        if self.list(instances).iter().any(|v| v.name == name) {
+            return Err(vm_err!(codes::EXISTS, "There is a volume \"{name}\" already"));
+        }
+        if password.is_empty() {
+            return Err(vm_err!("A vault needs a password"));
+        }
+        let container = self.container(name);
+        if container.exists() {
+            return Err(vm_err!(codes::EXISTS, "{} exists already", container.display()));
+        }
+        // volumes.json must take the record before there is a container without one
+        Self::FILE_FORMAT.check_intact(&self.file())?;
+        let dir = container.parent().expect("vaults/");
+        std::fs::create_dir_all(dir).with_path(dir)?;
+        vault_tool::create(&container, name, password)?;
+        let mut f = self.read();
+        f.volumes.push(Volume { name: name.into(), path: None, created: omaflake_sdk::time::now(), vault: true });
+        self.write(&f)?;
+        self.unlock(name, password)?;
+        let folder = self.paths.share(name);
+        Ok(VolumeInfo { name: name.into(), custom: false, folder, vms: vec![], vault: true, unlocked: true })
+    }
+
+    /// Puts a vault's files at its folder
+    pub fn unlock(&self, name: &str, password: &str) -> Result<()> {
+        if !self.is_vault(name) {
+            return Err(vm_err!(codes::NOT_FOUND, "No vault \"{name}\""));
+        }
+        if self.is_unlocked(name) {
+            return Ok(());
+        }
+        let folder = self.paths.share(name);
+        std::fs::create_dir_all(&folder).with_path(&folder)?;
+        vault_tool::unlock(&self.container(name), &folder, password)
+    }
+
+    /// Takes a vault's files away from its folder again – not while a running VM has it (`running`: those VMs)
+    pub fn lock(&self, name: &str, running: &[String]) -> Result<()> {
+        if !self.is_vault(name) {
+            return Err(vm_err!(codes::NOT_FOUND, "No vault \"{name}\""));
+        }
+        if let Some(vm) = running.first() {
+            return Err(vm_err!(codes::VM_RUNNING, "{vm} has the vault \"{name}\" and runs – stop it first"));
+        }
+        if !self.is_unlocked(name) {
+            return Ok(());
+        }
+        vault_tool::lock(&self.paths.share(name))
     }
 
     /// Makes the folder of a volume that is about to be used (a folder the user chose must exist); `mode` for a folder
     /// omaflake makes (NixOS guests write through 9p as another user, plan B18)
     pub fn prepare(&self, name: &str, instances: &[InstanceConfig], mode: Option<u32>) -> Result<PathBuf> {
+        if self.is_vault(name) && !self.is_unlocked(name) {
+            return Err(vm_err!(
+                codes::AUTH,
+                "The vault \"{name}\" is locked – unlock it first (in Volumes, or omaf volumes unlock {name})"
+            ));
+        }
         let folder = self.folder(name, instances);
         if folder != self.paths.share(name) {
             if !folder.is_dir() {
@@ -388,6 +495,9 @@ impl Volumes {
         let Some(v) = self.list(&instances).into_iter().find(|v| v.name == name) else {
             return Err(vm_err!(codes::NOT_FOUND, "No volume \"{name}\""));
         };
+        if v.unlocked {
+            return Err(vm_err!("Lock the vault \"{name}\" before you remove it"));
+        }
         for vm in &v.vms {
             self.detach(store, name, vm)?;
         }
@@ -404,6 +514,120 @@ impl Volumes {
                 "{} holds only what macOS left there but could not be deleted, so the volume stays in the list – delete the folder in the Finder",
                 v.folder.display()
             ));
+        }
+        Ok(())
+    }
+}
+
+/// The tools behind a vault: `hdiutil` on macOS, gocryptfs on Linux. The password goes to their standard input, never
+/// as an argument.
+mod vault_tool {
+    use std::path::Path;
+
+    use crate::error::Result;
+    use crate::shell::{RunOptions, Shell};
+    use crate::vm_err;
+    use omaflake_sdk::codes;
+
+    fn run(exe: &str, args: &[&str], password: Option<&str>) -> Result<crate::shell::ShellResult> {
+        let opts = RunOptions { input: password.map(str::as_bytes), ..RunOptions::default() };
+        Shell::run(exe, args, &opts)
+    }
+
+    fn failed(what: &str, r: &crate::shell::ShellResult) -> crate::error::Error {
+        // macOS 27's hdiutil warns that `attach -mountpoint` is deprecated (in favour of `diskutil image attach`) –
+        // not the reason
+        let why: Vec<&str> = r.stderr.lines().filter(|l| !l.contains("is deprecated")).collect();
+        let why = why.join("\n");
+        let why = why.trim();
+        if why.contains("Authentication error") || why.contains("Password incorrect") || r.status == 12 {
+            return vm_err!(codes::AUTH, "Wrong password");
+        }
+        vm_err!("{what} failed: {}", if why.is_empty() { r.stdout.trim() } else { why })
+    }
+
+    /// An empty container of up to 1 TB that takes only the room its files need
+    #[cfg(target_os = "macos")]
+    pub fn create(container: &Path, name: &str, password: &str) -> Result<()> {
+        let c = container.to_string_lossy();
+        let args = [
+            "create",
+            "-size",
+            "1t",
+            "-type",
+            "SPARSEBUNDLE",
+            "-fs",
+            "APFS",
+            "-volname",
+            name,
+            "-encryption",
+            "AES-256",
+            "-stdinpass",
+            &c,
+        ];
+        let r = run("/usr/bin/hdiutil", &args, Some(password))?;
+        if r.status != 0 {
+            return Err(failed("Making the vault", &r));
+        }
+        Ok(())
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn unlock(container: &Path, folder: &Path, password: &str) -> Result<()> {
+        let (c, f) = (container.to_string_lossy(), folder.to_string_lossy());
+        // The password first: hdiutil says "attach failed" in the system's language, with status 1 for any reason –
+        // reading the container's info fails only for a wrong password once the container is there
+        if container.exists() && run("/usr/bin/hdiutil", &["imageinfo", "-stdinpass", &c], Some(password))?.status != 0
+        {
+            return Err(vm_err!(codes::AUTH, "Wrong password"));
+        }
+        // Not in the Finder's sidebar as a disk of its own (-nobrowse): it is the volume's folder
+        let args = ["attach", "-stdinpass", "-nobrowse", "-noautoopen", "-owners", "on", "-mountpoint", &f, &c];
+        let r = run("/usr/bin/hdiutil", &args, Some(password))?;
+        if r.status != 0 {
+            return Err(failed("Unlocking the vault", &r));
+        }
+        Ok(())
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn lock(folder: &Path) -> Result<()> {
+        let r = run("/usr/bin/hdiutil", &["detach", &folder.to_string_lossy()], None)?;
+        if r.status != 0 {
+            return Err(failed("Locking the vault", &r));
+        }
+        Ok(())
+    }
+
+    // Linux: gocryptfs (needs no root; FUSE). OPEN: not tried on a Linux host yet.
+    #[cfg(not(target_os = "macos"))]
+    pub fn create(container: &Path, _name: &str, password: &str) -> Result<()> {
+        std::fs::create_dir_all(container).map_err(|e| vm_err!("{}: {e}", container.display()))?;
+        let r = run("gocryptfs", &["-init", "-q", &container.to_string_lossy()], Some(password))?;
+        if r.status != 0 {
+            return Err(failed("Making the vault", &r));
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    pub fn unlock(container: &Path, folder: &Path, password: &str) -> Result<()> {
+        let r = run("gocryptfs", &["-q", &container.to_string_lossy(), &folder.to_string_lossy()], Some(password))?;
+        if r.status != 0 {
+            return Err(failed("Unlocking the vault", &r));
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    pub fn lock(folder: &Path) -> Result<()> {
+        let f = folder.to_string_lossy();
+        let r = match run("fusermount3", &["-u", &f], None) {
+            Ok(r) if r.status == 0 => r,
+            _ => run("fusermount", &["-u", &f], None)?,
+        };
+        if r.status != 0 {
+            return Err(failed("Locking the vault", &r));
         }
         Ok(())
     }
@@ -525,5 +749,35 @@ mod tests {
         assert!(projects.folder.join("keep.txt").exists(), "the user's files stay");
         v.remove(&store, "mine").unwrap();
         assert!(mine.is_dir(), "a chosen folder stays");
+    }
+
+    /// A volumes.json of version 1 is read; a vault's record makes a locked vault, which a start refuses (plan B188)
+    #[test]
+    fn a_locked_vault_holds_its_vms_back() {
+        let (_t, p) = temp_paths();
+        let v = Volumes::new(p.clone());
+        std::fs::create_dir_all(&p.root).unwrap();
+        std::fs::write(
+            p.root.join("volumes.json"),
+            r#"{"$schema": "https://omaflake.dev/schema/volumes/v1.json", "volumes": [{"name": "plain", "created": "2026-12-01T10:00:00Z"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(v.read().volumes.len(), 1, "version 1 is read");
+        let mut f = v.read();
+        f.volumes.push(Volume { name: "secret".into(), path: None, created: omaflake_sdk::time::now(), vault: true });
+        v.write(&f).unwrap();
+        let text = std::fs::read_to_string(p.root.join("volumes.json")).unwrap();
+        assert!(text.contains("volumes/v2.json") && text.contains("\"vault\" : true"), "{text}");
+        assert!(!text.contains("\"vault\" : false"), "only vaults say so");
+        let list = v.list(&[]);
+        let secret = list.iter().find(|x| x.name == "secret").unwrap();
+        assert!(secret.vault && !secret.unlocked);
+        assert!(!list.iter().find(|x| x.name == "plain").unwrap().vault);
+        let e = v.prepare("secret", &[], None).unwrap_err();
+        assert_eq!(e.code(), Some(codes::AUTH));
+        assert!(v.prepare("plain", &[], None).is_ok());
+        assert!(v.lock("secret", &["a".into()]).is_err(), "a running VM has it");
+        assert!(v.lock("secret", &[]).is_ok(), "locked already");
+        assert!(v.unlock("plain", "x").is_err(), "no vault");
     }
 }

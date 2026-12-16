@@ -1473,6 +1473,11 @@ pub struct VolumeDto {
     pub custom: bool,
     /// The VMs that have it, with the name they see it under
     pub vms: Vec<VolumeVmDto>,
+    /// A vault (plan B188): an encrypted container, its files at its folder only while it is unlocked
+    #[serde(default)]
+    pub vault: bool,
+    #[serde(default)]
+    pub unlocked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

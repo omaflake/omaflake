@@ -23,6 +23,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 - A recipe whose author has not signed it carries the warning "unverified"; the new setting "Allow unverified
   authors" (`omaf config --allow-unverified-authors on`) turns it off. Nothing else changes for such recipes.
 - A part whose files do not match the content hash its catalog names is not installed.
+- Vaults: a volume encrypted with a password (New Volume → Vault, `omaf volumes create <name> --vault`). Its files are
+  in its folder only while it is unlocked ("Unlock …", `omaf volumes unlock`), and a VM that has a locked vault does
+  not start. Stopping the last VM that has it locks it again; the password is kept nowhere.
 - The VMs of a network trust each other's SSH keys: `ssh <vm>.<network>.local` from one member to another works without
   a password or a host key question (each VM gets a key of its own; omaflake keeps a marked block in
   `~/.ssh/authorized_keys` and `~/.ssh/known_hosts` up to date when members start, join or leave).

@@ -101,7 +101,10 @@ pub fn run(command: Command) -> Outcome {
         },
         Command::Volumes(v) => match v.command {
             None | Some(VolumesCommand::List) => volumes::list(),
+            Some(VolumesCommand::Create(a)) if a.vault => volumes::create_vault(&a.volume, a.stdin),
             Some(VolumesCommand::Create(a)) => volumes::create(&a.volume, a.path.as_deref()),
+            Some(VolumesCommand::Unlock(a)) => volumes::unlock(&a.volume, a.stdin),
+            Some(VolumesCommand::Lock(a)) => volumes::lock(&a.volume),
             Some(VolumesCommand::Remove(a)) => volumes::remove(&a.volume),
             Some(VolumesCommand::Attach(a)) => volumes::attach(&a.volume, &a.vm, a.mount.as_deref()),
             Some(VolumesCommand::Detach(a)) => volumes::detach(&a.volume, &a.vm),

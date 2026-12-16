@@ -296,6 +296,18 @@ pub enum VolumesCommand {
     Detach(VolumeOfVmPlain),
     #[command(about = "Change the name a VM sees a volume under (/Volumes/<name>; without --as: the folder's name).")]
     Rename(VolumeOfVm),
+    #[command(about = "Unlock a vault: its files at its folder, for its VMs and the Finder (asks its password).")]
+    Unlock(VaultRef),
+    #[command(about = "Lock a vault: its files away until it is unlocked again (not while a VM that has it runs).")]
+    Lock(VolumeRef),
+}
+
+#[derive(Debug, Args)]
+pub struct VaultRef {
+    #[arg(value_name = "vault")]
+    pub volume: String,
+    #[arg(long, help = "Read the password from standard input (one line)")]
+    pub stdin: bool,
 }
 
 #[derive(Debug, Args)]
@@ -314,6 +326,15 @@ pub struct VolumeCreate {
         help = "An existing folder on this computer (default: ~/.omaflake/share/<name>)"
     )]
     pub path: Option<String>,
+    #[arg(
+        long,
+        conflicts_with = "path",
+        help = "A vault: encrypted with a password (asked twice; kept nowhere), its files at its folder only while it \
+                is unlocked"
+    )]
+    pub vault: bool,
+    #[arg(long, requires = "vault", help = "Read the vault's password from standard input (one line)")]
+    pub stdin: bool,
 }
 
 #[derive(Debug, Args)]

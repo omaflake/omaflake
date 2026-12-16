@@ -37,7 +37,7 @@ one, and never removes a published version from this site. Editors use the URL t
 | `authors` | `<data>/authors.json` – the key of each author's first valid signature (plan B211) | [v1](authors/v1.json) |
 | `networks` | `<data>/networks.json` – the networks between VMs and their members (spec §11.12) | [v1](networks/v1.json) |
 | `setup` | `setup.json` in a VM's folder – the values of its modules' fields and whether the VM has them (plan B206) | [v1](setup/v1.json) |
-| `volumes` | `<data>/volumes.json` – the volumes the user made: folders VMs share (plan B187) | [v1](volumes/v1.json) |
+| `volumes` | `<data>/volumes.json` – the volumes the user made: folders VMs share (plan B187) | [v1](volumes/v1.json), [v2](volumes/v2.json) – vaults (plan B188) |
 | `tokens` | `$XDG_CONFIG_HOME/omaflake/tokens.json` – tokens of private sources on Linux without a keyring | [v1](tokens/v1.json) |
 
 The schemas live in the repository's [docs/schema/](https://github.com/omaflake/omaflake/tree/main/docs/schema); how

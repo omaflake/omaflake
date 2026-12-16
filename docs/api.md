@@ -431,8 +431,10 @@ Params and results in short; the types are those of §4.
 | `vms.log` | `name, lines? (200), qemu?` | `{lines: [string]}` – NixOS: the serial console (`qemu`: QEMU's own log); macOS: the runner's log |
 | `vms.wait` | `name, timeout? (s, 300)` | `{via}` – blocks until SSH or the agent answers; `vm-stopped` when it does not run |
 | `vms.share` | `name` | `{path}` – the folder of its first volume, created if it is a default one |
-| `volumes.list` | – | `[{name, folder, custom, vms: [{vm, mount}]}]` (plan B187, spec §11.13) – `mount`: the VM sees it at `/Volumes/<mount>` |
-| `volumes.create` | `name, path?` | `{name, folder}` – lowercase letters, digits, dashes (1–31); `path` an existing folder, else `share/<name>` is made |
+| `volumes.list` | – | `[{name, folder, custom, vms: [{vm, mount}], vault, unlocked}]` (plan B187, spec §11.13) – `mount`: the VM sees it at `/Volumes/<mount>`; `vault`: an encrypted volume (plan B188), its files at its folder only while `unlocked` |
+| `volumes.create` | `name, path?, vault?, password?` | `{name, folder}` – lowercase letters, digits, dashes (1–31); `path` an existing folder, else `share/<name>` is made. `vault: true` with `password` (no `path`): an encrypted container in `vaults/`, unlocked at once; the password is kept nowhere |
+| `volumes.unlock` | `name, password` | `null` – a vault's files at its folder; `auth` for a wrong password (plan B188) |
+| `volumes.lock` | `name` | `null` – a vault's files away again; `vm-running` while a running VM has it. `vms.stop` locks the vaults no running VM has any more |
 | `volumes.remove` | `name` | `null` – out of its VMs and forgotten; the folder stays |
 | `volumes.attach` | `volume, vm, as?` | `{now: false}` – from the VM's next start; `as` the name in the VM (default the folder's); at most 8 per VM, no name twice in a VM |
 | `volumes.detach` | `volume, vm` | `null` – from the VM's next start |

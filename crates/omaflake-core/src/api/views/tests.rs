@@ -2612,6 +2612,8 @@ fn volumes_tab_and_forms() {
         folder: "/data/share/projects".into(),
         custom: false,
         vms: vec![VolumeVmDto { vm: vm.clone(), mount: "Code".into() }],
+        vault: false,
+        unlocked: false,
     }];
     let page = get(&c, "volumes", json!({}));
     assert_eq!(page["title"]["key"], "Volumes");
@@ -2642,6 +2644,45 @@ fn volumes_tab_and_forms() {
     let choices = &action(&new_vm["sections"][2]["fields"], "volume")["choices"];
     assert_eq!(choices.as_array().unwrap().len(), 3);
     assert_eq!(action(&new_vm["actions"], "create")["params"]["volumes"], json!([{"volume": "projects"}]));
+}
+
+/// A vault (plan B188): "Unlock …" asks its password while it is locked; "Lock" is refused while a VM that has it
+/// runs; the form's switch makes "Create …" ask a password twice and drops the folder
+#[test]
+fn vaults_in_the_volumes_tab() {
+    use omaflake_sdk::types::{VolumeDto, VolumeVmDto};
+    let mut c = ctx();
+    let vm = c.vms[0].name.clone();
+    c.vms[0].status = VmStatus::Running;
+    let vault = |unlocked: bool| VolumeDto {
+        name: "secret".into(),
+        folder: "/data/share/secret".into(),
+        custom: false,
+        vms: vec![VolumeVmDto { vm: vm.clone(), mount: "secret".into() }],
+        vault: true,
+        unlocked,
+    };
+    c.volumes = vec![vault(false)];
+    let row = &get(&c, "volumes", json!({}))["rows"][0];
+    assert_eq!(row["badges"][0]["label"]["key"], "locked");
+    assert_eq!(ids(&row["detail"]["actions"]), ["unlock", "reveal", "remove"]);
+    let unlock = action(&row["detail"]["actions"], "unlock");
+    assert_eq!(unlock["method"], "volumes.unlock");
+    assert_eq!(unlock["ask"][0]["kind"], "password");
+    assert_eq!(unlock["ask"][0]["param"], "password");
+    c.volumes = vec![vault(true)];
+    let row = &get(&c, "volumes", json!({}))["rows"][0];
+    assert_eq!(ids(&row["detail"]["actions"]), ["lock", "reveal", "remove"]);
+    assert_eq!(action(&row["detail"]["actions"], "lock")["enabled"], false, "its VM runs");
+    assert_eq!(action(&row["detail"]["actions"], "remove")["enabled"], false, "locked first");
+
+    let form = get(&c, "volume", json!({"values": {"name": "keys", "vault": true, "path": "/x"}}));
+    let names: Vec<&str> = form["fields"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
+    assert_eq!(names, ["name", "vault"], "a vault has no folder of the user's");
+    let create = action(&form["actions"], "create");
+    assert_eq!(create["params"], json!({"name": "keys", "vault": true}));
+    assert_eq!(create["ask"][0]["kind"], "password");
+    assert_eq!(create["ask"][0]["repeat"], true);
 }
 
 // MARK: Module fields (plan B206)

@@ -80,6 +80,7 @@ pub fn lucide(name: &str) -> Option<Icon> {
         "official" => Icon::BadgeCheck,
         "verified" => Icon::CircleCheck,
         "lock" => Icon::Lock,
+        "unlock" => Icon::LockOpen,
         "lock-warning" => Icon::ShieldAlert,
         "unchained" => Icon::LockOpen,
         // Lucide dropped brand logos; a repository is a branch

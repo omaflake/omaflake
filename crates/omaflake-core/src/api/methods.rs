@@ -76,6 +76,17 @@ struct VolumeNew {
     name: String,
     #[serde(default)]
     path: Option<String>,
+    /// A vault (plan B188), made with `password`
+    #[serde(default)]
+    vault: bool,
+    #[serde(default)]
+    password: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct VaultUnlock {
+    name: String,
+    password: String,
 }
 
 #[derive(Deserialize)]
@@ -159,11 +170,31 @@ impl Server {
             "volumes.create" => {
                 let p: VolumeNew = params(p)?;
                 let path = p.path.filter(|s| !s.trim().is_empty()).map(PathBuf::from);
-                let v = crate::volumes::Volumes::new(self.paths())
-                    .create(p.name.trim(), path.as_deref(), &self.store().list())
-                    .map_err(err)?;
+                let volumes = crate::volumes::Volumes::new(self.paths());
+                let v = if p.vault {
+                    if path.is_some() {
+                        return Err(RpcError::invalid_params("a vault lives in the data folder – no path"));
+                    }
+                    let password = p.password.unwrap_or_default();
+                    volumes.create_vault(p.name.trim(), &password, &self.store().list()).map_err(err)?
+                } else {
+                    volumes.create(p.name.trim(), path.as_deref(), &self.store().list()).map_err(err)?
+                };
                 self.poke();
                 Answer::of(json!({"name": v.name, "folder": v.folder.to_string_lossy()}))
+            }
+            "volumes.unlock" => {
+                let p: VaultUnlock = params(p)?;
+                crate::volumes::Volumes::new(self.paths()).unlock(&p.name, &p.password).map_err(err)?;
+                self.poke();
+                Answer::of(Value::Null)
+            }
+            "volumes.lock" => {
+                let name = params::<NetworkName>(p)?.name;
+                let running = self.running_with_volume(&name);
+                crate::volumes::Volumes::new(self.paths()).lock(&name, &running).map_err(err)?;
+                self.poke();
+                Answer::of(Value::Null)
             }
             "volumes.remove" => {
                 crate::volumes::Volumes::new(self.paths())
@@ -1047,8 +1078,38 @@ impl Server {
                 super::views::text::tf!("%@ forced off – the clean shutdown did not take", &p.name),
             );
         }
+        self.lock_unused_vaults(&p.name);
         self.check_doctor_later();
         Answer::of(StopAnswer { result })
+    }
+
+    /// The running VMs that have the volume `name`
+    fn running_with_volume(&self, name: &str) -> Vec<String> {
+        let Ok(backends) = crate::backend::Backends::new(self.paths()) else { return Vec::new() };
+        backends
+            .store
+            .list()
+            .into_iter()
+            .filter(|c| c.volume_names().iter().any(|v| v == name))
+            .filter(|c| backends.backend_for(c).is_ok_and(|b| b.status(c) != VmStatus::Stopped))
+            .map(|c| c.name)
+            .collect()
+    }
+
+    /// After a stop: the vaults of `vm` that no running VM has any more are locked (plan B188); one that cannot be
+    /// (a file still open on the Mac) stays unlocked, said in the activity list
+    fn lock_unused_vaults(&self, vm: &str) {
+        let volumes = crate::volumes::Volumes::new(self.paths());
+        let Ok(c) = self.store().load(vm) else { return };
+        for name in c.volume_names() {
+            if !volumes.is_vault(&name) || !volumes.is_unlocked(&name) || !self.running_with_volume(&name).is_empty() {
+                continue;
+            }
+            if let Err(e) = volumes.lock(&name, &[]) {
+                self.events().message(Level::Warning, format!("{name}: {} – it stays unlocked", e.message()));
+            }
+        }
+        self.poke();
     }
 
     fn vms_reset_remove(&self, name: &str, remove: bool) -> Reply {

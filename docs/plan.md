@@ -1565,6 +1565,29 @@ sparse bundle on macOS – mounted by `hdiutil`, its key in the Keychain behind 
 gocryptfs, which needs no root); where the key lives (Keychain item with `.userPresence` / Secure Enclave; a FIDO2
 hmac-secret for the YubiKey); what the CLI does without a GUI prompt; the folder while unlocked is visible to the
 user's account like any other – the protection is against someone without the unlock, not against a running session.
+*Built (2026-12-16, the maintainer: "Alles andere umsetzen"; decisions taken here, to be confirmed):* vaults, not yet
+protected VMs. The container: an APFS sparse bundle with AES-256 on macOS (`hdiutil create -encryption AES-256
+-stdinpass`, up to 1 TB, `attach -nobrowse -owners on -mountpoint share/<name>`), gocryptfs on Linux (no root; not tried
+– no Linux host here, OPEN). The key: the password itself, typed at each unlock and kept nowhere – Touch ID or a
+YubiKey would need a keychain item with user presence, which needs the signed app (M12, OPEN). Without a GUI: `omaf
+volumes unlock` asks on the terminal (or one line on stdin). Unlocking is explicit; a start with a locked vault is
+refused ("unlock it first"), not prompted – the UIs show "Unlock …" with an ask of kind password, which all three
+already draw. Locking: by hand (not while a VM that has it runs) and after `vms.stop` of its last running VM; a VM
+shut down from inside the guest leaves it unlocked (OPEN: the watcher could lock it). `volumes.json` v2 (`vault`).
+Code: `volumes.rs` (`create_vault`, `unlock`, `lock`, `is_unlocked` – a mount point at its folder, `prepare` refuses a
+locked one, `vault_tool`), `volumes.create {vault, password}`, `volumes.unlock`, `volumes.lock`, the tab's badge,
+lamp text, "Unlock …"/"Lock", the form's switch "Vault" (the folder field goes, "Create …" asks the password twice),
+`omaf volumes create --vault`, `unlock`, `lock`, the icon "unlock" in the three UIs. *Found:* macOS 27's `hdiutil`
+says "attach failed" in the system's language with status 1 for every reason, so the password is checked first with
+`hdiutil imageinfo -stdinpass` (fails only for a wrong one), and it warns that `attach -mountpoint` is deprecated in
+favour of `diskutil image attach` (still works; a switch later, OPEN). Tests: the page (locked: "Unlock …" with a
+password ask; unlocked: "Lock" refused while its VM runs, "Remove" only when locked; the form), the core (volumes.json
+v1 read, a vault's record, `prepare` refuses a locked one with `auth`, lock refused while a VM has it). *Checked on the
+Mac (2026-12-16):* `omaf volumes create t094vault --vault --stdin` made and unlocked it; a file written, locked (its
+folder empty), a wrong password refused ("Wrong password"), unlocked again (the file there); attached to an unchained
+macOS VM: its start refused while locked, after unlocking the VM read the file at `/Volumes/t094vault` and wrote one
+the Mac saw; "Lock" refused while it ran; stopping it locked the vault. Not tried: the app's and `omaf ui`'s "Unlock …"
+by hand (the page model's test only), a NixOS VM with a vault (9p over an APFS mount point).
 
 **B185 (2026-11-27, built for 0.8.1; the Mac OPEN): networks edited where they are seen.** The maintainer: adding a
 VM opened a page of its own with one drop-down, taking one out was a row of buttons – "Denk dir was Besseres aus.

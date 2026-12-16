@@ -20,7 +20,17 @@ pub fn list() -> Outcome {
     let all = volumes.dtos(&store.list());
     for v in &all {
         let vms: Vec<String> = v.vms.iter().map(|m| format!("{} (/Volumes/{})", m.vm, m.mount)).collect();
-        println!("{}{}  {}", pad(&v.name, 16), v.folder, if vms.is_empty() { "–".to_string() } else { vms.join(", ") });
+        let vault = match (v.vault, v.unlocked) {
+            (false, _) => "",
+            (true, true) => "  [vault, unlocked]",
+            (true, false) => "  [vault, locked]",
+        };
+        println!(
+            "{}{}  {}{vault}",
+            pad(&v.name, 16),
+            v.folder,
+            if vms.is_empty() { "–".to_string() } else { vms.join(", ") }
+        );
     }
     if all.is_empty() {
         println!("(no volumes yet – omaf volumes create <name>, then omaf volumes attach <name> <vm>)");
@@ -35,6 +45,30 @@ pub fn create(name: &str, path: Option<&str>) -> Outcome {
     }
     let v = service::rpc("volumes.create", params)?;
     println!("Volume {} created: {}", v["name"].as_str().unwrap_or(name), v["folder"].as_str().unwrap_or("?"));
+    Ok(())
+}
+
+pub fn create_vault(name: &str, stdin: bool) -> Outcome {
+    let password = crate::util::read_password(&format!("Password of the vault {name}: "), stdin, true)?;
+    let v = service::rpc("volumes.create", json!({"name": name, "vault": true, "password": password}))?;
+    println!(
+        "Vault {} created and unlocked: {} (omaf volumes lock {name} locks it)",
+        v["name"].as_str().unwrap_or(name),
+        v["folder"].as_str().unwrap_or("?")
+    );
+    Ok(())
+}
+
+pub fn unlock(name: &str, stdin: bool) -> Outcome {
+    let password = crate::util::read_password(&format!("Password of the vault {name}: "), stdin, false)?;
+    service::rpc("volumes.unlock", json!({"name": name, "password": password}))?;
+    println!("Vault {name} unlocked: its files are at its folder until it is locked (omaf volumes lock {name}).");
+    Ok(())
+}
+
+pub fn lock(name: &str) -> Outcome {
+    service::rpc("volumes.lock", json!({"name": name}))?;
+    println!("Vault {name} locked.");
     Ok(())
 }
 
