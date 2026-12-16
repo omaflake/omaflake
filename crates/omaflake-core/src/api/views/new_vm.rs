@@ -281,6 +281,18 @@ fn module_sections(
     for m in modules {
         let mut fields = Vec::new();
         for f in m.fields.iter().filter(|f| f.when != omaflake_sdk::types::FieldWhen::Build) {
+            // Runners on GitHub (plan B212): a row per organisation
+            if f.kind == omaflake_sdk::types::FieldType::GithubRunners {
+                let (rows, value, wrong) = super::module_fields::runner_fields(ctx, &m.reference, f, typed, None);
+                if problem.is_none() {
+                    problem = wrong;
+                }
+                if let Some(v) = value {
+                    values.entry(m.reference.clone()).or_default().insert(f.name.clone(), v);
+                }
+                fields.extend(rows);
+                continue;
+            }
             let given = super::module_fields::typed_of(typed, &m.reference, &f.name);
             let (field, value) = super::module_fields::field(ctx, &m.reference, f, given, None, Default::default());
             if problem.is_none() {

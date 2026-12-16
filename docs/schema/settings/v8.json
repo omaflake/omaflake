@@ -6,7 +6,7 @@
   "type": "object",
   "properties": {
     "$schema": {
-      "const": "https://omaflake.dev/schema/settings/v7.json"
+      "const": "https://omaflake.dev/schema/settings/v8.json"
     },
     "flake": {
       "type": "string",

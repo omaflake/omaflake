@@ -5,6 +5,7 @@
 pub mod authors;
 pub mod credentials;
 pub mod files;
+pub mod github;
 pub mod instances;
 pub mod locales;
 pub mod looks;
@@ -68,6 +69,12 @@ pub fn run(command: Command) -> Outcome {
             Some(LooksCommand::Install(a)) => looks::install(&a.look),
             Some(LooksCommand::Remove(a)) => looks::remove(&a.look),
             Some(LooksCommand::Default(a)) => looks::set_default(&a.look),
+        },
+        Command::Github(g) => match g.command {
+            None | Some(GithubCommand::Status) => github::status(),
+            Some(GithubCommand::Login) => github::login(),
+            Some(GithubCommand::Refresh) => github::refresh(),
+            Some(GithubCommand::Logout) => github::logout(),
         },
         Command::Authors(a) => match a.command {
             None | Some(AuthorsCommand::List) => authors::list(),

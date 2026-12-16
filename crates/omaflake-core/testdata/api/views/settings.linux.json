@@ -204,6 +204,83 @@
       "text": "General"
     }
   },
+  "github": {
+    "actions": [
+      {
+        "enabled": true,
+        "icon": "external",
+        "id": "install",
+        "label": {
+          "key": "Install in more organisations …",
+          "text": "Install in more organisations …"
+        },
+        "method": "ui.open",
+        "params": {
+          "url": "https://github.com/apps/omaflake"
+        }
+      },
+      {
+        "enabled": true,
+        "icon": "refresh",
+        "id": "refresh",
+        "label": {
+          "key": "Refresh",
+          "text": "Refresh"
+        },
+        "method": "github.refresh",
+        "params": {}
+      },
+      {
+        "confirm": {
+          "button": {
+            "key": "Sign Out",
+            "text": "Sign Out"
+          },
+          "destructive": false,
+          "text": {
+            "key": "Runner VMs keep running and stay registered; omaflake can only register new runners after you sign in again.",
+            "text": "Runner VMs keep running and stay registered; omaflake can only register new runners after you sign in again."
+          },
+          "title": {
+            "key": "Sign out of GitHub?",
+            "text": "Sign out of GitHub?"
+          }
+        },
+        "enabled": true,
+        "id": "signOut",
+        "label": {
+          "key": "Sign out",
+          "text": "Sign out"
+        },
+        "method": "github.logout",
+        "params": {}
+      }
+    ],
+    "lines": [
+      {
+        "args": [
+          "alex"
+        ],
+        "key": "Signed in as %@",
+        "text": "Signed in as alex"
+      },
+      {
+        "args": [
+          "acme, tools"
+        ],
+        "key": "Organisations: %@",
+        "text": "Organisations: acme, tools"
+      }
+    ],
+    "note": {
+      "key": "For self-hosted GitHub runners in VMs: omaflake's GitHub App may only manage your organisations' runners. omaflake makes each runner's one-hour token on this computer – your sign-in never goes into a VM. Which repositories may use the runners is set by runner groups on GitHub.",
+      "text": "For self-hosted GitHub runners in VMs: omaflake's GitHub App may only manage your organisations' runners. omaflake makes each runner's one-hour token on this computer – your sign-in never goes into a VM. Which repositories may use the runners is set by runner groups on GitHub."
+    },
+    "title": {
+      "key": "GitHub",
+      "text": "GitHub"
+    }
+  },
   "guest": {
     "fields": [
       {

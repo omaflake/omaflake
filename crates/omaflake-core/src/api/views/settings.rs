@@ -269,7 +269,77 @@ pub(crate) fn page(ctx: &Ctx, answer: &SettingsAnswer) -> SettingsPage {
             "By default omaflake keeps everything in ~/.omaflake.",
         )),
     };
-    SettingsPage { title: Text::new("Settings"), general, guest, data_folder }
+    SettingsPage { title: Text::new("Settings"), general, guest, data_folder, github: github_section(ctx) }
+}
+
+/// Settings → GitHub (plan B212)
+fn github_section(ctx: &Ctx) -> Option<omaflake_sdk::views::settings::GithubSection> {
+    let gh = &ctx.github;
+    if !gh.available && gh.login.is_none() {
+        return None;
+    }
+    let job = ctx.active_job(omaflake_sdk::types::JobKind::GithubSignIn);
+    let mut lines = Vec::new();
+    let mut actions = Vec::new();
+    let mut code = None;
+    if let (Some(p), Some(j)) = (&gh.pending, job) {
+        lines.push(tf!("Type this code at %@ – omaflake waits until you did", &p.verification_uri));
+        code = Some(p.user_code.clone());
+        actions.push(
+            Action::call(
+                "open",
+                Text::new("Open GitHub"),
+                Some("external"),
+                "ui.open",
+                json!({"url": p.verification_uri}),
+            )
+            .primary(),
+        );
+        actions.push(Action::call("cancel", Text::new("Cancel"), Some("cancel"), "jobs.cancel", json!({"id": j.id})));
+    } else if let Some(login) = &gh.login {
+        lines.push(tf!("Signed in as %@", login));
+        if gh.orgs.is_empty() {
+            lines.push(Text::new(
+                "omaflake's GitHub App is installed in no organisation yet – install it where runners should go",
+            ));
+        } else {
+            let names: Vec<&str> = gh.orgs.iter().map(|o| o.login.as_str()).collect();
+            lines.push(tf!("Organisations: %@", names.join(", ")));
+        }
+        actions.push(Action::call(
+            "install",
+            Text::new("Install in more organisations …"),
+            Some("external"),
+            "ui.open",
+            json!({"url": gh.install_url}),
+        ));
+        actions.push(Action::call("refresh", Text::new("Refresh"), Some("refresh"), "github.refresh", json!({})));
+        actions.push(
+            Action::call("signOut", Text::new("Sign out"), None, "github.logout", json!({})).confirm(
+                Confirm::new(
+                    Text::new("Sign out of GitHub?"),
+                    Text::new("Runner VMs keep running and stay registered; omaflake can only register new runners after you sign in again."),
+                )
+                .button("Sign Out"),
+            ),
+        );
+    } else {
+        lines.push(Text::new("Not signed in"));
+        actions.push(
+            Action::call("signIn", Text::new("Sign in …"), Some("github"), "github.login", json!({}))
+                .enabled_if(gh.available, Some(Text::new("This omaflake has no GitHub App yet")))
+                .primary(),
+        );
+    }
+    Some(omaflake_sdk::views::settings::GithubSection {
+        title: Text::new("GitHub"),
+        lines,
+        code,
+        actions,
+        note: Text::new(
+            "For self-hosted GitHub runners in VMs: omaflake's GitHub App may only manage your organisations' runners. omaflake makes each runner's one-hour token on this computer – your sign-in never goes into a VM. Which repositories may use the runners is set by runner groups on GitHub.",
+        ),
+    })
 }
 
 /// Choices with plain names (UIs may name them in their language: Foundation's locale names in the app)

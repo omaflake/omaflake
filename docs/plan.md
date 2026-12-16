@@ -534,6 +534,8 @@ OPEN where it is described:
    andere umsetzen"). *B186 item 1 (SSH trust inside a network) built and checked with two macOS VMs; item 2
    (tunnels, container ports) OPEN – a design of its own. B188's vaults built and checked on the Mac (macOS; Linux's
    gocryptfs not tried); protected VMs and Touch ID OPEN.*
+10. *B212, GitHub runners through omaflake's GitHub App* (the maintainer, 2026-12-16): signed in once, several orgs
+   and runners per VM, repositories only through runner groups. *See B212.*
 
 **To do at the 0.9.4 release (the order matters – the released 0.9.3 must keep working until then):**
 1. Before the tag: the maintainer makes omaflake's key (`ssh-keygen -t ed25519 -N "" -C omaflake-catalog -f
@@ -544,7 +546,10 @@ OPEN where it is described:
 3. Then in omaflake/catalog: `WRITE_V6 = True` in `tools/catalog.py`, run it, commit `catalog.json` (v6, with the
    signatures); its CLAUDE.md line on `WRITE_V6` changes. (Unsigned, every recipe would show "unverified" in 0.9.4.)
 4. Catalog modules may use the image flake's new options from then on (`omaflake.privacy.microphone` / `.camera`;
-   `DOCKER_HOST=ssh://` in `omaflake/docker-client`, B186).
+   `DOCKER_HOST=ssh://` in `omaflake/docker-client`, B186) and module/v5: catalog's branch `v094-work` with the
+   runner modules 3.0 (B212) is merged only after the tag – 0.9.3 refuses module/v5 (`NEWER_FILE`), so until then
+   the catalog keeps 2.2.0.
+4a. Before the tag: the maintainer creates the GitHub App (B212) and its client ID goes into `github::CLIENT_ID`.
 5. Files 0.9.4 writes that 0.9.3 does not read: config.json v8, volumes.json v2 (at their next change) – in the
    changelog's Changed.
 
@@ -1361,6 +1366,61 @@ first use); the module's script itself (as built, run in the guest) wrote both r
 Not checked: the daemon's own run at boot in an image built after the container finding (the image of the check had
 the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
 microphone was off; TCC was the question); the camera (the same path).
+
+**B212 (2026-12-16, the maintainer's decision; built for 0.9.4): GitHub runners through an omaflake GitHub App,
+several runners per VM.** *Why:* GitHub's hosted macOS runners are congested; the maintainer's projects span ten
+GitHub organisations, a Mac runs at most two macOS VMs, and the runner module 2.2.0 registers one runner per VM with
+a one-hour registration token typed in by hand. *The maintainer:* "Klingt gut, und klar, Repos werden über
+Runner-Gruppen geregelt. Setze das um in der 0.9.4 session" and, on the design below, "Gib den Vorschlag so an die
+0.9.4-Session weiter. Das soll natürlich auch für Linux-x86 bzw. Linux-arm64 Runner funktionieren."
+
+*Design:*
+1. **A GitHub App "omaflake"**, owned by the organisation omaflake, public, with one permission: organisation
+   "Self-hosted runners: read and write". No webhook, no client secret in omaflake, no private key.
+2. **Sign-in** with the app's OAuth device flow (a user access token, user-to-server): omaflake shows a code, the
+   user types it at github.com/login/device. The access token and the refresh token live in the Keychain / Secret
+   Service (`Tokens`, account `github-app`), the non-secret rest – who is signed in, the organisations the app is
+   installed in – in `~/.omaflake/github.json` (schema github/v1). Settings → GitHub: signed in as, the
+   organisations (and a link to install the app in more), sign out. `omaf github login|logout|status`, API
+   `github.*` (docs/api.md).
+3. **A field type `github-runners`** (module/v5), `when = "always"`: in the New VM form, a VM's settings and `omaf
+   settings`, one row per organisation of the sign-in with a count of runners and a runner group. The VM keeps only
+   organisation, group and count – never a token. Before each run of the module's setup command omaflake mints a
+   registration token per organisation on the host (`POST /orgs/<org>/actions/runners/registration-token`) and a
+   removal token for an organisation whose runners go (`…/remove-token`); they go only into that call's standard
+   input, e.g. `{"runners": [{"org": "falkoss", "group": "macos", "count": 2, "token": "…"}, {"org": "old",
+   "count": 0, "remove_token": "…"}]}`. The long-lived credential never enters the VM.
+4. **In the guest** `github-runner-setup` makes one runner per row and number – its own directory and launch agent
+   (macOS) or systemd unit (NixOS, x86_64 and aarch64), named `<vm>@<host>-<org>[-<n>]` – and deregisters the runners
+   whose row is gone or whose count went down. Removing the VM deregisters its runners on GitHub from the host (`GET
+   /orgs/<org>/actions/runners`, `DELETE …/runners/<id>`).
+5. **Without a sign-in** the manual way stays: the fields url, token (secret), group, name work as in 2.2.0.
+6. **Versions:** module/v5 in the image flake and the core; the runner modules 3.0 need omaflake 0.9.4; 2.2.0 stays
+   in the catalog for 0.9.3 (release order, §8).
+*Rejected:* a generic `list` field type with sub-fields – more general, but the token would still need omaflake to
+know where the value comes from.
+
+*What the maintainer sets up on GitHub* (omaflake's token cannot create apps): the organisation omaflake → Settings →
+Developer settings → GitHub Apps → New GitHub App:
+- GitHub App name: `omaflake` (if GitHub says it is taken: `omaflake-runners`); Homepage URL: `https://omaflake.dev`;
+- Identifying and authorizing users: no callback URL; "Expire user authorization tokens" on; "Request user
+  authorization (OAuth) during installation" off; **"Enable Device Flow" on**;
+- Post installation: nothing; Webhook: **"Active" off**;
+- Permissions: Organization permissions → **Self-hosted runners: Read and write**; nothing else;
+- Where can this GitHub App be installed: **Any account**.
+Create it, then copy the **Client ID** (starts with `Iv`) – it is public and goes into `github::CLIENT_ID`; no
+client secret and no private key are needed. Then "Install App" in every organisation that should get runners (the
+repository choice does not matter – the permission is the organisation's).
+
+*Checked against GitHub's docs (2026-12-16):* the device flow needs "Enable Device Flow" and no client secret; user
+access tokens last 8 hours, refresh tokens 6 months (new apps from 2027-01-05 can no longer turn expiry off);
+refreshing needs no client secret when the token came from the device flow ("Required unless the user access token
+was generated using the device flow"); `GET /user/installations` lists the app's installations the user can reach;
+the runner endpoints need "admin access to the organization" and, for apps, the permission
+`organization_self_hosted_runners`. **Runner groups:** on GitHub Free an organisation has only the group "Default";
+more groups (and limiting one to selected repositories) need GitHub Team – so on Free a runner serves every
+repository of its organisation. OPEN: whether the registration-token endpoint takes a GitHub App's user access token
+(the docs page does not say) – the first real sign-in shows it.
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
 optional author's signature.** The maintainer: "Echtheit von Rezepten: Inhalts-Hash. Solange man einer Quelle

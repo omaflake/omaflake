@@ -362,6 +362,19 @@ impl Server {
             "vms.reset" => self.vms_reset_remove(&params::<Name>(p)?.name, false),
             "vms.remove" => self.vms_reset_remove(&params::<Name>(p)?.name, true),
             "vms.upgrade" => self.vms_upgrade(params(p)?),
+            // GitHub through omaflake's GitHub App (plan B212)
+            "github.status" => Answer::of(crate::github::Github::status(&self.paths())),
+            "github.login" => self.github_login(),
+            "github.logout" => {
+                crate::github::Github::new(self.paths()).sign_out().map_err(err)?;
+                self.poke();
+                Answer::of(crate::github::Github::status(&self.paths()))
+            }
+            "github.refresh" => {
+                crate::github::Github::new(self.paths()).refresh_account().map_err(err)?;
+                self.poke();
+                Answer::of(crate::github::Github::status(&self.paths()))
+            }
             "vms.setup" => self.vms_setup(params(p)?),
             "vms.settings" => self.vms_settings(params(p)?),
             "vms.set" => self.vms_set(params(p)?),
@@ -1113,6 +1126,9 @@ impl Server {
     }
 
     fn vms_reset_remove(&self, name: &str, remove: bool) -> Reply {
+        // Plan B212: its runners on GitHub go too – from here, after the VM is gone
+        let runner_orgs =
+            if remove { crate::module_fields::runner_orgs(&self.paths().instance_dir(name)) } else { Vec::new() };
         self.act(name, true, |backends, _| {
             let c = backends.store.load(name)?;
             let backend = backends.backend_for(&c)?;
@@ -1132,8 +1148,33 @@ impl Server {
                 crate::module_fields::SetupState::forget_applied(&backends.store.paths.instance_dir(name))
             }
         })?;
+        if !runner_orgs.is_empty() {
+            self.deregister_runners(name, runner_orgs);
+        }
         self.check_doctor_later();
         Ok(Answer::Value(Value::Null))
+    }
+
+    /// Deregisters a removed VM's runners on GitHub (plan B212), in the background; says in the activity what went
+    fn deregister_runners(&self, vm: &str, orgs: Vec<String>) {
+        let (s, vm) = (self.clone(), vm.to_string());
+        std::thread::spawn(move || {
+            let github = crate::github::Github::new(s.paths());
+            let host = crate::github::short_host(&crate::module_fields::host_name());
+            for org in orgs {
+                match github.deregister(&org, &vm, &host) {
+                    Ok(gone) if gone.is_empty() => {}
+                    Ok(gone) => s.events().message(
+                        Level::Info,
+                        format!("{vm}: its runners in {org} are deregistered on GitHub ({})", gone.join(", ")),
+                    ),
+                    Err(e) => s.events().message(
+                        Level::Warning,
+                        format!("{vm}: its runners in {org} are still registered on GitHub – {}", e.message()),
+                    ),
+                }
+            }
+        });
     }
 
     fn vms_upgrade(&self, p: UpgradeParams) -> Reply {
@@ -1312,6 +1353,7 @@ impl Server {
                         return Err(vm_err!(codes::VM_STOPPED, "{} is not running – start it first", name));
                     }
                     let tokens = crate::source_tokens::Tokens::system();
+                    let github = crate::github::Github::new(paths.clone());
                     for m in &chosen {
                         let Some(command) = commands.get(&m.reference) else {
                             return Err(vm_err!("{} has no command for its values", m.title));
@@ -1323,6 +1365,7 @@ impl Server {
                             m,
                             command,
                             &tokens,
+                            &github,
                             &cancel,
                             &*log,
                         )?;
@@ -1336,6 +1379,37 @@ impl Server {
             }),
         );
         spec.log_file = Some(self.paths().logs().join(format!("setup-{}.log", p.name)));
+        let s = self.clone();
+        spec.on_end = Some(Box::new(move |_| s.poke()));
+        Ok(Answer::Job(self.inner.jobs.submit(spec)))
+    }
+
+    /// `github.login` (plan B212): starts the device flow – its code is in `github.status` and the settings page at once
+    /// – and a job that waits until it is typed at GitHub, then keeps the tokens and reads the organisations
+    fn github_login(&self) -> Reply {
+        if self.inner.jobs.list().iter().any(|j| j.kind == JobKind::GithubSignIn && j.state.is_active()) {
+            return Err(RpcError::from(vm_err!(
+                codes::IN_USE,
+                "A GitHub sign-in is under way – type its code at GitHub"
+            )));
+        }
+        let paths = self.paths();
+        let code = crate::github::Github::new(paths.clone()).start().map_err(err)?;
+        let mut spec = JobSpec::new(
+            JobKind::GithubSignIn,
+            "Sign in to GitHub".to_string(),
+            Box::new(move |ctx: &JobCtx| {
+                ctx.log(&format!("Type the code {} at {}", code.user_code, code.verification_uri));
+                let account = crate::github::Github::new(paths.clone()).finish(&code, ctx.cancellation())?;
+                let done = format!(
+                    "Signed in to GitHub as {} – omaflake's app is installed in {} organisation(s)",
+                    account.login,
+                    account.orgs.len()
+                );
+                ctx.log(&done);
+                result(MessageResult { message: done })
+            }),
+        );
         let s = self.clone();
         spec.on_end = Some(Box::new(move |_| s.poke()));
         Ok(Answer::Job(self.inner.jobs.submit(spec)))

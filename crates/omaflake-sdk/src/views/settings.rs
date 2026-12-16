@@ -17,6 +17,24 @@ pub struct SettingsPage {
     pub general: SettingsSection,
     pub guest: SettingsSection,
     pub data_folder: DataFolderSection,
+    /// The sign-in with omaflake's GitHub App (plan B212); None while this omaflake has no app and nobody is signed in
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub github: Option<GithubSection>,
+}
+
+/// Settings → GitHub (plan B212): who is signed in, the organisations, the code of a sign-in under way
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GithubSection {
+    pub title: Text,
+    /// What it is now, a line each ("Signed in as …", the organisations, the code to type)
+    pub lines: Vec<Text>,
+    /// The code to type while a sign-in waits for it – the UIs show it large and copyable
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    /// Sign in …, Open GitHub, Cancel, Install in more organisations …, Refresh, Sign out
+    pub actions: Vec<Action>,
+    pub note: Text,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

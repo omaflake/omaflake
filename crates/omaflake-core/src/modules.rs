@@ -265,8 +265,8 @@ pub struct ModuleStore {
 impl ModuleStore {
     /// module.toml's version this omaflake reads (`"$schema" = "https://omaflake.dev/schema/module/v3.json"`; v2:
     /// modes, several keys and modes, `after`, `does`, `own`, `title_de` – plan B147; v3: `[[files]]`, plan B198;
-    /// v4: `[[fields]]` and `[setup]`, plan B206)
-    pub const MODULE_VERSION: usize = 4;
+    /// v4: `[[fields]]` and `[setup]`, plan B206; v5: the field type `github-runners`, plan B212)
+    pub const MODULE_VERSION: usize = 5;
     /// The oldest module.toml it reads: v2 has everything but `files`
     pub const MODULE_MINIMUM: usize = 2;
 
@@ -300,6 +300,9 @@ impl ModuleStore {
         }
         if version < 4 && (!m.fields.is_empty() || m.setup.is_some()) {
             return Err(vm_err!("{}: [[fields]] and [setup] need module/v4", file.display()));
+        }
+        if version < 5 && m.fields.iter().any(|f| f.kind == omaflake_sdk::types::FieldType::GithubRunners) {
+            return Err(vm_err!("{}: type = \"github-runners\" needs module/v5", file.display()));
         }
         if !folder.join("default.nix").exists() {
             return Err(vm_err!("{}: a module needs default.nix", folder.display()));

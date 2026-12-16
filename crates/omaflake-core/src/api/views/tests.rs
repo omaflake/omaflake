@@ -263,6 +263,20 @@ pub(crate) fn ctx() -> Ctx {
             checking: false,
         },
         omaf_version: "0.1.0".into(),
+        github: omaflake_sdk::types::GithubStatusDto {
+            available: true,
+            login: Some("alex".into()),
+            orgs: vec![
+                omaflake_sdk::types::GithubOrgDto {
+                    login: "acme".into(),
+                    groups: vec!["Default".into(), "macos".into()],
+                },
+                omaflake_sdk::types::GithubOrgDto { login: "tools".into(), groups: vec!["Default".into()] },
+            ],
+            checked: Some(fx::date("2026-12-16T09:00:00Z")),
+            pending: None,
+            install_url: crate::github::APP_PAGE.into(),
+        },
         client_version: Some("0.1.2".into()),
         ssh: BTreeMap::from([("research".to_string(), "'/usr/bin/ssh' '-p' '2201' 'alex@127.0.0.1'".to_string())]),
         host_user: "alex".into(),
@@ -2822,4 +2836,83 @@ fn a_vms_settings_are_its_always_fields() {
     assert_eq!(save["enabled"], true);
     assert_eq!(save["method"], "vms.settings");
     assert_eq!(save["params"]["fields"], json!({"omaflake/github-runner": {"token": "t2"}}));
+}
+
+#[test]
+fn runners_on_github_are_a_row_per_organisation() {
+    use omaflake_sdk::types::{FieldType, FieldWhen};
+    let mut c = ctx_with_fields();
+    let runners = omaflake_sdk::types::ModuleFieldDto {
+        name: "runners".into(),
+        kind: FieldType::GithubRunners,
+        when: FieldWhen::Always,
+        title: "Runners".into(),
+        title_de: None,
+        help: None,
+        help_de: None,
+        placeholder: None,
+        placeholder_de: None,
+        required: false,
+        default: None,
+        options: vec![],
+        min: None,
+        max: None,
+        step: None,
+        accept: vec![],
+        keep: false,
+    };
+    for i in c.images.iter_mut().filter(|i| i.recipe == "omaflake.nixos.dev@velvet-tiger-orbit") {
+        i.module_fields[0].fields = vec![runners.clone()];
+    }
+    let image = "omaflake.nixos.dev@cedar-mango-lift";
+    // Signed in (the fixture's acme with a group, tools without): a count each, a group only where there is a choice
+    let page = get(&c, "newVm", json!({"image": image}));
+    let section = page["sections"].as_array().unwrap().iter().find(|s| s["title"]["text"] == "Runner").unwrap();
+    let ids: Vec<&str> = section["fields"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
+    assert_eq!(
+        ids,
+        [
+            "field:omaflake/github-runner:runners:acme:count",
+            "field:omaflake/github-runner:runners:acme:group",
+            "field:omaflake/github-runner:runners:tools:count"
+        ]
+    );
+    assert_eq!(action(&page["actions"], "create")["params"]["fields"], json!(null), "no runners chosen – nothing");
+    let values = json!({"field:omaflake/github-runner:runners:acme:count": 2,
+                        "field:omaflake/github-runner:runners:acme:group": "macos",
+                        "field:omaflake/github-runner:runners:tools:count": "1"});
+    let page = get(&c, "newVm", json!({"image": image, "values": values}));
+    assert_eq!(
+        action(&page["actions"], "create")["params"]["fields"],
+        json!({"omaflake/github-runner": {"runners": [
+            {"org": "acme", "group": "macos", "count": 2}, {"org": "tools", "count": 1}
+        ]}}),
+        "rows of org, group and count – never a token"
+    );
+    // Not signed in: where to sign in, no rows
+    c.github.login = None;
+    c.github.orgs.clear();
+    let page = get(&c, "newVm", json!({"image": image}));
+    let section = page["sections"].as_array().unwrap().iter().find(|s| s["title"]["text"] == "Runner").unwrap();
+    assert_eq!(section["fields"][0]["kind"], "info");
+    assert_eq!(
+        section["fields"][0]["value"]["key"],
+        "Sign in to GitHub first – Settings → GitHub – to choose the organisations for runners."
+    );
+}
+
+#[test]
+fn settings_has_github() {
+    let mut c = ctx();
+    let page = get(&c, "settings", json!({}));
+    assert_eq!(page["github"]["lines"][0]["key"], "Signed in as %@");
+    let ids: Vec<&str> =
+        page["github"]["actions"].as_array().unwrap().iter().map(|a| a["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["install", "refresh", "signOut"]);
+    c.github.login = None;
+    let page = get(&c, "settings", json!({}));
+    assert_eq!(action(&page["github"]["actions"], "signIn")["method"], "github.login");
+    c.github.available = false;
+    let page = get(&c, "settings", json!({}));
+    assert!(page.get("github").is_none(), "no app, nobody signed in: no section");
 }

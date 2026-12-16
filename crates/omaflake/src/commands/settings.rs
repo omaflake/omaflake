@@ -88,7 +88,13 @@ pub fn ask(
                     Value::String(s) => s.clone(),
                     other => other.to_string(),
                 });
-                let choices = if f.options.is_empty() { String::new() } else { format!(" ({})", f.options.join(", ")) };
+                let choices = if f.kind == FieldType::GithubRunners {
+                    " (org[:count[:group]], … – omaf github login first)".to_string()
+                } else if f.options.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", f.options.join(", "))
+                };
                 let hint = offered.map(|d| format!(" [{d}]")).unwrap_or_default();
                 print!("{label}{choices}{hint}: ");
                 let _ = std::io::stdout().flush();
@@ -128,6 +134,8 @@ fn show(vm: &Vm) {
             } else {
                 match m.values.get(&f.name).or(f.default.as_ref()) {
                     Some(Value::String(s)) => s.clone(),
+                    // Runners on GitHub (plan B212): as --set takes them
+                    Some(v @ Value::Array(_)) if f.kind == FieldType::GithubRunners => runner_text(v),
                     Some(v) => v.to_string(),
                     None => String::new(),
                 }
@@ -136,6 +144,18 @@ fn show(vm: &Vm) {
             println!("    {}{}{when}  {value}", pad(&f.name, 14), pad(&f.title, 26));
         }
     }
+}
+
+/// A `github-runners` value as `--set` takes it: "org:count[:group], …"
+fn runner_text(v: &Value) -> String {
+    let rows: Vec<omaflake_sdk::types::GithubRunnerRow> = serde_json::from_value(v.clone()).unwrap_or_default();
+    rows.iter()
+        .map(|r| match &r.group {
+            Some(g) => format!("{}:{}:{g}", r.org, r.count),
+            None => format!("{}:{}", r.org, r.count),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 pub fn run(name: &str, set: &[String], stdin: Option<&str>, clear: &[String], list: bool) -> Outcome {

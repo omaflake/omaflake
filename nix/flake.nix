@@ -80,7 +80,7 @@
       # module/v3 (plan B198) adds `[[files]]`, which omaflake reads before a build; module/v4 (plan B206) `[[fields]]` and
       # `[setup]`: a build field's value reaches the module as `omaflake.fields.<name>` (below), the others omaflake hands
       # to a running VM
-      moduleSchemas = map (v: "https://omaflake.dev/schema/module/v${toString v}.json") [ 2 3 4 ];
+      moduleSchemas = map (v: "https://omaflake.dev/schema/module/v${toString v}.json") [ 2 3 4 5 ];
       keymapSchema = "https://omaflake.dev/schema/keymap/v2.json";
       validName = what: s: lib.assertMsg (builtins.match "[a-z0-9][a-z0-9-]*" s != null)
         "${what} \"${s}\" – use lowercase letters, digits and -";

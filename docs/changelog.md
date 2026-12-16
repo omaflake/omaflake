@@ -15,6 +15,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Added
 
+- **GitHub runners through omaflake's GitHub App:** sign in once (Settings → GitHub, or `omaf github login`) and a
+  runner VM gets runners in any of your organisations – several per VM, each organisation with its count and runner
+  group. omaflake makes each runner's one-hour registration token on your Mac or PC, so the sign-in never enters a VM,
+  and removing the VM deregisters its runners. Needs the runner modules 3.0 (module/v5); the manual way with a
+  registration token stays.
 - Authors can sign their recipes, modules, key bindings and looks (`ssh-keygen -Y sign -n omaflake`, see the catalog's
   CONTRIBUTING.md). A recipe or part signed with its author's key is shown as "verified" in the app, `omaf ui`, the
   Linux app and the CLI; nothing else changes. The key of an author's first valid signature is theirs on this
@@ -32,8 +37,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Changed
 
-- `~/.omaflake/config.json` (`allowUnverifiedAuthors`) and `volumes.json` (vaults) get new versions, written at their
-  next change; an older omaflake cannot read them.
+- `~/.omaflake/config.json` (`allowUnverifiedAuthors`), `volumes.json` (vaults) and a VM's `setup.json` (runners on
+  GitHub) get new versions, written at their next change; an older omaflake cannot read them. Modules may be
+  module/v5.
 
 ### Fixed
 

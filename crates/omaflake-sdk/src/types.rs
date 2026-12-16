@@ -153,6 +153,9 @@ pub enum JobKind {
     FileAdd,
     /// Hand a VM its modules' values – a runner's URL and token, a background (`vms.setup`, plan B206)
     VmSetup,
+    /// Sign in to GitHub with omaflake's GitHub App: waits until the code is typed at GitHub (`github.login`, plan
+    /// B212)
+    GithubSignIn,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -788,6 +791,21 @@ pub enum FieldType {
     Number,
     /// On or off
     Switch,
+    /// Self-hosted GitHub runners through omaflake's GitHub App (module/v5, plan B212): rows of organisation, runner
+    /// group and count (`GithubRunnerRow`); the setup command gets them with a fresh registration token per
+    /// organisation – omaflake mints it on the host, the VM keeps none. Only `when = "always"` or `"create"`.
+    GithubRunners,
+}
+
+/// One row of a `github-runners` field (plan B212): runners of one organisation
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GithubRunnerRow {
+    pub org: String,
+    /// The runner group; None: "Default"
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    /// How many runners (1–8)
+    pub count: i64,
 }
 
 impl FieldType {
@@ -799,6 +817,7 @@ impl FieldType {
             FieldType::Choice => "choice",
             FieldType::Number => "number",
             FieldType::Switch => "switch",
+            FieldType::GithubRunners => "github-runners",
         }
     }
 }
@@ -1015,6 +1034,48 @@ pub struct SignatureDto {
     pub fingerprint: String,
     /// The key known for its author; false: valid, but another key than theirs
     pub known: bool,
+}
+
+/// An organisation omaflake's GitHub App is installed in (plan B212), with its runner groups
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GithubOrgDto {
+    pub login: String,
+    /// "Default" first; others only on GitHub Team and above
+    #[serde(default)]
+    pub groups: Vec<String>,
+}
+
+/// A device flow under way (plan B212): the code to type at `verificationUri` until `expires`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GithubPendingDto {
+    pub user_code: String,
+    pub verification_uri: String,
+    #[serde(with = "crate::time::iso8601")]
+    pub expires: crate::time::Date,
+}
+
+/// `github.status` (plan B212): the sign-in with omaflake's GitHub App
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GithubStatusDto {
+    /// This omaflake has a GitHub App (its client ID)
+    pub available: bool,
+    /// Who is signed in; None: nobody
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub login: Option<String>,
+    /// The organisations the app is installed in
+    #[serde(default)]
+    pub orgs: Vec<GithubOrgDto>,
+    /// When they were read
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "crate::time::iso8601::option")]
+    pub checked: Option<crate::time::Date>,
+    /// A sign-in waiting for its code
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending: Option<GithubPendingDto>,
+    /// Where the app is installed in more organisations
+    pub install_url: String,
 }
 
 /// A key known for an author (`authors.list`, plan B211): the first valid signature's

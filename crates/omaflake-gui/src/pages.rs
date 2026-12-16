@@ -1978,6 +1978,31 @@ fn settings<'a>(app: &'a App, page: &str, st: &'a SettingsPage) -> El<'a> {
         ]
         .spacing(spacing::M),
     );
+    // Settings → GitHub (plan B212)
+    if let Some(gh) = &st.github {
+        let mut lines = column![].spacing(spacing::XS);
+        for l in &gh.lines {
+            lines = lines.push(text(s(l)).size(text_size::BODY));
+        }
+        if let Some(code) = &gh.code {
+            lines = lines.push(text(code.clone()).size(text_size::HEADLINE).font(iced::Font::MONOSPACE));
+        }
+        let mut buttons = row![].spacing(spacing::M).align_y(Alignment::Center);
+        for a in &gh.actions {
+            buttons = buttons.push(action_button(a, None, app.pulse));
+        }
+        c = c.push(
+            column![
+                section_title(&gh.title),
+                container(column![lines, buttons].spacing(spacing::M))
+                    .padding(spacing::CARD_PADDING)
+                    .width(Length::Fill)
+                    .style(style::card),
+                secondary(s(&gh.note)),
+            ]
+            .spacing(spacing::M),
+        );
+    }
     // The app's own settings (not the core's)
     if cfg!(target_os = "linux") {
         c = c.push(

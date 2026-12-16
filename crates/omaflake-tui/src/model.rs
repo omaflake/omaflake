@@ -1737,6 +1737,23 @@ fn settings(ctx: &Ctx, model: &Value, p: &mut Page) {
         }
         p.items.push(Item::line("", secondary_line(ctx, t(&df["note"]), 2)));
     }
+    // Settings → GitHub (plan B212)
+    let gh = &model["github"];
+    if gh.is_object() {
+        p.items.push(Item::blank());
+        p.items.push(heading(ctx, t(&gh["title"])));
+        for line in arr(gh, "lines") {
+            p.items.push(Item::line("", Line::from(vec![Span::raw("  "), Span::raw(t(line))])));
+        }
+        if let Some(code) = gh.get("code").and_then(Value::as_str) {
+            p.items
+                .push(Item::line("", Line::from(vec![Span::raw("  "), Span::styled(code.to_string(), th.accent())])));
+        }
+        if let Some(bar) = button_bar(ctx, "github", arr(gh, "actions")) {
+            p.items.push(bar);
+        }
+        p.items.push(Item::line("", secondary_line(ctx, t(&gh["note"]), 2)));
+    }
 }
 
 /// The tabs of `home` with their badges, as spans (the selected one highlighted)

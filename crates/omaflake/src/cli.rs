@@ -60,6 +60,11 @@ pub enum Command {
     )]
     Authors(Authors),
     #[command(
+        about = "GitHub: sign in with omaflake's GitHub App, for runner VMs – omaflake makes their registration tokens.",
+        args_conflicts_with_subcommands = true
+    )]
+    Github(Github),
+    #[command(
         about = "Profiles: CPU cores and RAM a new VM gets – create them, choose the default.",
         args_conflicts_with_subcommands = true
     )]
@@ -701,6 +706,24 @@ pub struct LocaleArgs {
 pub struct LocaleRef {
     #[arg(value_name = "locale", help = "Its name or ID")]
     pub locale: String,
+}
+
+#[derive(Debug, Args)]
+pub struct Github {
+    #[command(subcommand)]
+    pub command: Option<GithubCommand>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum GithubCommand {
+    #[command(about = "Who is signed in and the organisations omaflake's GitHub App is installed in.")]
+    Status,
+    #[command(about = "Sign in: shows a code to type at github.com/login/device and waits for it.")]
+    Login,
+    #[command(about = "Read the organisations and their runner groups again (after installing the app in another).")]
+    Refresh,
+    #[command(about = "Sign out: the tokens go from this computer.")]
+    Logout,
 }
 
 #[derive(Debug, Args)]

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omaflake.dev/schema/github/v1.json",
+  "title": "omaflake GitHub sign-in",
+  "description": "~/.omaflake/github.json (plan B212): who is signed in with omaflake's GitHub App and the organisations the app is installed in, with their runner groups – nothing secret. The tokens are in the Keychain or the Secret Service (account github-app).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "login",
+    "checked"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://omaflake.dev/schema/github/v1.json"
+    },
+    "login": {
+      "type": "string"
+    },
+    "orgs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "login"
+        ],
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "checked": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

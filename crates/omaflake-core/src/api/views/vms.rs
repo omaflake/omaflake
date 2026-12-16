@@ -605,6 +605,25 @@ pub(crate) fn settings_page(
     let mut problem = None;
     for m in &v.modules {
         for f in m.fields.iter().filter(|f| f.when == FieldWhen::Always) {
+            // Runners on GitHub (plan B212): a row per organisation
+            if f.kind == FieldType::GithubRunners {
+                let (rows, value, wrong) =
+                    super::module_fields::runner_fields(ctx, &m.reference, f, &p.values, m.values.get(&f.name));
+                if problem.is_none() {
+                    problem = wrong;
+                }
+                match value {
+                    Some(x) => {
+                        values.entry(m.reference.clone()).or_default().insert(f.name.clone(), x);
+                    }
+                    None if m.values.contains_key(&f.name) => {
+                        clear.entry(m.reference.clone()).or_default().push(f.name.clone());
+                    }
+                    None => {}
+                }
+                fields.extend(rows);
+                continue;
+            }
             let typed = super::module_fields::typed_of(&p.values, &m.reference, &f.name);
             let secret =
                 super::module_fields::SecretState { kept: m.secrets.contains(&f.name), taken: m.applied.is_some() };

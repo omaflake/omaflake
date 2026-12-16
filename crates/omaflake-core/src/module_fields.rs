@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! What a module asks for (plan B206) – module.toml `[[fields]]` and `[setup]` (module/v4). A field has a `type` (text,
-//! secret, file, choice, number, switch) and a `when`:
+//! secret, file, choice, number, switch; module/v5: github-runners, plan B212) and a `when`:
 //!
 //! - `build`: asked on the build page; the value is built into the image – part of what the image is (image.json
 //!   `fields`, a rebuild asks for the same, another value is another image), visible to everyone who has the image. It
@@ -16,6 +16,10 @@
 //! VM's `setup.json` (schema setup/v1), a secret in the Keychain or the Secret Service (`Tokens`, account
 //! `vm-field:<VM's omaflake ID>:<module>:<field>`) until its command took it – longer only with `keep`. All of it goes
 //! with the VM (`forget_vm`).
+//!
+//! A `github-runners` field (module/v5, plan B212) keeps rows of organisation, runner group and count. Its command gets
+//! each row with a registration token omaflake mints on the host just before (`RunnerTokens`), and a row of count 0
+//! with a removal token for an organisation whose runners went (fewer runners: the row has both); no token is kept.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -35,7 +39,7 @@ use crate::source_tokens::Tokens;
 use crate::vm_err;
 use omaflake_sdk::codes;
 use omaflake_sdk::time::Date;
-use omaflake_sdk::types::{FieldType, FieldWhen, ModuleFieldDto, ModuleFieldsDto, VmModuleDto};
+use omaflake_sdk::types::{FieldType, FieldWhen, GithubRunnerRow, ModuleFieldDto, ModuleFieldsDto, VmModuleDto};
 
 /// The argument the command is called with: "the values are on standard input"
 pub const SETUP_ARGUMENT: &str = "--omaflake-setup";
@@ -231,6 +235,11 @@ impl ModuleField {
                     "fields: the secret \"{n}\" is never built into an image – when = \"create\" or \"always\""
                 ));
             }
+            (FieldType::GithubRunners, FieldWhen::Build) => {
+                return Some(format!(
+                    "fields: the runners \"{n}\" belong to a VM, never to an image – when = \"create\" or \"always\""
+                ));
+            }
             (FieldType::File, FieldWhen::Build) => {
                 if self.store.is_none() || self.hash.is_none() {
                     // OPEN (plan B206): a file for the build without a hash, added as it is
@@ -247,7 +256,8 @@ impl ModuleField {
             }
             _ => {}
         }
-        if matches!(self.kind, FieldType::Secret | FieldType::File) && self.default.is_some() {
+        if matches!(self.kind, FieldType::Secret | FieldType::File | FieldType::GithubRunners) && self.default.is_some()
+        {
             return Some(format!("fields: the {} \"{n}\" cannot have a default", self.kind.as_str()));
         }
         if self.keep && self.kind != FieldType::Secret {
@@ -334,6 +344,9 @@ impl ModuleField {
                 }
                 Ok(Some(Value::from(n)))
             }
+            FieldType::GithubRunners => {
+                runner_rows(v).map(|rows| (!rows.is_empty()).then(|| serde_json::to_value(rows).unwrap_or(Value::Null)))
+            }
             FieldType::Switch => match v {
                 Value::Bool(b) => Ok(Some(Value::Bool(*b))),
                 Value::String(s) => match s.trim() {
@@ -346,6 +359,80 @@ impl ModuleField {
             },
         }
     }
+}
+
+/// A `github-runners` value's rows (plan B212): a list of `{org, group, count}`, or as the CLI types it,
+/// "org[:count[:group]]" separated by commas. Rows of count 0 go, an organisation once; checked.
+pub fn runner_rows(v: &Value) -> std::result::Result<Vec<GithubRunnerRow>, String> {
+    let mut rows: Vec<GithubRunnerRow> = match v {
+        Value::Null => Vec::new(),
+        Value::String(s) => {
+            let mut rows = Vec::new();
+            for part in s.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+                let mut it = part.splitn(3, ':');
+                let org = it.next().unwrap_or_default().trim().to_string();
+                let count = match it.next().map(str::trim).filter(|c| !c.is_empty()) {
+                    Some(c) => c.parse::<i64>().map_err(|_| format!("\"{part}\": org[:count[:group]]"))?,
+                    None => 1,
+                };
+                let group = it.next().map(|g| g.trim().to_string()).filter(|g| !g.is_empty());
+                rows.push(GithubRunnerRow { org, group, count });
+            }
+            rows
+        }
+        Value::Array(_) => serde_json::from_value(v.clone()).map_err(|_| "rows of org, group and count".to_string())?,
+        _ => return Err("rows of org, group and count".into()),
+    };
+    let mut seen = BTreeSet::new();
+    for r in &mut rows {
+        r.org = r.org.trim().to_string();
+        crate::github::check_org(&r.org).map_err(|_| format!("\"{}\" is not a GitHub organisation", r.org))?;
+        if !seen.insert(r.org.to_lowercase()) {
+            return Err(format!("{} is there twice", r.org));
+        }
+        if !(0..=crate::github::MAX_RUNNERS).contains(&r.count) {
+            return Err(format!("{}: from 0 to {} runners", r.org, crate::github::MAX_RUNNERS));
+        }
+        r.group = r.group.take().map(|g| g.trim().to_string()).filter(|g| !g.is_empty() && g != "Default");
+        if r.group.as_ref().is_some_and(|g| g.len() > 64 || g.chars().any(char::is_control)) {
+            return Err(format!("{}: a runner group of at most 64 characters", r.org));
+        }
+    }
+    rows.retain(|r| r.count > 0);
+    Ok(rows)
+}
+
+/// Mints the runners' short-lived tokens on the host (plan B212; `github::Github`, a fake in tests)
+pub trait RunnerTokens {
+    fn registration_token(&self, org: &str) -> Result<String>;
+    fn remove_token(&self, org: &str) -> Result<String>;
+}
+
+impl RunnerTokens for crate::github::Github {
+    fn registration_token(&self, org: &str) -> Result<String> {
+        crate::github::Github::registration_token(self, org)
+    }
+    fn remove_token(&self, org: &str) -> Result<String> {
+        crate::github::Github::remove_token(self, org)
+    }
+}
+
+/// What a `github-runners` field hands its command: every row with a fresh registration token, and for an
+/// organisation with fewer runners than the VM had (none: a row of count 0) a removal token
+pub fn runners_input(now: &[GithubRunnerRow], before: &[GithubRunnerRow], mint: &dyn RunnerTokens) -> Result<Value> {
+    let mut out = Vec::new();
+    for r in now {
+        let mut row = serde_json::json!({"org": r.org, "group": r.group.clone().unwrap_or_else(|| "Default".into()), "count": r.count});
+        row["token"] = Value::String(mint.registration_token(&r.org)?);
+        if before.iter().any(|b| b.org.eq_ignore_ascii_case(&r.org) && b.count > r.count) {
+            row["remove_token"] = Value::String(mint.remove_token(&r.org)?);
+        }
+        out.push(row);
+    }
+    for b in before.iter().filter(|b| !now.iter().any(|r| r.org.eq_ignore_ascii_case(&b.org))) {
+        out.push(serde_json::json!({"org": b.org, "count": 0, "remove_token": mint.remove_token(&b.org)?}));
+    }
+    Ok(Value::Array(out))
 }
 
 /// What is wrong with a module's fields and setup (None: fine) – checked when the module is read
@@ -491,7 +578,7 @@ pub fn field_of(f: &ModuleFieldDto) -> ModuleField {
 
 // MARK: setup.json
 
-static SETUP_STEPS: [Step; 1] = [|_| Ok(())];
+static SETUP_STEPS: [Step; 2] = [|_| Ok(()), |_| Ok(())];
 
 /// One module's values for a VM in setup.json
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -611,6 +698,24 @@ fn label(vm: &InstanceConfig, module: &str, field: &str) -> String {
     format!("omaflake VM {} – {module} {field}", vm.name)
 }
 
+/// The organisations a VM was given runners in (plan B212): every `github-runners` value its commands took
+pub fn runner_orgs(instance_dir: &Path) -> Vec<String> {
+    let state = SetupState::read(instance_dir);
+    let mut orgs: Vec<String> = state
+        .modules
+        .values()
+        .filter(|m| m.applied.is_some())
+        .flat_map(|m| m.applied_values.values())
+        .filter(|v| v.is_array())
+        .filter_map(|v| runner_rows(v).ok())
+        .flatten()
+        .map(|r| r.org)
+        .collect();
+    orgs.sort();
+    orgs.dedup();
+    orgs
+}
+
 /// Deletes the VM's secrets in the Keychain or Secret Service (when the VM is removed); setup.json goes with its folder
 pub fn forget_vm(vm: &InstanceConfig, instance_dir: &Path, tokens: &Tokens) {
     let state = SetupState::read(instance_dir);
@@ -686,7 +791,7 @@ pub fn remote_line(command: &str, vm: &str, host: &str) -> String {
 }
 
 /// This computer's host name (empty when the system has none)
-fn host_name() -> String {
+pub(crate) fn host_name() -> String {
     let mut buf = [0u8; 256];
     // SAFETY: the buffer is valid for its length; gethostname writes at most that many bytes
     if unsafe { libc::gethostname(buf.as_mut_ptr().cast(), buf.len()) } != 0 {
@@ -723,6 +828,7 @@ pub fn apply(
     module: &VmModuleDto,
     command: &str,
     tokens: &Tokens,
+    runners: &dyn RunnerTokens,
     cancel: &Cancellation,
     log: &dyn Fn(&str),
 ) -> Result<()> {
@@ -764,6 +870,22 @@ pub fn apply(
                 }
                 None => None,
             },
+            FieldType::GithubRunners => {
+                let rows = |v: Option<&Value>| v.map(runner_rows).transpose().map(Option::unwrap_or_default);
+                let now = rows(st.values.get(&f.name)).map_err(|e| vm_err!("{}: {}", f.title, e))?;
+                // What the VM was given last – nothing after a fresh disk
+                let before = if st.applied.is_some() {
+                    rows(st.applied_values.get(&f.name)).unwrap_or_default()
+                } else {
+                    vec![]
+                };
+                if now.is_empty() && before.is_empty() {
+                    None
+                } else {
+                    log(&format!("Runner tokens from GitHub for {}", vm.name));
+                    Some(runners_input(&now, &before, runners)?)
+                }
+            }
             _ => st.values.get(&f.name).cloned().or_else(|| f.default.clone()),
         };
         input.insert(f.name.clone(), value.unwrap_or(Value::Null));
@@ -977,7 +1099,7 @@ mod tests {
         )]);
         store_values(&vm, dir.path(), &modules, &values, &BTreeMap::new(), &tokens).unwrap();
         let text = std::fs::read_to_string(SetupState::path(dir.path())).unwrap();
-        assert!(text.contains("https://omaflake.dev/schema/setup/v1.json"));
+        assert!(text.contains("https://omaflake.dev/schema/setup/v2.json"));
         assert!(!text.contains("t1"), "never a secret's value");
         assert_eq!(tokens.get_account(&account(&vm, module, "token")).as_deref(), Some("t1"));
         let dto = &SetupState::read(dir.path()).dtos(&modules)[0];
@@ -1009,6 +1131,47 @@ mod tests {
         store_values(&vm, dir.path(), &modules, &values, &BTreeMap::new(), &tokens).unwrap();
         forget_vm(&vm, dir.path(), &tokens);
         assert!(tokens.get_account(&account(&vm, module, "token")).is_none());
+    }
+
+    #[test]
+    fn rows_of_runners_and_their_tokens() {
+        let rows = runner_rows(&json!("acme:2:macos, tools, old:0")).unwrap();
+        assert_eq!(
+            rows,
+            vec![
+                GithubRunnerRow { org: "acme".into(), group: Some("macos".into()), count: 2 },
+                GithubRunnerRow { org: "tools".into(), group: None, count: 1 }
+            ]
+        );
+        assert_eq!(runner_rows(&json!([{"org": "acme", "group": "Default", "count": 1}])).unwrap()[0].group, None);
+        assert!(runner_rows(&json!("acme, ACME")).unwrap_err().contains("twice"));
+        assert!(runner_rows(&json!("a/b")).is_err() && runner_rows(&json!("acme:9")).is_err());
+        let mut f = field("runners", FieldType::GithubRunners, FieldWhen::Always);
+        assert_eq!(f.check(&json!("")).unwrap(), None);
+        assert_eq!(f.check(&json!("acme:2")).unwrap(), Some(json!([{"org": "acme", "count": 2}])));
+        assert!(problem(&[f.clone()], setup().as_ref()).is_none());
+        f.when = FieldWhen::Build;
+        assert!(problem(&[f], None).unwrap().contains("never to an image"));
+
+        struct Mint;
+        impl RunnerTokens for Mint {
+            fn registration_token(&self, org: &str) -> Result<String> {
+                Ok(format!("reg-{org}"))
+            }
+            fn remove_token(&self, org: &str) -> Result<String> {
+                Ok(format!("rm-{org}"))
+            }
+        }
+        let before = runner_rows(&json!("acme:3, gone:1")).unwrap();
+        let now = runner_rows(&json!("acme:1:macos, new")).unwrap();
+        assert_eq!(
+            runners_input(&now, &before, &Mint).unwrap(),
+            json!([
+                {"org": "acme", "group": "macos", "count": 1, "token": "reg-acme", "remove_token": "rm-acme"},
+                {"org": "new", "group": "Default", "count": 1, "token": "reg-new"},
+                {"org": "gone", "count": 0, "remove_token": "rm-gone"}
+            ])
+        );
     }
 
     #[test]

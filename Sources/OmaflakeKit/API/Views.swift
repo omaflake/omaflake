@@ -1451,10 +1451,20 @@ public struct SettingsPage: Decodable, Sendable, Equatable {
         public var note: ViewText
     }
 
+    /// Settings → GitHub (plan B212)
+    public struct Github: Decodable, Sendable, Equatable {
+        public var title: ViewText
+        public var lines: [ViewText]
+        public var code: String?
+        public var actions: [ViewAction]
+        public var note: ViewText
+    }
+
     public var title: ViewText
     public var general: Section
     public var guest: Section
     public var dataFolder: DataFolder
+    public var github: Github?
 }
 
 /// `sources` (plan B147): the recipe sources, a tab of the catalog

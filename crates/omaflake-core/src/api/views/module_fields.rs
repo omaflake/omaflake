@@ -75,6 +75,8 @@ pub(crate) fn field(
                 Some(if f.accept.is_empty() { Text::new("No file") } else { tf!("No file (%@)", f.accept.join(", ")) });
             x
         }
+        // Drawn by `runner_fields` – a row per organisation; here only what it holds, for a caller that asks
+        FieldType::GithubRunners => Field::new(&key, FieldKind::Info, label, json!(Text::new("Runners on GitHub"))),
     };
     field = field.value_param(&key).param(&format!("fields.{module}.{}", f.name));
     if f.kind == FieldType::Secret {
@@ -107,4 +109,94 @@ pub(crate) fn field(
 /// The values of a module's fields from a form: by field, checked (the errors are on the fields)
 pub(crate) fn typed_of<'a>(values: &'a BTreeMap<String, Value>, module: &str, name: &str) -> Option<&'a Value> {
     values.get(&value_key(module, name))
+}
+
+/// A `github-runners` field (plan B212) as a form shows it: per organisation of the GitHub sign-in – and any the VM has
+/// that the sign-in no longer lists – the number of runners (0: none) and, where there is more than "Default", the
+/// runner group. Without a sign-in a line that says where to sign in. Each value is kept by the UI under
+/// "field:<module>:<name>:<org>:count" or ":group". Returns the fields, the rows now (None: none) and what is wrong.
+pub(crate) fn runner_fields(
+    ctx: &Ctx,
+    module: &str,
+    f: &ModuleFieldDto,
+    typed: &BTreeMap<String, Value>,
+    current: Option<&Value>,
+) -> (Vec<Field>, Option<Value>, Option<Text>) {
+    use omaflake_sdk::types::GithubRunnerRow;
+    let language = ctx.language.as_deref();
+    let key = value_key(module, &f.name);
+    let title = f.title_in(language);
+    let had: Vec<GithubRunnerRow> = current.and_then(|v| crate::module_fields::runner_rows(v).ok()).unwrap_or_default();
+    let gh = &ctx.github;
+    if gh.login.is_none() && had.is_empty() {
+        let note = if gh.available {
+            Text::new("Sign in to GitHub first – Settings → GitHub – to choose the organisations for runners.")
+        } else {
+            Text::new("This omaflake cannot sign in to GitHub yet – use the fields for a registration token.")
+        };
+        let mut x = Field::new(&key, FieldKind::Info, Text::verbatim(title), json!(note));
+        x.help = f.help_in(language).map(Text::verbatim);
+        let problem = (f.required).then(|| tf!("%@ needs a value", title));
+        return (vec![x], None, problem);
+    }
+    let mut orgs: Vec<(String, Vec<String>)> = gh.orgs.iter().map(|o| (o.login.clone(), o.groups.clone())).collect();
+    for r in &had {
+        if !orgs.iter().any(|(o, _)| o.eq_ignore_ascii_case(&r.org)) {
+            orgs.push((r.org.clone(), vec!["Default".into()]));
+        }
+    }
+    let mut fields = Vec::new();
+    let mut rows = Vec::new();
+    let mut problem = None;
+    for (org, groups) in &orgs {
+        let before = had.iter().find(|r| r.org.eq_ignore_ascii_case(org));
+        let count_key = format!("{key}:{org}:count");
+        let group_key = format!("{key}:{org}:group");
+        let count = match typed.get(&count_key) {
+            Some(Value::Number(n)) => n.as_i64().unwrap_or(0),
+            Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
+            _ => before.map(|r| r.count).unwrap_or(0),
+        }
+        .clamp(0, crate::github::MAX_RUNNERS);
+        let group = match typed.get(&group_key).and_then(Value::as_str) {
+            Some(g) => Some(g.to_string()).filter(|g| !g.is_empty() && g != "Default"),
+            None => before.and_then(|r| r.group.clone()),
+        };
+        let mut n = Field::new(&count_key, FieldKind::Number, tf!("%@ – runners in %@", title, org), json!(count))
+            .range(0, crate::github::MAX_RUNNERS, 1)
+            .value_param(&count_key);
+        if !gh.orgs.iter().any(|o| o.login.eq_ignore_ascii_case(org)) {
+            n.help = Some(Text::new("omaflake's GitHub App is no longer installed there – its runners can only go"));
+        } else if fields.is_empty() {
+            n.help = f.help_in(language).map(Text::verbatim);
+        }
+        fields.push(n);
+        let mut choices: Vec<String> = groups.clone();
+        if let Some(g) = &group
+            && !choices.contains(g)
+        {
+            choices.push(g.clone());
+        }
+        if choices.len() > 1 {
+            let mut g = Field::new(
+                &group_key,
+                FieldKind::Choice,
+                tf!("%@ – runner group in %@", title, org),
+                json!(group.clone().unwrap_or_else(|| "Default".into())),
+            )
+            .value_param(&group_key)
+            .help(Text::new("Which repositories may use the runners – set on GitHub (the organisation → Settings → Actions → Runner groups)"));
+            g.choices = choices.iter().map(|c| Choice::new(json!(c), Text::verbatim(c))).collect();
+            g = g.enabled_if(count > 0, None);
+            fields.push(g);
+        }
+        if count > 0 {
+            rows.push(GithubRunnerRow { org: org.clone(), group, count });
+        }
+    }
+    if rows.is_empty() && f.required {
+        problem = Some(tf!("%@ needs a value", title));
+    }
+    let value = (!rows.is_empty()).then(|| serde_json::to_value(rows).unwrap_or(Value::Null));
+    (fields, value, problem)
 }

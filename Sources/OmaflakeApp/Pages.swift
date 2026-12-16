@@ -911,6 +911,27 @@ struct SettingsView: View {
                 Text(verbatim: model.t(page.dataFolder.note))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            if let gh = page.github {
+                Section(model.t(gh.title)) {
+                    ForEach(Array(gh.lines.enumerated()), id: \.offset) { _, line in
+                        Text(verbatim: model.t(line)).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let code = gh.code {
+                        Text(verbatim: code)
+                            .font(.system(.title, design: .monospaced).weight(.semibold))
+                            .textSelection(.enabled)
+                    }
+                    HStack {
+                        Spacer()
+                        ForEach(gh.actions) { a in
+                            Button(model.t(a.label)) { model.run(a) }.disabled(!a.enabled)
+                                .help(Text(verbatim: a.enabled ? "" : model.t(a.reason)))
+                        }
+                    }
+                    Text(verbatim: model.t(gh.note))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .omaflakeForm()
     }

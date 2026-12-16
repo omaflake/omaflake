@@ -176,6 +176,8 @@ pub(crate) struct Ctx {
     pub language: Option<String>,
     /// VM → its newest diagnosis in its current run (plan B162)
     pub diagnostics: BTreeMap<String, omaflake_sdk::views::diagnostics::DiagnosisRecord>,
+    /// The sign-in with omaflake's GitHub App (plan B212)
+    pub github: omaflake_sdk::types::GithubStatusDto,
 }
 
 impl Ctx {
@@ -486,6 +488,7 @@ impl Server {
             activity: self.events().activity(),
             update: lock(&self.inner.update).clone(),
             omaf_version: crate::VERSION.into(),
+            github: crate::github::Github::status(&state.paths),
             client_version,
             ssh,
             host_user: crate::platform::user_name(),
