@@ -624,6 +624,25 @@ the client without an override; (3) no SSH from the client to the Docker VM (its
    one VM reach another without inotify events (watchers in containers need polling), and 9p/virtiofs are slow with
    many small files – `node_modules`, `target/` and databases belong in Docker volumes. OPEN: virtiofs and 9p
    caching when two VMs write the same host folder.
+*Item 1 built (2026-12-16, the maintainer: "Alles andere umsetzen"):* `crates/omaflake-core/src/ssh_trust.rs`. Each VM
+makes its own key the first time (`~/.ssh/id_ed25519`, by the core over SSH – not the agent: the same on both
+platforms, and SSH is what it is for). When a member is ready after a start (the core's `when_reachable`, once SSH
+answers) and after `networks.join` / `networks.leave`, the core reads the keys of the network's running members and
+writes in each a block of its own (`# omaflake network trust – begin/end`) into `authorized_keys` (the others' user
+keys, `<vm>@omaflake` as comment) and `known_hosts` (`<vm>.<network>.local,<address> <host key>`); a member that left
+its last network with peers loses the block; stopped members are written at their own next start. Nothing is kept on
+the Mac. Only key lines pass from one guest to another (`clean_key`: type and base64, no options, no quotes). Tests:
+what passes as a key, the lines per member (one key per peer, its host key under each shared network), the command on
+a real file (the user's lines stay, the block replaced, removed when empty, mode 600), a key made once. *Checked* with
+two macOS VMs in one network (t094 with SIP, t094u unchained, 2026-12-16): after t094u's start both had the other's
+block, `ssh t094.t094.local` and `ssh 10.231.1.10` from t094u answered without a question; `networks leave` removed
+the blocks in both, `networks join` brought them back. Seen there: two clones of images from one base have the same
+host key (the base's) – known_hosts is right, but the host key tells them apart from nothing; new host keys per VM
+would be a change of their own (OPEN). Not built: `DOCKER_HOST=ssh://` as the default of `omaflake/docker` and a
+per-member Docker right (catalog, after 0.9.4 – the catalog's modules wait for the release); item 2 (tunnels and
+container ports forwarded by themselves) – a design of its own (Docker events in the agent, tunnels as objects),
+OPEN for a later release. NixOS members: the same code path (the backend's `ssh_arguments`), not tried (the only
+NixOS VM is a registered runner).
 
 **B193 (2026-11-27, found while testing the catalog's Docker modules; OPEN): ports of other VMs in a macOS VM.** The
 catalog's `nixos/docker` 1.1.0 and `docker-client` (both platforms) checked on the Mac with a local source: a Docker

@@ -232,6 +232,7 @@ impl Server {
                         }
                     }
                 };
+                self.refresh_ssh_trust(&p.network, None);
                 self.poke();
                 Answer::of(json!({"address": address.to_string(), "now": now}))
             }
@@ -245,6 +246,7 @@ impl Server {
                         .message(Level::Warning, format!("{}: {} – gone at its next start", p.vm, e.message()));
                 }
                 networks.leave(&p.network, &p.vm).map_err(err)?;
+                self.refresh_ssh_trust(&p.network, Some(&p.vm));
                 self.poke();
                 Answer::of(Value::Null)
             }

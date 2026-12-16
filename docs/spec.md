@@ -1000,6 +1000,15 @@ its members with their addresses – the guests' own DNS stays as it is. macOS r
 itself; NixOS guests get Avahi with nss-mdns (vm-guest.nix), and since `mdns4_minimal` takes only two-label names, the
 full `mdns4` after DNS with `/etc/mdns.allow` (`.local`).
 
+**SSH between members (plan B186).** The members of a network trust each other's SSH keys: `ssh <vm>.<network>.local`
+from one member to another needs no password and asks no host key question. Each VM makes a key pair of its own the
+first time (`~/.ssh/id_ed25519`); when a member is reachable after a start, and when one joins or leaves, the core reads
+the keys of the network's running members over SSH and writes in each a block it owns (`# omaflake network trust`) into
+`~/.ssh/authorized_keys` (the other members' keys) and `~/.ssh/known_hosts` (their host keys under
+`<vm>.<network>.local` and the network address). A stopped member is brought up to date at its own next start; a VM
+that leaves its networks loses the block; lines outside it are the user's. Nothing is kept on the Mac – the guests'
+files are the state (`ssh_trust.rs`). With it `DOCKER_HOST=ssh://<docker vm>.<network>.local` works.
+
 **Joining while it runs (plan B179).** QEMU starts every NixOS VM with four `pcie-root-port`s on the network slots
 (the root bus takes no card while running); joining plugs a card into a free one over QMP (`netdev_add`,
 `device_add`), leaving unplugs it; `<instance>/run/lan.json` keeps which network has which port. macOS VMs change their

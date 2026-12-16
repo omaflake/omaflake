@@ -69,6 +69,7 @@ pub mod source_tokens;
 pub mod spawn;
 pub mod ssh_command;
 pub mod ssh_identity;
+pub mod ssh_trust;
 pub mod transfer;
 pub mod trash;
 pub mod update_check;

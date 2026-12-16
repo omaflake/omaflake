@@ -615,6 +615,34 @@ impl Server {
                 let (level, text, notification) = super::views::activity::vm_ready(&name, via);
                 s.events().record(level, text, notification);
                 s.poke();
+                // Its networks' members trust each other's SSH keys (plan B186) – once SSH answers
+                if !crate::networks::Networks::new(s.paths()).of_vm(&name).is_empty()
+                    && backend.wait_for_ssh(&c, Duration::from_secs(120))
+                {
+                    crate::ssh_trust::refresh(&backends, std::slice::from_ref(&name));
+                }
+                Ok(())
+            });
+        });
+    }
+
+    /// After a join or leave: the members' SSH trust (plan B186) in a thread of its own – the VMs that run are written,
+    /// the others at their next start
+    pub(crate) fn refresh_ssh_trust(&self, network: &str, left: Option<&str>) {
+        let s = self.clone();
+        let network = network.to_string();
+        let left = left.map(str::to_string);
+        std::thread::spawn(move || {
+            let _ = super::jobs::guarded(|| {
+                let backends = Backends::new(s.paths())?;
+                let members: Vec<String> = crate::networks::Networks::new(s.paths())
+                    .get(&network)
+                    .map(|n| n.members.keys().cloned().collect())
+                    .unwrap_or_default();
+                crate::ssh_trust::refresh(&backends, &members);
+                if let Some(vm) = left {
+                    crate::ssh_trust::clear(&backends, &vm);
+                }
                 Ok(())
             });
         });
