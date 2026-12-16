@@ -1288,6 +1288,23 @@ apps a recipe names; or say in the app that unchained VMs give no microphone to 
 maintainer's call; whether an entry written that way is honoured (sudo in the guest needs the user's password).
 *Decided (the maintainer, 2026-12-16):* TCC entries – in unchained guests omaflake writes microphone and camera
 entries for its own programs and the apps a recipe names; if tccd does not honour them, a hint in the app.
+*Built and checked (2026-12-16):* `nix/modules/darwin-privacy.nix` (imported by darwin-guest.nix): the options
+`omaflake.privacy.microphone` and `.camera` (bundle IDs – a catalog module sets them for its apps, once 0.9.4 is out),
+omaflake's own `org.omaflake.test` always; a launch daemon (`org.nixos.omaflake-privacy`, at boot and when
+/Applications changes) does nothing unless the boot-args carry `amfi_get_out_of_my_way=1` and SIP is off; then it
+writes an allowing row per service and app (the app's designated requirement when it is installed, else none) into the
+user's TCC database and restarts the user's tccd through launchd (`kickstart -k`; a TERM did not restart it). *Found:*
+macOS 27 keeps the user's database not in the home folder (no `~/Library/Application Support/com.apple.TCC` at all in
+a fresh guest) but in a protected container of the user's,
+`/private/var/containers/Data/ProtectedSystem/<id>/Data/Library/Application Support/com.apple.TCC/TCC.db` (from the
+user tccd's open files); the daemon takes every such file the user owns, and the home folder's for older versions.
+*Checked* in a VM of an unchained `minimal` image built with this module (macOS 27.2.1): an ad hoc signed probe app
+`org.omaflake.test` in /Applications asking for the microphone – denied without the row (status 2, "prompt policy is
+Deny"), allowed with it (status 3, `requestAccess` true), with and without a requirement (tccd adds the app's at its
+first use); the module's script itself (as built, run in the guest) wrote both rows and a second run changed nothing.
+Not checked: the daemon's own run at boot in an image built after the container finding (the image of the check had
+the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
+microphone was off; TCC was the question); the camera (the same path).
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
 optional author's signature.** The maintainer: "Echtheit von Rezepten: Inhalts-Hash. Solange man einer Quelle

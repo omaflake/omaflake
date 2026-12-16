@@ -62,6 +62,9 @@ let
   layoutSource = sourceOf layout;
 in
 {
+  # Microphone and camera for apps in unchained guests (plan B210)
+  imports = [ ./darwin-privacy.nix ];
+
   nixpkgs.hostPlatform = "aarch64-darwin";
 
   # Settings that act on a user (Dock, defaults, homebrew) apply to the primary user

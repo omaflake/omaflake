@@ -26,6 +26,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Fixed
 
+- Apps in unchained macOS VMs can get the microphone and the camera: macOS refused every app there without asking.
+  Images built from this release allow omaflake's own programs and the apps a module names
+  (`omaflake.privacy.microphone`, `omaflake.privacy.camera`).
 - Ports of other VMs on a macOS VM's localhost work: macOS's local network privacy refused the guest agent's
   connections to the other VM ("No route to host"). In images built from this release a small system service makes
   those connections, only into omaflake's networks, and hands them to the agent.
