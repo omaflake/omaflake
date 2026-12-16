@@ -13,6 +13,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.9.3] – 2026-12-16
+
+- **omaflake Sound** – macOS VMs built from this release play their sound on the Mac in about 40 ms instead of
+  0.8 s, and hear the Mac's microphone in about 24 ms instead of 130 ms; picture and voice stay together in calls.
+
 ### Added
 
 - omaflake Sound: macOS VMs play their sound on the Mac about 40 ms after the app – through the VM's own sound device
