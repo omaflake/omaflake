@@ -1423,8 +1423,7 @@ was generated using the device flow"); `GET /user/installations` lists the app's
 the runner endpoints need "admin access to the organization" and, for apps, the permission
 `organization_self_hosted_runners`. **Runner groups:** on GitHub Free an organisation has only the group "Default";
 more groups (and limiting one to selected repositories) need GitHub Team – so on Free a runner serves every
-repository of its organisation. OPEN: whether the registration-token endpoint takes a GitHub App's user access token
-(the docs page does not say) – the first real sign-in shows it.
+repository of its organisation. ~~OPEN: whether the registration-token endpoint takes a GitHub App's user access token~~ – it does (checked below).
 
 *Built (2026-12-16):* omaflake 002b6c4 – `github.rs` (device flow, refresh without a secret, installations and runner
 groups, registration and removal tokens, deregistering a removed VM's runners), API `github.*` and the job
@@ -1440,8 +1439,11 @@ the personal account – an organisation's app is registered from the organisati
 then transferred to the organisation omaflake; the client ID stayed), client ID `Iv23liINTp47mlZ70MYL` in
 `github::CLIENT_ID`, page `https://github.com/apps/omaflake`. *A real sign-in (dev core, a scratch data folder):* the
 device flow, the code typed at GitHub, the tokens in the Keychain, `/user` and `/user/installations` read
-("installed in no organisation yet"). *OPEN:* runners on GitHub (the app installed in an organisation, the
-registration-token endpoint with the user's token), x86_64-linux built, the in-place upgrade
+("installed in no organisation yet"); installed by the maintainer in three organisations, `omaf github refresh` lists
+them with their runner group "Default". **The registration-token endpoint takes the GitHub App's user access token:**
+`POST /orgs/omaflake/actions/runners/registration-token` and `…/remove-token` answered 201 with a token, `GET
+…/runners` and `…/runner-groups` 200 (2026-12-16). *OPEN:* a VM of an image with the runner module 3.0 registering
+real runners and removing the VM deregistering them, x86_64-linux built, the in-place upgrade
 (B178) of a VM with runners (its `~/.github-runners` stays – nothing re-registers).
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
