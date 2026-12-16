@@ -15,6 +15,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Fixed
 
+- In unchained macOS VMs a file changed on the Mac reads as changed within about two seconds under
+  `/Volumes/<name>`: omaflake's file system there no longer lets macOS keep the old contents and size for many
+  minutes.
 - serde_json 1.0.157 (from 1.0.154) in omaflake and the guest agent: RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
   RUSTSEC-2026-0659.
 - A credential's user name may start with a digit (`1alex`), as Linux, NixOS and macOS allow; only a name of digits

@@ -1032,7 +1032,9 @@ device with macOS's automount tag ("My Shared Files", which omaflake does not us
   user's session mounts the module's volume over it at `/Volumes/<name>` – local, under Locations like an external
   disk. The module's entitlement is restricted: signed ad hoc it starts only with the boot argument
   `amfi_get_out_of_my_way=1`, which an unchained image build (and an upgrade in place to one) sets; with a Developer ID
-  (M12) every VM can have it.
+  (M12) every VM can have it. The module opens every file without a kernel data cache and, once a second,
+  tells the kernel to drop what it keeps of a file or folder the host changed (plan B208) – a changed file reads
+  right within about two seconds.
 - **Other images:** each volume is a favorite in the Finder's sidebar (taken out again when the volume is gone; the
   user's own favorites stay).
 Both run in the user's session, started by omaflake over SSH with the other guest helpers

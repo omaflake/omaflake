@@ -1063,6 +1063,31 @@ one check of the forms and of `Credentials::apply`): a–z, 0–9, "_" and "-", 
 notice "Accepting user/group name '1alex', which does not match strict user/group name rules". OPEN: a macOS base and
 image with such a user (`VZMacGuestProvisioningOptions`).
 
+**B208 (2026-12-16, found in the Ren'Py Metal spike): stale files under /Volumes/<name> in unchained macOS guests.**
+A file changed on the host kept its old size and contents in the guest – read every minute, still stale after 17
+minutes. *Cause (checked in a macOS 27.2.1 guest):* not virtio-fs – the hidden virtio-fs mount
+(`/private/var/omaflake/volumes/<name>`) showed every change within 3 s (its own attributes lag briefly); the FSKit
+volume over it (`omaflakefs`, B190) did not: the guest kernel kept the pages, sizes and name lookups of files it had
+opened and asked the module again only when it dropped them – nothing in the guest learns of the host's changes.
+Appending, overwriting in place and replacing (`sed -i`, a new inode – the guest kept the old node) all stayed stale;
+new and renamed files and directory listings were right at once. A `touch` in the guest refreshed the size `stat`
+reported, not what `read` returned; `F_NOCACHE` did not help. Mount options and the share's configuration play no part.
+*Fix:* (1) `FolderVolume` adopts `FSVolume.DataCacheHandler` (FSKit, macOS 27; `FSVolumeDataCacheHandler.h`) and opens
+every item with `KernelCacheCoherencyType.noCache` – the module reads and writes through to the folder anyway. Alone
+that was not enough (checked): contents came fresh, sizes did not – a grown file read cut off at its old size. (2) So
+the module looks once a second at the items the kernel holds (inode, size, modification and change time against
+what the kernel was last told) and calls `setCacheState(…, action: .invalidate)` for a changed one – it drops the
+item's attributes and, for a folder, the names in it – or `.revoke` for one that is gone. Its own `open`/`close` hide
+Darwin's, so the module calls `Darwin.open` and `Darwin.close`. *Checked* in the guest on a second omaflakefs volume
+(mounted by the user inside the share, no root needed): appended, overwritten, replaced and removed files all right
+within 2 s (+0 s still stale: the second's look plus virtio-fs's own lag); a program started from the volume, SQLite
+writing a database on it and mmap of a file work without the data cache. OPEN: the cost of one lstat per held item
+and second with many files (a build tree); a notice from the host instead of looking. *Found while testing:* a
+re-signed module is taken out of FSKit's `enabledModules.plist` when LaunchServices registers it again (until then
+mounts fail with "Module … is disabled!"; omaflake-volumes-session puts it back at the next start); restarting
+`fskit_agent` ends the mounted omaflakefs volumes; unmounting /Volumes/<name> removes the folder, which only root may
+make again – the volume comes back at the VM's next start.
+
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
 published, in step with omaflake's version (like aktujo: the crate with the project's name is the program, the rest

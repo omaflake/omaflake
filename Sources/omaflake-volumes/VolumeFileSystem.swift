@@ -37,10 +37,33 @@ final class VolumeFileSystem: FSUnaryFileSystem, FSUnaryFileSystemOperations, @u
     }
 }
 
+/// What the kernel last learned of a file: when it differs from the folder, the host changed the file (plan B208)
+struct Seen: Equatable {
+    let inode: UInt64
+    let size: Int64
+    let modified: timespec
+    let changed: timespec
+
+    init(_ st: stat) {
+        inode = UInt64(st.st_ino)
+        size = st.st_size
+        modified = st.st_mtimespec
+        changed = st.st_ctimespec
+    }
+
+    static func == (a: Seen, b: Seen) -> Bool {
+        a.inode == b.inode && a.size == b.size && a.modified.tv_sec == b.modified.tv_sec
+            && a.modified.tv_nsec == b.modified.tv_nsec && a.changed.tv_sec == b.changed.tv_sec
+            && a.changed.tv_nsec == b.changed.tv_nsec
+    }
+}
+
 /// An item of the volume: its path in the folder (it changes when the item or a folder above it is renamed)
 final class FolderItem: FSItem, @unchecked Sendable {
     var path: String
     let id: UInt64
+    /// What the kernel was last told of it (guarded by the volume's lock)
+    var seen: Seen?
 
     init(path: String, id: UInt64) {
         self.path = path
@@ -53,6 +76,8 @@ final class FolderVolume: FSVolume, FSVolume.Operations, FSVolume.ReadWriteOpera
     /// The items FSKit holds, by their file id (the folder's inode; the root has FSKit's own id)
     private var items: [UInt64: FolderItem] = [:]
     private let lock = NSLock()
+    /// Looks for changes the host made to the items the kernel holds (plan B208)
+    private var watch: DispatchSourceTimer?
 
     init(root: URL) {
         rootPath = root.path
@@ -69,6 +94,7 @@ final class FolderVolume: FSVolume, FSVolume.Operations, FSVolume.ReadWriteOpera
         defer { lock.unlock() }
         if let known = items[id], known.path == path { return known }
         let made = FolderItem(path: path, id: id)
+        made.seen = Seen(st)
         items[id] = made
         return made
     }
@@ -90,6 +116,9 @@ final class FolderVolume: FSVolume, FSVolume.Operations, FSVolume.ReadWriteOpera
     private func attributes(_ path: String, id: UInt64, parent: UInt64) -> FSItem.Attributes? {
         var st = stat()
         guard lstat(path, &st) == 0 else { return nil }
+        lock.lock()
+        items[id]?.seen = Seen(st)
+        lock.unlock()
         let a = FSItem.Attributes()
         a.type = Self.itemType(st.st_mode)
         a.mode = UInt32(st.st_mode & 0o7777)
@@ -187,10 +216,13 @@ final class FolderVolume: FSVolume, FSVolume.Operations, FSVolume.ReadWriteOpera
 
     func activate(options: FSTaskOptions, replyHandler: @escaping (FSItem?, (any Error)?) -> Void) {
         guard let root = item(rootPath) else { return replyHandler(nil, lastError()) }
+        startWatching()
         replyHandler(root, nil)
     }
 
     func deactivate(options: FSDeactivateOptions = [], replyHandler: @escaping ((any Error)?) -> Void) {
+        watch?.cancel()
+        watch = nil
         replyHandler(nil)
     }
 
@@ -251,9 +283,9 @@ final class FolderVolume: FSVolume, FSVolume.Operations, FSVolume.ReadWriteOpera
         case .directory:
             guard mkdir(p, mode) == 0 else { return replyHandler(nil, nil, lastError()) }
         case .file:
-            let fd = open(p, O_CREAT | O_EXCL | O_WRONLY, mode)
+            let fd = Darwin.open(p, O_CREAT | O_EXCL | O_WRONLY, mode)
             guard fd >= 0 else { return replyHandler(nil, nil, lastError()) }
-            close(fd)
+            Darwin.close(fd)
         default:
             return replyHandler(nil, nil, POSIXError(.ENOTSUP))
         }
@@ -346,19 +378,79 @@ final class FolderVolume: FSVolume, FSVolume.Operations, FSVolume.ReadWriteOpera
     func read(from item: FSItem, at offset: off_t, length: Int, into buffer: FSMutableFileDataBuffer,
               replyHandler: @escaping (Int, (any Error)?) -> Void) {
         guard let i = item as? FolderItem else { return replyHandler(0, POSIXError(.EIO)) }
-        let fd = open(i.path, O_RDONLY)
+        let fd = Darwin.open(i.path, O_RDONLY)
         guard fd >= 0 else { return replyHandler(0, lastError()) }
-        defer { close(fd) }
+        defer { Darwin.close(fd) }
         let n = buffer.withUnsafeMutableBytes { pread(fd, $0.baseAddress, min(length, $0.count), offset) }
         n < 0 ? replyHandler(0, lastError()) : replyHandler(n, nil)
     }
 
     func write(contents: Data, to item: FSItem, at offset: off_t, replyHandler: @escaping (Int, (any Error)?) -> Void) {
         guard let i = item as? FolderItem else { return replyHandler(0, POSIXError(.EIO)) }
-        let fd = open(i.path, O_WRONLY)
+        let fd = Darwin.open(i.path, O_WRONLY)
         guard fd >= 0 else { return replyHandler(0, lastError()) }
-        defer { close(fd) }
+        defer { Darwin.close(fd) }
         let n = contents.withUnsafeBytes { pwrite(fd, $0.baseAddress, $0.count, offset) }
         n < 0 ? replyHandler(0, lastError()) : replyHandler(n, nil)
+    }
+}
+
+// MARK: Kernel caches (plan B208)
+
+extension FolderVolume {
+    /// Once a second, compares each item the kernel holds with the folder and tells the kernel to drop what it keeps
+    /// of a changed one: its attributes (a file's size – without this a file grown on the host read cut off at its old
+    /// size) and, for a folder, the names in it (a file replaced on the host, `sed -i`, kept its old node). Nothing in
+    /// the guest learns of the host's changes otherwise – virtio-fs sends no notices. Cost: one lstat per held item
+    /// and second. OPEN: a notice from the host instead of looking.
+    fileprivate func startWatching() {
+        guard watch == nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "app.omaflake.guest.volumes.watch"))
+        timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(250))
+        timer.setEventHandler { [weak self] in self?.lookForChanges() }
+        watch = timer
+        timer.resume()
+    }
+
+    private func lookForChanges() {
+        lock.lock()
+        let held = Array(items.values)
+        lock.unlock()
+        var changed: [(FolderItem, gone: Bool)] = []
+        for item in held {
+            var st = stat()
+            let now = lstat(item.path, &st) == 0 ? Seen(st) : nil
+            lock.lock()
+            let before = item.seen
+            if now != before { item.seen = now }
+            lock.unlock()
+            if now != before, before != nil { changed.append((item, now == nil)) }
+        }
+        // Without the lock: the kernel may call back into the module (FSVolumeDataCacheHandler.h)
+        for (item, gone) in changed {
+            _ = setCacheState(for: item, cacheMode: .none, coherencyType: .noCache, action: gone ? .revoke : .invalidate)
+        }
+    }
+}
+
+// MARK: Kernel data cache (plan B208)
+
+/// The host changes the folder behind the guest's back, and nothing tells the guest's kernel: a volume without this
+/// protocol let the kernel keep a file's pages, size and name for as long as it liked – a file changed on the host
+/// read stale in the guest for many minutes (checked in a macOS 27 guest), while the virtio-fs mount below showed the
+/// change at once. So every item is opened without a kernel cache and each read and write goes through to the folder.
+extension FolderVolume: FSVolume.DataCacheHandler {
+    func open(_ item: FSItem, modes: FSVolume.OpenModes, cacheMode: FSVolume.DataCacheMode, context: FSContext,
+              replyHandler: @escaping (FSOpenItemResult?, (any Error)?) -> Void) {
+        replyHandler(FSOpenItemResult(grantedCoherency: .noCache), nil)
+    }
+
+    func close(_ item: FSItem, context: FSContext, replyHandler: @escaping () -> Void) {
+        replyHandler()
+    }
+
+    func upgrade(_ item: FSItem, cacheMode: FSVolume.DataCacheMode, context: FSContext,
+                 replyHandler: @escaping (FSUpgradeItemResult?, (any Error)?) -> Void) {
+        replyHandler(FSUpgradeItemResult(grantedCoherency: .noCache), nil)
     }
 }
