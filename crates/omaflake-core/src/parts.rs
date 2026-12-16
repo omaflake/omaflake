@@ -339,6 +339,37 @@ impl PartStore {
         out
     }
 
+    /// Takes the catalog's signatures for parts installed here at the same version and content before their author
+    /// signed them (plan B213: installing skips a part that is here already). Returns how many were taken.
+    pub fn adopt_signatures<'a>(&self, parts: impl IntoIterator<Item = CatalogPart<'a>>) -> usize {
+        let installed = self.installed();
+        let mut adopted = 0;
+        for part in parts {
+            let (Some(have), Some(folder), Some((author, _, _))) =
+                (installed.get(part.id), self.folder(part.id), self.kind.parse_id(part.id))
+            else {
+                continue;
+            };
+            if have.version != part.version || !have.hash.eq_ignore_ascii_case(part.hash) {
+                continue;
+            }
+            let signed = crate::signing::adopt(
+                &self.paths,
+                &folder,
+                &author,
+                self.kind.into(),
+                part.id,
+                part.version,
+                part.hash,
+                part.signature,
+            );
+            if signed.unwrap_or(false) {
+                adopted += 1;
+            }
+        }
+        adopted
+    }
+
     /// Downloads a part from a catalog and keeps it; a newer version replaces the installed one. `check` reads the
     /// downloaded folder before it is kept (a part this omaflake cannot read is not installed). Returns its folder.
     pub fn install(
@@ -529,6 +560,15 @@ pub fn install_recipe_parts(
     Ok(installed)
 }
 
+/// Takes a catalog's signatures for every recipe, module, key binding set and look installed here unsigned with the
+/// same content (plan B213) – after each fetch of a catalog. Returns how many were taken.
+pub fn adopt_catalog_signatures(paths: &Paths, catalog: &crate::recipe_sources::RecipeCatalog) -> usize {
+    crate::recipe_sources::RecipeLibrary::new(paths.clone()).adopt_signatures(catalog)
+        + PartStore::new(paths.clone(), PartKind::Module).adopt_signatures(catalog.modules.iter().map(|m| m.part()))
+        + PartStore::new(paths.clone(), PartKind::Keymap).adopt_signatures(catalog.keymaps.iter().map(|k| k.part()))
+        + PartStore::new(paths.clone(), PartKind::Look).adopt_signatures(catalog.looks.iter().map(|l| l.part()))
+}
+
 /// The enabled remote sources' catalogs, read now, the official one last when it is not among them (for
 /// `install_recipe_parts` outside the core service, which keeps the catalogs it fetched)
 pub fn fetch_part_catalogs(
@@ -563,6 +603,61 @@ pub(crate) fn sample_file() -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Plan B213: a part installed before its author signed it takes the catalog's signature – only at the installed
+    /// version and content. The signature is a throwaway key's (`ssh-keygen -Y sign -n omaflake`) over
+    /// `signing::message(Module, "alice.nixos.tool", "1.0.0", HASH)`, HASH the hash of a folder with `module.toml` "x\n".
+    #[test]
+    fn installed_parts_adopt_a_later_signature() {
+        const HASH: &str = "7466f26bdb95b75f27e9de65999fe2d3c73136ed21d17847086f62ee69288063";
+        const SIGNATURE: &str = "-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgl23j/a3vu0i1Gu7U85TFWCshbr
+VccSfhnvU2XVcE/goAAAAIb21hZmxha2UAAAAAAAAABnNoYTUxMgAAAFMAAAALc3NoLWVk
+MjU1MTkAAABAQGpFy3NxhljaBt1ljzhgJD5DVVsE1qZe4JzMRS/RNIIOam23W9zJjCMuMm
+PbU4J2PAupHj2Qjn30ex7/f7OVCQ==
+-----END SSH SIGNATURE-----
+";
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::new(dir.path().to_path_buf(), None);
+        let store = PartStore::new(paths.clone(), PartKind::Module);
+        let folder = store.folder("alice.nixos.tool").unwrap();
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("module.toml"), "x\n").unwrap();
+        assert_eq!(PartStore::folder_hash(&folder).as_deref(), Some(HASH));
+        let at = |version: &str| InstalledPart {
+            source: "github:alice/catalog@main".into(),
+            version: version.into(),
+            hash: HASH.into(),
+            installed: omaflake_sdk::time::Date::now(),
+        };
+        let part = |version: &'static str, signature: Option<&'static str>| CatalogPart {
+            id: "alice.nixos.tool",
+            path: "modules/alice/nixos/tool",
+            version,
+            hash: HASH,
+            files: &[],
+            signature,
+        };
+        let sig = crate::signing::signature_file(&folder);
+        // Another version installed: not this entry's
+        store.save(&BTreeMap::from([("alice.nixos.tool".to_string(), at("0.9.0"))])).unwrap();
+        assert_eq!(store.adopt_signatures([part("1.0.0", Some(SIGNATURE))]), 0);
+        // The same version and content: taken once; without a signature nothing happens
+        store.save(&BTreeMap::from([("alice.nixos.tool".to_string(), at("1.0.0"))])).unwrap();
+        assert_eq!(store.adopt_signatures([part("1.0.0", None)]), 0);
+        assert_eq!(store.adopt_signatures([part("1.0.0", Some(SIGNATURE))]), 1);
+        assert_eq!(fs::read_to_string(&sig).unwrap(), SIGNATURE);
+        assert_eq!(store.adopt_signatures([part("1.0.0", Some(SIGNATURE))]), 0);
+        let mark = crate::signing::of_folder(
+            &paths,
+            "alice",
+            crate::signing::SignedKind::Module,
+            "alice.nixos.tool",
+            "1.0.0",
+            &folder,
+        );
+        assert!(mark.is_some_and(|m| m.known));
+    }
 
     /// The real catalog next to this checkout (../catalog) as a source: a recipe's parts are installed from it – every
     /// file checked against catalog.json –, and then nothing it is made of is missing. Skipped without the checkout.

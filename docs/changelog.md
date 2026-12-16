@@ -13,6 +13,12 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Fixed
+
+- Recipes, modules, key bindings and looks installed before 0.9.4 showed as "unverified" although the catalog signs
+  them now: when omaflake reads the catalogs (Refresh, `omaf recipes available`), what is installed with the content
+  of a signed entry takes its signature and shows as verified.
+
 ## [0.9.4] – 2026-12-16
 
 ### Added

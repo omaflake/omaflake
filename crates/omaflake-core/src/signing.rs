@@ -322,6 +322,35 @@ pub fn check_folder(
     AuthorKeys::new(paths.clone()).check(author, kind, id, version, &hash, Some(&signature))
 }
 
+/// Takes a catalog's signature for a folder installed before its author signed it (plan B213): installing skips what
+/// is here already, so without this a recipe or part installed before 0.9.4 would never show as verified. Only when
+/// the folder has no signature yet, its content is the entry's (`hash`) and the signature is valid for it. Returns
+/// whether the signature was written.
+#[allow(clippy::too_many_arguments)]
+pub fn adopt(
+    paths: &Paths,
+    folder: &Path,
+    author: &str,
+    kind: SignedKind,
+    id: &str,
+    version: &str,
+    hash: &str,
+    signature: Option<&str>,
+) -> Result<bool> {
+    let Some(signature) = signature else { return Ok(false) };
+    if !folder.is_dir() || signature_file(folder).exists() {
+        return Ok(false);
+    }
+    if crate::parts::PartStore::folder_hash(folder).as_deref() != Some(hash.to_lowercase().as_str()) {
+        return Ok(false);
+    }
+    if AuthorKeys::new(paths.clone()).check(author, kind, id, version, hash, Some(signature)).is_none() {
+        return Ok(false);
+    }
+    keep_signature(folder, Some(signature))?;
+    Ok(true)
+}
+
 /// Writes (or, with None, removes) the signature beside an installed folder
 pub fn keep_signature(folder: &Path, signature: Option<&str>) -> Result<()> {
     let file = signature_file(folder);

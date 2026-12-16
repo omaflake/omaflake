@@ -2166,6 +2166,13 @@ impl Server {
                 .collect();
             handles.into_iter().filter_map(|h| h.join().ok()).collect()
         });
+        // What was installed before its author signed it takes the signature now (plan B213)
+        let paths = self.paths();
+        for (_, catalog) in &results {
+            if let Ok(catalog) = catalog {
+                crate::parts::adopt_catalog_signatures(&paths, catalog);
+            }
+        }
         let mut c = lock(&self.inner.catalogs);
         c.catalogs.clear();
         c.errors.clear();

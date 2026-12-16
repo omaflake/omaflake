@@ -414,6 +414,8 @@ pub fn available(a: &cli::RecipesAvailable) -> Outcome {
                 continue;
             }
         };
+        // What was installed before its author signed it takes the signature now (plan B213)
+        omaflake_core::parts::adopt_catalog_signatures(&env.paths, &catalog);
         println!("{} – {}{}", catalog.source.name, s.display_name(), if s.is_official() { " (official)" } else { "" });
         for r in
             catalog.recipes.iter().filter(|r| (show_lab || !r.lab.unwrap_or(false)) && (a.all_systems || r.runs_here()))

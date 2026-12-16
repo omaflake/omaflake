@@ -923,6 +923,34 @@ impl RecipeLibrary {
 
     // MARK: Install and remove
 
+    /// Takes the catalog's signatures for recipes installed here with the same content before their author signed
+    /// them (plan B213: `install` skips a recipe that is here already). Returns how many were taken.
+    pub fn adopt_signatures(&self, catalog: &RecipeCatalog) -> usize {
+        let mut adopted = 0;
+        for r in catalog.recipes.iter().filter(|r| r.signature.is_some()) {
+            // The installed folder is named by omaflake's content hash; the author signs the catalog's (its version)
+            let Some(folder) = self.folder(&RecipeId::make_with_hash(&r.id, &r.content_hash(), OmaflakeId::LENGTH))
+            else {
+                continue;
+            };
+            let hash = r.catalog_hash();
+            let signed = crate::signing::adopt(
+                &self.paths,
+                &folder,
+                &r.author,
+                crate::signing::SignedKind::Recipe,
+                &r.id,
+                &hash,
+                &hash,
+                r.signature.as_deref(),
+            );
+            if signed.unwrap_or(false) {
+                adopted += 1;
+            }
+        }
+        adopted
+    }
+
     /// Downloads a recipe, checking every file's size and SHA-256 (what it is made of – modules, key bindings, its
     /// look – the caller installs: `RecipeParts`). A recipe whose content is here already (any source) is not
     /// downloaded again; a new version replaces the older one of the same source (its line), images built from that
@@ -1814,6 +1842,57 @@ mod tests {
         assert_eq!(r.description_in(Some("fr")), "en");
         assert_eq!(r.description_in(None), "en");
         assert_eq!(r.runs_here(), Platform::host_system(GuestKind::Nixos) == Some("aarch64-linux"));
+    }
+
+    /// Made with a throwaway key (`ssh-keygen -t ed25519`, then `ssh-keygen -Y sign -n omaflake`) over
+    /// `signing::message(Recipe, "someone.nixos.rust", h, h)`, h the catalog hash of `two_recipes`' second recipe
+    const RUST_SIGNATURE: &str = "-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgl23j/a3vu0i1Gu7U85TFWCshbr
+VccSfhnvU2XVcE/goAAAAIb21hZmxha2UAAAAAAAAABnNoYTUxMgAAAFMAAAALc3NoLWVk
+MjU1MTkAAABAid9SIXrXEh07eohJnWNjNLzzM34UEzWHzZC/aynwOikva6Uo/BVZ/GLtm/
+W2279nxjsIQTHbVXZ8GwfXvtRVDw==
+-----END SSH SIGNATURE-----
+";
+
+    /// Plan B213: a recipe installed before its author signed it takes the catalog's signature once a catalog with it
+    /// is read – only for the same content, only once, never for a folder whose files changed since
+    #[test]
+    fn installed_recipes_adopt_a_later_signature() {
+        use crate::signing::{SignedKind, check_folder, signature_file};
+        let (_t, paths) = temp_paths();
+        keeping(&paths);
+        let src = paths.root.join("source");
+        let mut recipes = two_recipes(&src);
+        let source = RecipeSource::new(RecipeSourceKind::Folder, &src.to_string_lossy(), None, None, None);
+        let lib = RecipeLibrary::new(paths.clone());
+        let client = SourceClient::new(source, None);
+        let minimal = lib.install("omaflake/nixos/minimal", &catalog(&recipes), &client).unwrap()[0].clone();
+        let rust = lib.install("someone/nixos/rust", &catalog(&recipes), &client).unwrap()[0].clone();
+        let folder = paths.recipes().join(&rust);
+        let check = || check_folder(&paths, "someone", SignedKind::Recipe, "someone.nixos.rust", "", &folder);
+        assert!(check().is_none(), "installed unsigned");
+
+        // The catalog signs it later (v6): installing again changes nothing – it is here already
+        recipes[1]["signature"] = json!(RUST_SIGNATURE);
+        let signed = {
+            let json = json!({"$schema": "https://omaflake.dev/schema/catalog/v6.json", "source": {"name": "test"},
+                              "recipes": recipes});
+            RecipeCatalog::decode(&serde_json::to_vec(&json).unwrap()).unwrap()
+        };
+        assert_eq!(signed.recipes[1].signature.as_deref(), Some(RUST_SIGNATURE));
+        assert!(lib.install("someone/nixos/rust", &signed, &client).unwrap().is_empty());
+        assert!(check().is_none());
+        // Reading the catalog takes the signature: verified now; the unsigned recipe stays as it is
+        assert_eq!(lib.adopt_signatures(&signed), 1);
+        assert!(check().is_some_and(|s| matches!(s, crate::signing::Signed::Verified(_))));
+        assert!(!signature_file(&paths.recipes().join(&minimal)).exists());
+        assert_eq!(lib.adopt_signatures(&signed), 0, "only once");
+
+        // A folder whose files changed since it was installed takes nothing
+        crate::trash::Disposal::delete(&[&signature_file(&folder)]).unwrap();
+        fs::write(folder.join("recipe.toml"), "changed").unwrap();
+        assert_eq!(lib.adopt_signatures(&signed), 0);
+        assert!(!signature_file(&folder).exists());
     }
 
     /// A local catalog folder as source: installing checks every file and refuses anything but recipe.toml; staging

@@ -538,6 +538,9 @@ OPEN where it is described:
    and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
    script against a stub); the app, its client ID and a real run OPEN – B212.*
 
+**After 0.9.4 (branch `b213-adopt-signatures`, not merged):** B213 – recipes and parts installed before 0.9.4
+take the signed catalog's signatures when the catalogs are fetched, so they show as "verified".
+
 **Release 0.9.4 (2026-12-16):** B186 (SSH trust within a network), B188 (vaults), B193 (ports of other VMs in macOS
 VMs through a root service), B210 (microphone and camera in unchained macOS VMs: TCC entries), B211 (signatures of
 authors, a content hash per part, "unverified" and its setting; omaflake's key ships with omaflake), B212 (GitHub
@@ -1377,6 +1380,24 @@ first use); the module's script itself (as built, run in the guest) wrote both r
 Not checked: the daemon's own run at boot in an image built after the container finding (the image of the check had
 the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
 microphone was off; TCC was the question); the camera (the same path).
+
+**B213 (2026-12-17, found by the maintainer after installing 0.9.4): recipes installed before 0.9.4 show as
+"unverified".** *Why:* installing writes an author's signature beside the installed folder only when it downloads
+the recipe or part; `RecipeLibrary::install` returns early for content that is here already, and `PartStore::install`
+is not called for a part at its installed version. So everything installed before the catalog was signed (v6) never
+got a signature: on the maintainer's Mac every recipe showed "⚠ unverified", eight of them with exactly the content of
+the signed entry, and the modules showed no mark at all (only `github-runner` 3.0.0, installed with 0.9.4, was
+"verified"). *Fix:* each fetch of the catalogs – the core service's `fetch_catalogs` (Refresh, the first look at the
+catalog) and `omaf recipes available`, which reads them itself – takes the catalog's signature for every recipe, module, key binding set and
+look installed here without one – only when the installed folder's hash is the entry's (and for a part, the installed
+version and hash are the entry's) and the signature is valid for it (`signing::adopt`, `RecipeLibrary::adopt_signatures`,
+`PartStore::adopt_signatures`, `parts::adopt_catalog_signatures`). Older recipe versions stay
+unverified; a copy from a local folder with the signed content takes the signature too (the content counts, not
+the source). *Built, checked with tests* (`installed_recipes_adopt_a_later_signature`,
+`installed_parts_adopt_a_later_signature`: taken once, never for other content or another version).
+*Checked* with a copy of the maintainer's data folder (`VM_HOME`, the development `omaf`, 2026-12-17): before,
+`minimal` and `xcode` "unverified" and only the two `github-runner` modules signed; after `omaf recipes available`
+every recipe (`xcode`'s copy from a local folder too: its content is the signed entry's) and all 30 modules and the key binding set "verified". OPEN: the app's Refresh with the fix.
 
 **B212 (2026-12-16, the maintainer's decision; built for 0.9.4): GitHub runners through an omaflake GitHub App,
 several runners per VM.** *Why:* GitHub's hosted macOS runners are congested; the maintainer's projects span ten
