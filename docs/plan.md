@@ -535,7 +535,8 @@ OPEN where it is described:
    (tunnels, container ports) OPEN – a design of its own. B188's vaults built and checked on the Mac (macOS; Linux's
    gocryptfs not tried); protected VMs and Touch ID OPEN.*
 10. *B212, GitHub runners through omaflake's GitHub App* (the maintainer, 2026-12-16): signed in once, several orgs
-   and runners per VM, repositories only through runner groups. *See B212.*
+   and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
+   script against a stub); the app, its client ID and a real run OPEN – B212.*
 
 **To do at the 0.9.4 release (the order matters – the released 0.9.3 must keep working until then):**
 1. Before the tag: the maintainer makes omaflake's key (`ssh-keygen -t ed25519 -N "" -C omaflake-catalog -f
@@ -1421,6 +1422,19 @@ the runner endpoints need "admin access to the organization" and, for apps, the 
 more groups (and limiting one to selected repositories) need GitHub Team – so on Free a runner serves every
 repository of its organisation. OPEN: whether the registration-token endpoint takes a GitHub App's user access token
 (the docs page does not say) – the first real sign-in shows it.
+
+*Built (2026-12-16):* omaflake 002b6c4 – `github.rs` (device flow, refresh without a secret, installations and runner
+groups, registration and removal tokens, deregistering a removed VM's runners), API `github.*` and the job
+`github-sign-in`, Settings → GitHub in the app, `omaf ui` and the Linux app, `omaf github`, the field type with a row
+per organisation in the New VM form and a VM's settings, `omaf settings --set runners=<org>[:<n>[:<group>]],…`,
+module/v5, setup/v2, github/v1. Catalog 1013ee6 – github-runner 3.0.0 for macOS and NixOS. *Checked:* unit tests with
+a fake GitHub (sign-in, tokens only in the store, refresh with the client ID alone, tokens per organisation, a removed
+VM's runners and no others deleted), the form's rows, the settings section; the scripts built with shellcheck for
+aarch64-darwin and aarch64-linux; the guest's multi-runner code run against a stub `config.sh` (register, leave as it
+is, group changed, fewer, none); the core reads module 3.0 from the catalog; a device-flow start against GitHub with a
+made-up client ID ends with GitHub's "Not Found". *OPEN:* the app (the maintainer), its client ID in
+`github::CLIENT_ID` and `APP_PAGE`, a real sign-in and runners on GitHub, x86_64-linux built, the in-place upgrade
+(B178) of a VM with runners (its `~/.github-runners` stays – nothing re-registers).
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
 optional author's signature.** The maintainer: "Echtheit von Rezepten: Inhalts-Hash. Solange man einer Quelle
