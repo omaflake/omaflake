@@ -37,7 +37,7 @@ omaflake-tui = { path = "crates/omaflake-tui", version = "0.9.2" }
 omaflake-i18n = { path = "crates/omaflake-i18n", version = "0.9.2" }
 omaflake-macros = { path = "crates/omaflake-macros", version = "0.9.2" }
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 toml = "=1.2.1"
 # Dates (plan B167: replaces chrono, RUSTSEC-2026-0543); the local time zone from the system's zoneinfo
 jiff = { version = "=0.2.42", default-features = false, features = ["std", "serde", "tz-system", "tzdb-zoneinfo"] }

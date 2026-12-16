@@ -23,6 +23,7 @@ SECURITY_FIXES: dict = {
     # ("crate", "1.2.3"): "RUSTSEC-YYYY-NNNN",
     ("ctutils", "0.4.4"): "RUSTSEC-2026-0385",
     ("rustls-webpki", "0.103.16"): "RUSTSEC-2026-0382",
+    ("serde_json", "1.0.157"): "RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659",
 }
 # omaflake's own exceptions: a version younger than two weeks that the code needs, with the reason and the date it is
 # two weeks old – remove the entry then.
