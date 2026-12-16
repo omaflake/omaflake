@@ -517,15 +517,16 @@ OPEN where it is described:
 5. *B204's leftovers:* the `/tmp` socket fallback; a CI job that builds an image and boots it; `CoreEndToEndTests` in
    CI (done for 0.9.0 – checked again). *Built, checked locally; the CI job's first run OPEN (needs a push).*
 6. *The GitHub runner modules:* a real registration with the current modules (a registration token from the
-   maintainer), the default name `<vm>@<host>`, `github-runner-remove`. *The name: in 0.9.2. Registration and removal
-   OPEN – they need a registration and a removal token from the maintainer.*
+   maintainer), the default name `<vm>@<host>`, `github-runner-remove`. *The name: in 0.9.2. Registration and removal:
+   not to be tested again – the maintainer uses the runners in other projects (2026-12-16).*
 7. *Never tried on the Mac:* the OPEN items of B164, B178–B185 and docs/linux.md that a Mac can check. *B179's names
    from macOS guests checked; B180's forwards in macOS guests fail (B193). OPEN: B178 (would upgrade one of the
    maintainer's VMs), B181/B185 (clicking in the app), B183/B184, NixOS guests (the only NixOS VM is a registered
    runner).*
 8. *B210:* why TCC gives no microphone to ad hoc signed programs in unchained guests. *Cause found: with AMFI out
    of the way every process is a platform binary, tccd lets only Apple-signed ones prompt; the remedy OPEN.*
-9. *Proposals B186 (SSH trust and tunnels) and B188 (vaults):* not decided – asked, not built.
+9. *Proposals B186 (SSH trust and tunnels) and B188 (vaults):* the maintainer, 2026-12-16: build them ("Alles
+   andere umsetzen").
 
 **Release 0.9.0 (2026-12-06):** B204 (the review: parts are data, one write path through the
 service, one client state machine, releases not checked twice – and its leftovers: QEMU from the release's tag, commas
@@ -653,7 +654,9 @@ help a booting target, not this. Ways out (not built, the maintainer's call): th
 bundle ID; macOS asks once "find devices on your local network", the user allows – OPEN whether that holds in
 clones and unchained guests, and whether the prompt comes for an ad hoc app); a root launch daemon for the forwards
 alone (Apple exempts launchd daemons – not checked here, sudo in the guest needs the password; BM25's notice); or
-the forward's bytes through the agent's port and the Mac (no local network in the guest at all, slower). Also OPEN: `DOCKER_HOST` for
+the forward's bytes through the agent's port and the Mac (no local network in the guest at all, slower).
+*Decided (the maintainer, 2026-12-16):* the root daemon – a small launch daemon makes the connections and hands them
+to the agent; if Apple's exemption does not hold in a built image, through the Mac instead. Also OPEN: `DOCKER_HOST` for
 apps started from the Finder in a macOS VM (nix-darwin's `launchctl setenv` at activation is gone after the login;
 a launch agent would bring BM25's notice).
 
@@ -1273,6 +1276,8 @@ entry in TCC, omaflake Sound (B209) and the agent's checks included. Proposals, 
 the entries (TCC.db, root, SIP is off – needs the client's code requirement) for omaflake's own programs and the
 apps a recipe names; or say in the app that unchained VMs give no microphone to apps that ask for it. OPEN: which, the
 maintainer's call; whether an entry written that way is honoured (sudo in the guest needs the user's password).
+*Decided (the maintainer, 2026-12-16):* TCC entries – in unchained guests omaflake writes microphone and camera
+entries for its own programs and the apps a recipe names; if tccd does not honour them, a hint in the app.
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
 optional author's signature.** The maintainer: "Echtheit von Rezepten: Inhalts-Hash. Solange man einer Quelle
@@ -1307,6 +1312,10 @@ signed with a throwaway key: all 46 entries signed and written into a v6 catalog
 lost its signature with a warning. OPEN: omaflake's own key (the maintainer makes it and signs the official catalog;
 it could then ship with omaflake as the `omaflake` author's known key instead of trusting the first one seen);
 signatures with other key types (RSA, ECDSA, security keys `sk-ssh-ed25519`).
+*Decided (the maintainer, 2026-12-16):* omaflake gets a key of its own; asked whether it is best signed in CI with a
+GitHub secret – proposed: a workflow in omaflake/catalog on main, behind an environment `catalog-signing` with the
+maintainer's approval (the secret only there, actions pinned), runs `catalog.py sign` and commits the signatures back;
+the maintainer makes the key and sets the secret; omaflake ships its public key as the `omaflake` author's.
 *The maintainer's addition (2026-12-16):* "Es soll in den Einstellungen einen Schalter für das Zulassen von
 unverified Autoren geben (ähnlich wie lab Rezepte), der standarmäßig vor Rezepten von nicht verifizierte Autoren
 warnt. Diese Warnung kann man mit dem Schalter deaktivieren." *Built:* config.json `allowUnverifiedAuthors` (settings
