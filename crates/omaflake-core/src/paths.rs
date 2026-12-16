@@ -77,7 +77,7 @@ impl Paths {
             return Paths::new(custom, None);
         }
         let config = Self::default_home().join("config.json");
-        let home = Settings::load_file(&config).home.map(|h| PathBuf::from(expand_tilde(&h)));
+        let home = Settings::peek_file(&config).home.map(|h| PathBuf::from(expand_tilde(&h)));
         Paths::new(home.unwrap_or_else(Self::default_home), Some(config))
     }
 
@@ -514,6 +514,18 @@ impl Settings {
         value
     }
 
+    /// The settings as they are, without bringing an older file up to date on disk – for a look at one value (the data
+    /// folder, the nix binary). Found with 0.9.4: `Paths::standard()` used `load_file`, so a test that only asked where
+    /// the data folder is rewrote the user's own ~/.omaflake/config.json in the new format, which the installed
+    /// omaflake then refused ("config.json has version 8").
+    pub fn peek_file(file: &Path) -> Settings {
+        fs::read(file)
+            .ok()
+            .and_then(|data| Self::FILE_FORMAT.decode::<Settings>(&data).ok())
+            .map(|(value, _)| value)
+            .unwrap_or_default()
+    }
+
     /// What is wrong with the settings file (None: readable, or none there) – shown as a warning, since every command
     /// works with the defaults until it is corrected
     pub fn problem(paths: &Paths) -> Option<String> {
@@ -647,6 +659,16 @@ pub(crate) mod tests {
         let s = Settings { flake: Some("github:omaflake/omaflake?dir=flavors".into()), ..Default::default() };
         s.save(&paths).unwrap();
         assert_eq!(Settings::migrate_recipes_folder(&paths), None);
+    }
+
+    /// A look at one value leaves an older file as it is (see `peek_file`)
+    #[test]
+    fn peeking_does_not_rewrite_older_settings() {
+        let (_t, p) = temp_paths();
+        let old = br#"{"$schema":"https://omaflake.dev/schema/settings/v7.json","home":"/elsewhere"}"#;
+        fs::write(&p.config_file, old).unwrap();
+        assert_eq!(Settings::peek_file(&p.config_file).home.as_deref(), Some("/elsewhere"));
+        assert_eq!(fs::read(&p.config_file).unwrap(), old.to_vec());
     }
 
     #[test]

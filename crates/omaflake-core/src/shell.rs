@@ -194,7 +194,7 @@ impl Shell {
             return Ok(name.to_string());
         }
         if name == "nix"
-            && let Some(custom) = Settings::load(&Paths::standard()).nix
+            && let Some(custom) = Settings::peek_file(&Paths::standard().config_file).nix
         {
             return Ok(expand_tilde(&custom));
         }

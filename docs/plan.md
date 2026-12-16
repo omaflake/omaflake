@@ -1328,6 +1328,10 @@ Recipes only, as the decision says (modules, key bindings and looks: "verified" 
 another key than the one known keeps its "other key" warning either way – it says the key changed, not that nobody
 signed. Consequence: while the official catalog is not signed, every recipe warns by default – so the catalog should
 be signed (omaflake's own key, above) before 0.9.4 is released and the catalog writes v6.
+*Found with settings v8 (2026-12-16):* `cargo test` rewrote the developer's own `~/.omaflake/config.json` as v8, and
+the installed 0.9.2 refused it – `Paths::standard()` (and the nix lookup) loaded the settings with `load_file`, which
+writes an older file back in the new format. A look at one value now reads without writing (`Settings::peek_file`;
+test); checked: the whole Rust and Swift test suites leave a v7 config.json untouched.
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
