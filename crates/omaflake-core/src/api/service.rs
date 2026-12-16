@@ -5,7 +5,9 @@
 //! the same `Server`.
 //!
 //! - The socket is `<data folder>/run/omaf.sock`; a path longer than a Unix socket takes falls back to
-//!   `$XDG_RUNTIME_DIR` (Linux) or `$TMPDIR` (macOS) with a hash of the data folder, last `/tmp` (`socket_path`).
+//!   `$XDG_RUNTIME_DIR` (Linux) or `$TMPDIR` (macOS) with a hash of the data folder, last a folder of the user's own
+//!   in `/tmp` (`/tmp/omaflake-<uid>`, 0700 – never the shared `/tmp` itself, where another user could make the path
+//!   first; `socket_path`).
 //! - Mode 0600, and a connection from another user is closed at once (peer credentials).
 //! - `<socket>.lock` (flock) refuses a second service on the same socket; a socket file without a service behind it
 //!   is replaced.
@@ -59,7 +61,7 @@ fn fits(path: &Path) -> bool {
     path.as_os_str().len() <= MAX_SOCKET_PATH
 }
 
-/// `<base>/omaflake-<hash>.sock`, else `/tmp/omaflake-<uid>-<hash>.sock` – the hash of the data folder keeps two
+/// `<base>/omaflake-<hash>.sock`, else `/tmp/omaflake-<uid>/<hash>.sock` – the hash of the data folder keeps two
 /// data folders (`VM_HOME`) apart
 fn fallback_socket(root: &Path, base: Option<PathBuf>) -> PathBuf {
     use sha2::{Digest, Sha256};
@@ -73,7 +75,44 @@ fn fallback_socket(root: &Path, base: Option<PathBuf>) -> PathBuf {
     }
     // SAFETY: getuid cannot fail
     let uid = unsafe { libc::getuid() };
-    PathBuf::from(format!("/tmp/omaflake-{uid}-{hash}.sock"))
+    private_tmp(uid).join(format!("{hash}.sock"))
+}
+
+/// `/tmp/omaflake-<uid>`: the user's own folder in the shared `/tmp` (plan B204). /tmp is writable by everyone (sticky):
+/// a socket or lock file put right there could be made first by another user, and a client would talk to their
+/// service. The folder is made 0700; one that is there already must be a real folder (no link), the user's, and
+/// closed to others – else `bind` refuses it (`check_private`).
+pub(crate) fn private_tmp(uid: u32) -> PathBuf {
+    PathBuf::from(format!("/tmp/omaflake-{uid}"))
+}
+
+/// Makes the folder a fallback socket lives in, if it is in `/tmp/omaflake-<uid>`, and checks it is the user's alone
+fn check_private(socket: &Path) -> crate::Result<()> {
+    // SAFETY: getuid cannot fail
+    let uid = unsafe { libc::getuid() };
+    let dir = private_tmp(uid);
+    if socket.parent() != Some(dir.as_path()) {
+        return Ok(());
+    }
+    ensure_private(&dir, uid)
+}
+
+/// Makes `dir` (0700) or checks the one there: a real folder, owned by `uid`, closed to group and others
+fn ensure_private(dir: &Path, uid: u32) -> crate::Result<()> {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+    match std::fs::DirBuilder::new().mode(0o700).create(dir) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(Error::from(e).context(format!("{}: ", dir.display()))),
+    }
+    let meta = std::fs::symlink_metadata(dir).map_err(|e| Error::from(e).context(format!("{}: ", dir.display())))?;
+    if !meta.file_type().is_dir() || meta.uid() != uid || meta.mode() & 0o077 != 0 {
+        return Err(vm_err!(
+            "{} is not a folder of yours alone – omaflake does not put its socket there; remove it, or use a shorter data folder",
+            dir.display()
+        ));
+    }
+    Ok(())
 }
 
 /// The lock file next to a socket
@@ -146,6 +185,7 @@ impl Listening {
         if !fits(path) {
             return Err(vm_err!("Socket path too long (over {MAX_SOCKET_PATH} bytes): {}", path.display()));
         }
+        check_private(path)?;
         let lock = FileLock::new(
             &lock_path(path),
             vm_err!(codes::IN_USE, "omaf serve already runs on {} – one service per data folder", path.display()),
@@ -501,12 +541,39 @@ mod tests {
         let other = fallback_socket(Path::new("/y"), Some(PathBuf::from("/run/user/1000")));
         assert_ne!(fallback, other);
         assert_eq!(fallback, fallback_socket(&long.root, Some(PathBuf::from("/run/user/1000"))));
-        // A base too long itself, or none: /tmp with the user id
+        // A base too long itself, or none: the user's own folder in /tmp
         let tmp = fallback_socket(&long.root, Some(PathBuf::from(format!("/{}", "t".repeat(100)))));
-        assert!(tmp.starts_with("/tmp") && fits(&tmp));
-        assert!(fallback_socket(&long.root, None).starts_with("/tmp"));
+        // SAFETY: getuid cannot fail
+        let mine = private_tmp(unsafe { libc::getuid() });
+        assert!(tmp.parent() == Some(mine.as_path()) && fits(&tmp));
+        assert!(fallback_socket(&long.root, None).starts_with(&mine));
         assert!(fits(&socket_path(&long)));
         assert_eq!(lock_path(Path::new("/a/omaf.sock")), PathBuf::from("/a/omaf.sock.lock"));
+    }
+
+    /// The fallback's folder in /tmp is made closed; one that is open, a link or not a folder is refused (plan B204)
+    #[test]
+    fn the_tmp_folder_must_be_the_users_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = tempfile::tempdir().unwrap();
+        // SAFETY: getuid cannot fail
+        let uid = unsafe { libc::getuid() };
+        let dir = t.path().join("omaflake-x");
+        ensure_private(&dir, uid).unwrap();
+        assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+        ensure_private(&dir, uid).unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(ensure_private(&dir, uid).is_err());
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(ensure_private(&dir, uid + 1).is_err(), "another user's");
+        let link = t.path().join("link");
+        std::os::unix::fs::symlink(&dir, &link).unwrap();
+        assert!(ensure_private(&link, uid).is_err());
+        let file = t.path().join("file");
+        std::fs::write(&file, "").unwrap();
+        assert!(ensure_private(&file, uid).is_err());
+        // Sockets elsewhere are not its business
+        assert!(check_private(Path::new("/x/run/omaf.sock")).is_ok());
     }
 
     #[test]
