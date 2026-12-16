@@ -1161,8 +1161,14 @@ ring that `ReadInput` takes 10 ms behind the newest. `omaflake-sound-default --i
 the VM has the microphone. *Checked* in `music` (**SIP on**, the plug-in built by `package.nix`, signed ad hoc,
 installed with sudo; the runner of this branch by hand): claps heard in the guest **24.0 ms** after the Mac (33 claps,
 23.8–25.9; VZ: 128.7) – the same caveat as there: the time stamp the device gives the samples. vsock from coreaudiod
-with SIP: works (1b closed). *OPEN:* an image built with the module (activation, codesign there, the helper after a
-start); long runs (drift over an hour, both directions); two clients at once; what happens when the guest's user
+with SIP: works (1b closed). *Image (2026-12-16):* `omaf build minimal --unchained` with this branch's flake
+(`VM_FLAKE`): the activation copied the bundle, sealed it ad hoc ("replacing existing signature" in the build log) and
+wrote the store marker; in a VM from that image coreaudiod loaded it (device with input and output, no hands), the
+helper's line made it the default output, system output and input, and sounds played in the VM reached the runner of
+this branch. Not seen: the core's own helper run after a start – the branch's service and the app's (the same
+version) kept restarting each other (B165), so the start lost its service before the helpers; the line itself was
+run by hand, as the unit test has it. *OPEN:* the helper after a start by the core (with `scripts/dev-app.sh` and
+its own data folder); an image with SIP on (built the same way, only not unchained); long runs (drift over an hour, both directions); two clients at once; what happens when the guest's user
 picks other devices (each start sets them back); the microphone in unchained guests (B210, TCC – not this path's).
 
 **B210 (2026-12-16, found while measuring B209): no microphone for ad hoc signed programs in unchained macOS guests.**
