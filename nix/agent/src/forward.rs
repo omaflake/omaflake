@@ -67,7 +67,7 @@ fn serve(listener: TcpListener, port: u16, targets: Arc<Mutex<HashMap<u16, Strin
 }
 
 /// Waits between tries to reach a target (plan B193): about 8 s in all
-const RETRIES: [Duration; 5] = [
+pub(crate) const RETRIES: [Duration; 5] = [
     Duration::from_millis(250),
     Duration::from_millis(500),
     Duration::from_secs(1),
@@ -78,7 +78,7 @@ const RETRIES: [Duration; 5] = [
 /// Connects to a target, trying again while it cannot be reached (plan B193): right after a VM's start its network
 /// card has no address yet ("No route to host"), a target VM may still be booting ("Connection refused"), and in macOS
 /// guests a connection was seen refused once and then not – the client waits a little instead of failing at once
-fn connect(to: &str, waits: &[Duration]) -> std::io::Result<TcpStream> {
+pub(crate) fn connect(to: &str, waits: &[Duration]) -> std::io::Result<TcpStream> {
     let mut last = None;
     for wait in std::iter::once(Duration::ZERO).chain(waits.iter().copied()) {
         std::thread::sleep(wait);
@@ -97,7 +97,11 @@ fn connect(to: &str, waits: &[Duration]) -> std::io::Result<TcpStream> {
 
 /// One connection to its target and back, until either side ends
 fn pass(client: TcpStream, to: &str) -> std::io::Result<()> {
-    let server = connect(to, &RETRIES)?;
+    // macOS guests: the connect daemon makes it (plan B193 – local network privacy refuses the agent's own)
+    let server = match crate::connector::connect_via_daemon(to) {
+        Some(made) => made?,
+        None => connect(to, &RETRIES)?,
+    };
     let _ = client.set_nodelay(true);
     let _ = server.set_nodelay(true);
     let (c2, s2) = (client.try_clone()?, server.try_clone()?);

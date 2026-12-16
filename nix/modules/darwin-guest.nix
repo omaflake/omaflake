@@ -89,7 +89,8 @@ in
     # helper (BM25), as the guest user. Whether CoreMIDI reaches the user's MIDI server from an SSH session: OPEN
     # (pbpaste does reach the pasteboard). Exits at once when the VM runs without the agent port.
     (pkgs.writeShellScriptBin "omaflake-agent-start" ''
-      pgrep -xq omaflake-agent && exit 0
+      # The user's own agent: the connect daemon (plan B193) is root's process of the same program
+      pgrep -xq -u "$(id -u)" omaflake-agent && exit 0
       # The log outlives restarts (/tmp is emptied at each): the last five starts are kept, so what the agent saw
       # before a restart that "fixed it" can still be read (plan B183)
       logs="$HOME/Library/Logs/omaflake"
@@ -304,6 +305,18 @@ in
   launchd.daemons.omaflake-network-cards.serviceConfig = {
     ProgramArguments = [ "/usr/sbin/networksetup" "-detectnewhardware" ];
     RunAtLoad = true;
+  };
+
+  # Ports of other VMs on localhost (plan B180, B193): macOS's local network privacy refuses the agent's connections to
+  # the other VMs – the agent runs in the user's session, started over SSH, and a program without a bundle ID cannot be
+  # asked for. Daemons launchd starts as root are exempt (Apple TN3179), so this one makes the connections – only into
+  # omaflake's networks, 10.231.0.0/16 – and hands the sockets to the agent (`omaflake-agent connect-daemon`,
+  # /var/run/omaflake-connect.sock). It waits for /nix/store like the volumes' daemon (plan B189).
+  launchd.daemons.omaflake-connect.serviceConfig = {
+    ProgramArguments = [ "/bin/sh" "-c" "/bin/wait4path /nix/store && exec ${omaflakeAgent}/bin/omaflake-agent connect-daemon" ];
+    RunAtLoad = true;
+    KeepAlive = true;
+    StandardErrorPath = "/var/log/omaflake-connect.log";
   };
 
   # Volumes (plan B187): folders of the host, one virtio-fs device each; its tag is the name the user gave the volume in

@@ -26,6 +26,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Fixed
 
+- Ports of other VMs on a macOS VM's localhost work: macOS's local network privacy refused the guest agent's
+  connections to the other VM ("No route to host"). In images built from this release a small system service makes
+  those connections, only into omaflake's networks, and hands them to the agent.
 - Ports of other VMs on a VM's localhost (`5432=docker`) no longer fail at once while the other VM cannot be reached
   yet (after a start, while it boots): the guest agent tries again for about eight seconds.
 - When the data folder's path is too long for a socket, the core service's socket no longer lies in the shared

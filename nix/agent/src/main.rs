@@ -26,6 +26,7 @@ mod b64;
 #[cfg_attr(target_os = "macos", path = "camera_mac.rs")]
 mod camera;
 mod clip;
+mod connector;
 mod diagnose;
 mod forward;
 mod h264;
@@ -897,6 +898,7 @@ fn main() {
             return;
         }
         Some("session") => return session::run(),
+        Some("connect-daemon") => return connector::run(),
         _ => {}
     }
     // OMAFLAKE_AGENT_PORT: another port, for checks on a Mac (`omaf-runner midi-check` hands it a pseudo-terminal)

@@ -656,7 +656,17 @@ clones and unchained guests, and whether the prompt comes for an ad hoc app); a 
 alone (Apple exempts launchd daemons – not checked here, sudo in the guest needs the password; BM25's notice); or
 the forward's bytes through the agent's port and the Mac (no local network in the guest at all, slower).
 *Decided (the maintainer, 2026-12-16):* the root daemon – a small launch daemon makes the connections and hands them
-to the agent; if Apple's exemption does not hold in a built image, through the Mac instead. Also OPEN: `DOCKER_HOST` for
+to the agent; if Apple's exemption does not hold in a built image, through the Mac instead.
+*Built and checked (2026-12-16):* `omaflake-agent connect-daemon` (`connector.rs`): a launch daemon
+(`org.nixos.omaflake-connect`, root, waits for /nix/store) on `/var/run/omaflake-connect.sock` (0666) takes
+"<host>:<port>", connects – only to 10.231.0.0/16, omaflake's networks – with the agent's retries and hands the socket
+back (SCM_RIGHTS); the agent's forwards use it where the socket is, else connect themselves (NixOS). Tests: a socket
+handed over and used, other addresses refused, no daemon → None. In a VM of an image built with it (`minimal`, SIP on)
+and `music` in one network, a forward to music's port 22: the SSH greeting came through, also from a later SSH session
+after the agent's own had ended – the case that failed before –, no "local network blocked" in the guest's log.
+Found there: the daemon is the same program, so `omaflake-agent-start` (`pgrep -xq omaflake-agent`) and the core's
+check after a start took it for the agent and never started the user's – both ask for the user's processes now
+(`pgrep -u "$(id -u)"`; checked in the guest). Also OPEN: `DOCKER_HOST` for
 apps started from the Finder in a macOS VM (nix-darwin's `launchctl setenv` at activation is gone after the login;
 a launch agent would bring BM25's notice).
 

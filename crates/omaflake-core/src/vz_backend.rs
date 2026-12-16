@@ -616,7 +616,8 @@ fn guest_helpers_command(c: &InstanceConfig) -> String {
         // maintainer's diagnosis, 0.7.4)
         checks.push("pgrep -f 'clipboard-agent-macos[.]py' >/dev/null".to_string());
     }
-    checks.push(format!("{{ [ ! -x {AGENT} ] || pgrep -xq omaflake-agent; }}"));
+    // `-u`: the user's own agent – the connect daemon (plan B193) is root's process of the same program
+    checks.push(format!("{{ [ ! -x {AGENT} ] || pgrep -xq -u \"$(id -u)\" omaflake-agent; }}"));
     parts.push(checks.join(" && "));
     parts.join("; ")
 }
@@ -1001,7 +1002,8 @@ pub(crate) mod tests {
     #[test]
     fn guest_helpers_start_the_agent_always_and_check_they_run() {
         let agent = "{ [ ! -x /run/current-system/sw/bin/omaflake-agent-start ] || /run/current-system/sw/bin/omaflake-agent-start; }";
-        let agent_runs = "{ [ ! -x /run/current-system/sw/bin/omaflake-agent-start ] || pgrep -xq omaflake-agent; }";
+        let agent_runs =
+            "{ [ ! -x /run/current-system/sw/bin/omaflake-agent-start ] || pgrep -xq -u \"$(id -u)\" omaflake-agent; }";
         let fav = "/run/current-system/sw/bin/omaflake-volumes-session";
         let mark = "/tmp/.omaflake-volumes-session";
         let agent = format!(
