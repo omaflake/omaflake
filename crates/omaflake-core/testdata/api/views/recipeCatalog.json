@@ -250,6 +250,19 @@
           "icon": "official",
           "id": "official",
           "tone": "accent"
+        },
+        {
+          "help": {
+            "key": "Its author has not signed it – nobody vouches that it comes from them. Settings → Allow unverified authors turns this warning off.",
+            "text": "Its author has not signed it – nobody vouches that it comes from them. Settings → Allow unverified authors turns this warning off."
+          },
+          "icon": "warning",
+          "id": "verified",
+          "label": {
+            "key": "unverified",
+            "text": "unverified"
+          },
+          "tone": "warning"
         }
       ],
       "detail": {
@@ -406,6 +419,19 @@
       ],
       "author": "lab",
       "badges": [
+        {
+          "help": {
+            "key": "Its author has not signed it – nobody vouches that it comes from them. Settings → Allow unverified authors turns this warning off.",
+            "text": "Its author has not signed it – nobody vouches that it comes from them. Settings → Allow unverified authors turns this warning off."
+          },
+          "icon": "warning",
+          "id": "verified",
+          "label": {
+            "key": "unverified",
+            "text": "unverified"
+          },
+          "tone": "warning"
+        },
         {
           "help": {
             "key": "Development recipe (developer mode)",

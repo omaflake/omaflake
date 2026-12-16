@@ -214,9 +214,44 @@ pub fn signature_badge(signature: Option<&omaflake_sdk::types::SignatureDto>) ->
     })
 }
 
+/// A recipe's signature badge (plan B211): as `signature_badge`, and without a signature a warning "unverified" –
+/// unless the setting `allowUnverifiedAuthors` is on. A warning only: such a recipe is used as any other.
+pub fn recipe_signature_badge(
+    signature: Option<&omaflake_sdk::types::SignatureDto>,
+    allow_unverified: bool,
+) -> Option<Badge> {
+    match signature {
+        Some(_) => signature_badge(signature),
+        None if allow_unverified => None,
+        None => Some(
+            Badge::new(
+                "verified",
+                "warning",
+                Text::new(
+                    "Its author has not signed it – nobody vouches that it comes from them. Settings → Allow unverified authors turns this warning off.",
+                ),
+                Tone::Warning,
+            )
+            .label(Text::new("unverified")),
+        ),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Plan B211: an unsigned recipe warns unless unverified authors are allowed; a signature is shown either way
+    #[test]
+    fn unsigned_recipes_warn_unless_allowed() {
+        let warning = recipe_signature_badge(None, false).unwrap();
+        assert_eq!((warning.icon.as_str(), warning.tone), ("warning", Tone::Warning));
+        assert!(recipe_signature_badge(None, true).is_none());
+        let known = omaflake_sdk::types::SignatureDto { fingerprint: "SHA256:x".into(), known: true };
+        assert_eq!(recipe_signature_badge(Some(&known), true).unwrap().tone, Tone::Accent);
+        let other = omaflake_sdk::types::SignatureDto { fingerprint: "SHA256:x".into(), known: false };
+        assert_eq!(recipe_signature_badge(Some(&other), true).unwrap().tone, Tone::Warning);
+    }
 
     #[test]
     fn actions_leave_out_what_is_unset() {

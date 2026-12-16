@@ -247,6 +247,25 @@
       {
         "enabled": true,
         "help": {
+          "key": "Off: a recipe whose author has not signed it carries a warning. On: no warning. Nothing else changes – such recipes are built and used as any other.",
+          "text": "Off: a recipe whose author has not signed it carries a warning. On: no warning. Nothing else changes – such recipes are built and used as any other."
+        },
+        "id": "allowUnverifiedAuthors",
+        "kind": "toggle",
+        "label": {
+          "key": "Allow unverified authors",
+          "text": "Allow unverified authors"
+        },
+        "set": {
+          "method": "settings.set",
+          "param": "allowUnverifiedAuthors",
+          "params": {}
+        },
+        "value": false
+      },
+      {
+        "enabled": true,
+        "help": {
           "key": "Shows the lab recipes – omaflake's development recipes with test app and debug tools, and recipes others mark with lab = true.",
           "text": "Shows the lab recipes – omaflake's development recipes with test app and debug tools, and recipes others mark with lab = true."
         },

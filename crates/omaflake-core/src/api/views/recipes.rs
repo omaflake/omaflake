@@ -266,7 +266,7 @@ pub(crate) fn row(ctx: &Ctx, r: &RecipeDto) -> RecipeRowView {
     }
     secondary.extend(r.distinction.clone());
     let mut badges = Vec::new();
-    badges.extend(super::common::signature_badge(r.signature.as_ref()));
+    badges.extend(super::common::recipe_signature_badge(r.signature.as_ref(), ctx.settings.allow_unverified_authors));
     if r.lab {
         badges.push(lab_badge());
     }
@@ -579,7 +579,7 @@ fn offered_row(ctx: &Ctx, r: &CatalogRecipeDto) -> OfferedRow {
     if official {
         badges.push(Badge::new("official", "official", Text::new("Official recipe"), Tone::Accent));
     }
-    badges.extend(super::common::signature_badge(r.signature.as_ref()));
+    badges.extend(super::common::recipe_signature_badge(r.signature.as_ref(), ctx.settings.allow_unverified_authors));
     if r.lab {
         badges.push(lab_badge());
     }

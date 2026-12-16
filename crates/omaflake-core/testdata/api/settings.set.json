@@ -1,4 +1,5 @@
 {
+  "allowUnverifiedAuthors": false,
   "checkForUpdates": true,
   "dataFolder": "/data",
   "defaultCredential": "c-1",

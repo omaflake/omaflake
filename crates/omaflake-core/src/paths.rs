@@ -383,7 +383,7 @@ fn settings_v4_to_v5(o: &mut Map<String, Value>) -> Result<()> {
     Ok(())
 }
 
-static SETTINGS_STEPS: [Step; 7] = [
+static SETTINGS_STEPS: [Step; 8] = [
     settings_v0_to_v1,
     settings_v1_to_v2,
     settings_v2_to_v3,
@@ -391,7 +391,14 @@ static SETTINGS_STEPS: [Step; 7] = [
     settings_v4_to_v5,
     settings_v5_to_v6,
     settings_v6_to_v7,
+    settings_v7_to_v8,
 ];
+
+/// Settings 7 → 8 (plan B211): `allowUnverifiedAuthors` is new and off while left out (recipes whose author did not
+/// sign them carry a warning) – nothing to change
+fn settings_v7_to_v8(_o: &mut Map<String, Value>) -> Result<()> {
+    Ok(())
+}
 
 /// Settings 6 → 7 (plan B200): `volumesInFinder` is new and on while left out – nothing to change
 fn settings_v6_to_v7(_o: &mut Map<String, Value>) -> Result<()> {
@@ -453,6 +460,10 @@ pub struct Settings {
     /// Developer mode: also show lab recipes (omaflake's development recipes and others marked `lab = true`)
     #[serde(rename = "developerMode", default, skip_serializing_if = "Option::is_none")]
     pub developer_mode: Option<bool>,
+    /// Recipes whose author did not sign them carry no warning (plan B211); None = off – they warn. A warning only:
+    /// such recipes are used as any other. A signature with another key than the one known always warns.
+    #[serde(rename = "allowUnverifiedAuthors", default, skip_serializing_if = "Option::is_none")]
+    pub allow_unverified_authors: Option<bool>,
     /// Look for a newer omaflake (the only network access of its own, spec §11.6); None = on
     #[serde(rename = "checkForUpdates", default, skip_serializing_if = "Option::is_none")]
     pub check_for_updates: Option<bool>,
@@ -656,9 +667,13 @@ pub(crate) mod tests {
         let (v6, migrated) =
             Settings::FILE_FORMAT.decode::<Settings>(include_bytes!("../testdata/config-v6.json")).unwrap();
         assert!(migrated && v6.volumes_in_finder.is_none());
-        let data = include_bytes!("../testdata/config-v7.json");
+        let (v7, migrated) =
+            Settings::FILE_FORMAT.decode::<Settings>(include_bytes!("../testdata/config-v7.json")).unwrap();
+        assert!(migrated && v7.allow_unverified_authors.is_none());
+        let data = include_bytes!("../testdata/config-v8.json");
         let (s, migrated) = Settings::FILE_FORMAT.decode::<Settings>(data).unwrap();
         assert!(!migrated);
+        assert_eq!(s.allow_unverified_authors, Some(true));
         assert_eq!(s.volumes_in_finder, Some(false));
         assert_eq!(s.default_credential.as_deref(), Some("c-1"));
         assert_eq!(s.credentials.as_ref().unwrap()[0].full_name.as_deref(), Some("Jane Doe"));
@@ -692,7 +707,7 @@ pub(crate) mod tests {
             assert_eq!((l.name.as_str(), l.time_zone.as_str()), ("Standard", "Europe/Berlin"));
             assert_eq!(s.default_locale.as_deref(), Some(l.id.as_str()));
             let written = String::from_utf8(Settings::FILE_FORMAT.encode(&s).unwrap()).unwrap();
-            assert!(written.starts_with("{\n  \"$schema\" : \"https://omaflake.dev/schema/settings/v7.json\""));
+            assert!(written.starts_with("{\n  \"$schema\" : \"https://omaflake.dev/schema/settings/v8.json\""));
             assert!(!written.contains("\"user\" : \"jane\",\n    \"look\""));
         }
         // 3 → 4 (plan B141): the guest look becomes the default look's id, omaflake/recipes becomes omaflake/catalog
@@ -724,7 +739,7 @@ pub(crate) mod tests {
         let s = Settings::load(&p);
         assert_eq!(s.flake.as_deref(), Some("/f"));
         let text = fs::read_to_string(&p.config_file).unwrap();
-        assert!(text.starts_with("{\n  \"$schema\" : \"https://omaflake.dev/schema/settings/v7.json\""));
+        assert!(text.starts_with("{\n  \"$schema\" : \"https://omaflake.dev/schema/settings/v8.json\""));
     }
 
     #[test]

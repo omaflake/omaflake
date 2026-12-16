@@ -23,7 +23,7 @@ one, and never removes a published version from this site. Editors use the URL t
 |---|---|---|
 | `image` | `image.json` in an image package | [v5](image/v5.json) (fields), [v4](image/v4.json) |
 | `instance` | `instance.json` in a VM package | [v1](instance/v1.json), [v2](instance/v2.json) – volumes (plan B187) |
-| `settings` | `~/.omaflake/config.json` | [v6](settings/v6.json) (credentials, locales, profiles, help switch) |
+| `settings` | `~/.omaflake/config.json` | [v8](settings/v8.json) (credentials, locales, profiles, help switch; v7 the volumes in the Finder, v8 `allowUnverifiedAuthors`) |
 | `installed` | `<data>/recipes/.installed.json` | [v1](installed/v1.json) |
 | `macos-vm` | `config.json` of a macOS VM folder | [v1](macos-vm/v1.json) |
 | `base` | `omaflake-base.json` in a macOS base folder – the credential of its guest user, whether it knows omaflake's own key | [v3](base/v3.json) (unchained), [v2](base/v2.json) (ownKey, version) |

@@ -20,6 +20,12 @@ pub fn mark(signature: Option<&SignatureDto>) -> &'static str {
     }
 }
 
+/// A recipe's mark (plan B211): as `mark`, and "  ⚠ unverified" for one without a signature unless the setting
+/// `allowUnverifiedAuthors` is on
+pub fn recipe_mark(mark: &'static str, allow_unverified: bool) -> &'static str {
+    if mark.is_empty() && !allow_unverified { "  ⚠ unverified" } else { mark }
+}
+
 /// The mark of a part or recipe here (its folder's signature against its files now)
 pub fn folder_mark(
     paths: &Paths,

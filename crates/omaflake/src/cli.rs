@@ -1198,6 +1198,13 @@ pub struct Config {
     pub keep_recipe_versions: Option<String>,
     #[arg(
         long,
+        value_name = "allow-unverified-authors",
+        help = "Recipes whose author has not signed them: off = they carry a warning (default), on = no warning – \
+                nothing else changes"
+    )]
+    pub allow_unverified_authors: Option<String>,
+    #[arg(
+        long,
         value_name = "volumes-in-finder",
         help = "macOS: a folder with every volume, with omaflake's icon and in the Finder's sidebar – on or off \
                 (default on)"

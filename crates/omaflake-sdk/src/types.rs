@@ -1200,6 +1200,9 @@ pub struct SettingsDto {
     pub check_for_updates: bool,
     pub notifications: bool,
     pub keep_recipe_versions: bool,
+    /// Recipes whose author did not sign them carry no warning (plan B211); off by default
+    #[serde(default)]
+    pub allow_unverified_authors: bool,
     /// The help switch (plan B148): explanations shown
     pub help: bool,
     /// The volumes in the Mac's Finder: `~/omaflake` with a link to each, in the sidebar (plan B200)

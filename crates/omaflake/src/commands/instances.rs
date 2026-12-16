@@ -899,6 +899,12 @@ pub fn config(a: &cli::Config) -> Outcome {
         }
         change.insert("keepRecipeVersions".into(), json!(keep == "on"));
     }
+    if let Some(on) = &a.allow_unverified_authors {
+        if on != "on" && on != "off" {
+            return Err(usage(&["config"], "--allow-unverified-authors: on or off"));
+        }
+        change.insert("allowUnverifiedAuthors".into(), json!(on == "on"));
+    }
     if let Some(on) = &a.volumes_in_finder {
         if on != "on" && on != "off" {
             return Err(usage(&["config"], "--volumes-in-finder: on or off"));
@@ -972,6 +978,14 @@ pub fn config_lines(s: &omaflake_core::Settings, paths: &Paths, g: &GuestSetting
                 "older ones are kept"
             } else {
                 "the newest and those images use"
+            }
+        ),
+        format!(
+            "unverified authors: {}",
+            if s.allow_unverified_authors.unwrap_or(false) {
+                "allowed – no warning"
+            } else {
+                "their recipes carry a warning"
             }
         ),
         if cfg!(target_os = "macos") && s.volumes_in_finder.unwrap_or(true) {

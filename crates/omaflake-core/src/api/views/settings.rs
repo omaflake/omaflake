@@ -167,6 +167,7 @@ pub(crate) fn page(ctx: &Ctx, answer: &SettingsAnswer) -> SettingsPage {
             ), s.notifications),
             flag("checkForUpdates", "Check for updates", "Once a day – the only network access omaflake makes on its own.", s.check_for_updates),
             flag("keepRecipeVersions", "Keep older recipe versions", "When a newer version of a recipe comes (an update, an import, a change in a local folder after a build). Off: only the newest stays – and every version an image is built from, as long as the image is there.", s.keep_recipe_versions),
+            flag("allowUnverifiedAuthors", "Allow unverified authors", "Off: a recipe whose author has not signed it carries a warning. On: no warning. Nothing else changes – such recipes are built and used as any other.", s.allow_unverified_authors),
             flag("developerMode", "Developer Mode", "Shows the lab recipes – omaflake's development recipes with test app and debug tools, and recipes others mark with lab = true.", s.developer_mode),
         ],
         footer: None,

@@ -691,6 +691,9 @@ impl Server {
         if let Some(v) = flag("developerMode")? {
             s.developer_mode = v.unwrap_or(false).then_some(true);
         }
+        if let Some(v) = flag("allowUnverifiedAuthors")? {
+            s.allow_unverified_authors = v.unwrap_or(false).then_some(true);
+        }
         if let Some(v) = flag("keepRecipeVersions")? {
             s.keep_recipe_versions = v.unwrap_or(false).then_some(true);
         }
@@ -3891,6 +3894,7 @@ pub(crate) fn settings_dto(paths: &Paths) -> SettingsDto {
         check_for_updates: s.check_for_updates.unwrap_or(true),
         notifications: s.notifications.unwrap_or(true),
         keep_recipe_versions: s.keep_recipe_versions.unwrap_or(false),
+        allow_unverified_authors: s.allow_unverified_authors.unwrap_or(false),
         help: s.help.unwrap_or(false),
         volumes_in_finder: s.volumes_in_finder.unwrap_or(true),
         volumes_folder: s.volumes_folder.clone(),

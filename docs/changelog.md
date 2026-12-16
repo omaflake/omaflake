@@ -20,6 +20,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   Linux app and the CLI; nothing else changes. The key of an author's first valid signature is theirs on this
   computer – `omaf authors` lists them, `omaf authors forget <author>` drops one after a key change. omaflake reads
   catalog v6 (with signatures) and v5.
+- A recipe whose author has not signed it carries the warning "unverified"; the new setting "Allow unverified
+  authors" (`omaf config --allow-unverified-authors on`) turns it off. Nothing else changes for such recipes.
 - A part whose files do not match the content hash its catalog names is not installed.
 
 - omaflake Sound: macOS VMs play their sound on the Mac about 40 ms after the app – through the VM's own sound device

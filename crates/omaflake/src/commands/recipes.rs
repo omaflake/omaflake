@@ -93,7 +93,11 @@ pub fn list(a: &cli::RecipesList) -> Outcome {
         let base = omaflake_core::recipe_sources::RecipeRef::id(RecipeId::base(id)).unwrap_or_default();
         let author = base.split('.').next().unwrap_or_default().to_string();
         match folders.get(id) {
-            Some(f) => authors::folder_mark(&env.paths, &author, SignedKind::Recipe, &base, "", f).trim_start(),
+            Some(f) => authors::recipe_mark(
+                authors::folder_mark(&env.paths, &author, SignedKind::Recipe, &base, "", f),
+                settings.allow_unverified_authors.unwrap_or(false),
+            )
+            .trim_start(),
             None => "",
         }
     };
@@ -424,7 +428,10 @@ pub fn available(a: &cli::RecipesAvailable) -> Outcome {
             };
             let hash = r.catalog_hash();
             let signature = r.signature.as_deref().filter(|_| r.version.to_lowercase() == hash);
-            let mark = authors::entry_mark(&env.paths, &r.author, SignedKind::Recipe, &r.id, &hash, &hash, signature);
+            let mark = authors::recipe_mark(
+                authors::entry_mark(&env.paths, &r.author, SignedKind::Recipe, &r.id, &hash, &hash, signature),
+                settings.allow_unverified_authors.unwrap_or(false),
+            );
             let shown = if r.runs_here() {
                 format!("{state}{mark}").trim_start().to_string()
             } else {
@@ -579,7 +586,10 @@ pub fn show(a: &cli::RecipesShow) -> Outcome {
         Some(s) => {
             println!("signed with another key than the one known for {author} ({}) – see omaf authors", s.fingerprint)
         }
-        None => {}
+        None if settings.allow_unverified_authors.unwrap_or(false) => {}
+        None => println!(
+            "unverified – its author has not signed it (omaf config --allow-unverified-authors on turns this warning off)"
+        ),
     }
     println!("modules:");
     for r in &spec.modules {

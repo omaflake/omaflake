@@ -1299,6 +1299,18 @@ signed with a throwaway key: all 46 entries signed and written into a v6 catalog
 lost its signature with a warning. OPEN: omaflake's own key (the maintainer makes it and signs the official catalog;
 it could then ship with omaflake as the `omaflake` author's known key instead of trusting the first one seen);
 signatures with other key types (RSA, ECDSA, security keys `sk-ssh-ed25519`).
+*The maintainer's addition (2026-12-16):* "Es soll in den Einstellungen einen Schalter für das Zulassen von
+unverified Autoren geben (ähnlich wie lab Rezepte), der standarmäßig vor Rezepten von nicht verifizierte Autoren
+warnt. Diese Warnung kann man mit dem Schalter deaktivieren." *Built:* config.json `allowUnverifiedAuthors` (settings
+v8, 7 → 8 changes nothing; left out = off), `settings.set`/`settings.get`, the switch "Allow unverified authors" on
+the settings page (General, beside Developer Mode – the Mac app, `omaf ui` and the Linux app draw it from the model),
+`omaf config --allow-unverified-authors on|off` and a line in `omaf config`. Off, a recipe without a signature carries
+the badge "unverified" (icon `warning`, Warning tone) in the recipe lists, here and offered, "⚠ unverified" in `omaf
+recipes` / `available` and a line in `omaf recipes show`; on, nothing. A warning only – nothing is refused or asked.
+Recipes only, as the decision says (modules, key bindings and looks: "verified" or nothing). A valid signature with
+another key than the one known keeps its "other key" warning either way – it says the key changed, not that nobody
+signed. Consequence: while the official catalog is not signed, every recipe warns by default – so the catalog should
+be signed (omaflake's own key, above) before 0.9.4 is released and the catalog writes v6.
 
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is

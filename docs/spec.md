@@ -540,7 +540,8 @@ omaflake ships **no recipes**. It reads them from recipe sources:
   key, of the kind, id, version and content hash): the key of an author's first valid signature is theirs on this
   computer (`<data>/authors.json`, `omaf authors`), and what is signed with it shows a "verified" badge in the app,
   `omaf ui`, the Linux app and the CLI – nothing else depends on it. A valid signature with another key shows "other
-  key" until the user forgets the old one (`omaf authors forget`).
+  key" until the user forgets the old one (`omaf authors forget`). A recipe without a signature carries a warning
+  "unverified" unless the setting "Allow unverified authors" is on (`allowUnverifiedAuthors`) – a warning, no more.
 - **Generic images:** nothing personal in an image; user, SSH keys, language and keyboard reach the instance at its
   first start (NixOS: e.g. systemd credentials via SMBIOS – OPEN; macOS: over SSH, as the host name today). Generic
   NixOS images from a public flake can then come from a binary cache instead of being built.

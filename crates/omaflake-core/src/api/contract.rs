@@ -192,6 +192,7 @@ pub(crate) fn settings_answer() -> SettingsAnswer {
             check_for_updates: true,
             notifications: false,
             keep_recipe_versions: false,
+            allow_unverified_authors: false,
             help: false,
             volumes_in_finder: true,
             volumes_folder: None,

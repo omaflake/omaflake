@@ -734,7 +734,8 @@ fn recipe_rows_by_line_with_offers_and_updates() {
     let lab = &all["rows"][1];
     assert_eq!(lab["lamp"]["state"], "off");
     let badges: Vec<&str> = lab["badges"].as_array().unwrap().iter().map(|b| b["id"].as_str().unwrap()).collect();
-    assert_eq!(badges, ["lab", "arch"]);
+    assert_eq!(badges, ["verified", "lab", "arch"]); // "verified": the warning "unverified" (plan B211)
+    assert_eq!(lab["badges"][0]["label"]["text"], "unverified");
     assert_eq!(lab["actions"][1]["enabled"], false);
     assert_eq!(lab["actions"][1]["reason"]["text"], "Not for this Mac – it is built for aarch64-darwin");
 

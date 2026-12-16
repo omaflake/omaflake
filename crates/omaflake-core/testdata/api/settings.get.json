@@ -38,6 +38,7 @@
   },
   "isDefaultDataFolder": false,
   "settings": {
+    "allowUnverifiedAuthors": false,
     "checkForUpdates": true,
     "dataFolder": "/data",
     "defaultCredential": "c-1",
