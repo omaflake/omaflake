@@ -495,8 +495,9 @@ OPEN where it is described:
    every part and recipe on install and shown when the files changed since – and an optional author signature that
    shows as "verified" in the app, `omaf ui`, the Linux app and the CLI, with no other difference. catalog/v6 (an
    optional `signature` per entry) read beside v5; the catalog keeps writing v5 until 0.9.4 is out (the released
-   omaflake reads only v5). *Built, checked (tests, CLI end to end with a signed copy of the catalog); OPEN: the app
-   and the Linux app looked at, omaflake's own key – B211.*
+   omaflake reads only v5). *Built, checked (tests, CLI end to end with a signed copy of the catalog); the maintainer's
+   addition built too – recipes without a signature warn unless "Allow unverified authors" is on. OPEN: the app and
+   the Linux app looked at, omaflake's own key – B211.*
 2. *B209's follow-ups:* an image with SIP on built with omaflake Sound, a long run for drift (both directions), two
    apps playing at once, the guest's user picking other devices. *OPEN – all four need a development core with the
    new image (the installed app quit, B165) and hours of a VM; B210 found that unchained guests give no microphone
