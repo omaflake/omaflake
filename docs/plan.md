@@ -617,7 +617,10 @@ start that is right (the second card has no address yet), but it stays so: a res
 failed again, while `curl` from the SSH session kept reaching the address. Most likely macOS's privacy rule for the
 local network refuses the agent (a program without an app's identity, started from SSH and then detached) – OPEN:
 the log does not say so in plain words. Ideas: the agent inside omaflake Tools (an app identity, the usage text for
-the local network) or an MDM profile (B191); retrying a failed connection in any case. Also OPEN: `DOCKER_HOST` for
+the local network) or an MDM profile (B191); retrying a failed connection in any case. *0.9.4 (2026-12-16):* the agent tries a target again while it cannot be reached (`forward::connect`: at once, then
+after 0.25, 0.5, 1, 2 and 4 s – about 8 s; test: a target that comes up 0.4 s late is reached, one that never comes
+fails) – covers the start (no address yet) and a target still booting. Whether it covers the refusals seen in macOS
+guests: OPEN (needs the Docker VM and a macOS client again). Also OPEN: `DOCKER_HOST` for
 apps started from the Finder in a macOS VM (nix-darwin's `launchctl setenv` at activation is gone after the login;
 a launch agent would bring BM25's notice).
 
@@ -821,6 +824,12 @@ data folder's path is too long for a socket); the clipboard changes on a real gu
 Mac's clipboard); the Linux app in a window (no Linux desktop here); a CI job that builds an image and boots it
 (needs a runner with KVM); a source offering a *new* version under another author's name (author signature or
 content hash – the maintainer's call, after 0.9.0).
+*0.9.4 (2026-12-16):* the `/tmp` socket fallback no longer puts the socket into the shared `/tmp` itself (where another
+user could make `/tmp/omaflake-<uid>-<hash>.sock` or its lock first and a client would talk to their service): it is
+`/tmp/omaflake-<uid>/<hash>.sock`, the folder made 0700, and one that is there already must be a real folder, the
+user's, closed to others – else the service refuses to start there (`ensure_private`; test with an open folder,
+another owner, a link, a file). `CoreEndToEndTests` in CI: done for 0.9.0 (checked again – the macOS job runs `swift
+test` with `OMAF_BIN`). The author's signature or content hash: B211.
 
 **B203 (2026-11-28, found by the end-to-end check before 0.8.5): `omaf build` without the service skipped the needed
 files.** With no core service running, `omaf build` builds in its own process – a second way B198 missed: it never

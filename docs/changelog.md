@@ -30,6 +30,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Fixed
 
+- Ports of other VMs on a VM's localhost (`5432=docker`) no longer fail at once while the other VM cannot be reached
+  yet (after a start, while it boots): the guest agent tries again for about eight seconds.
+- When the data folder's path is too long for a socket, the core service's socket no longer lies in the shared
+  `/tmp` itself but in a folder of the user's own there (`/tmp/omaflake-<uid>`, closed to others).
+
 - In unchained macOS VMs a file changed on the Mac reads as changed within about two seconds under
   `/Volumes/<name>`: omaflake's file system there no longer lets macOS keep the old contents and size for many
   minutes.

@@ -66,11 +66,38 @@ fn serve(listener: TcpListener, port: u16, targets: Arc<Mutex<HashMap<u16, Strin
     }
 }
 
+/// Waits between tries to reach a target (plan B193): about 8 s in all
+const RETRIES: [Duration; 5] = [
+    Duration::from_millis(250),
+    Duration::from_millis(500),
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+];
+
+/// Connects to a target, trying again while it cannot be reached (plan B193): right after a VM's start its network
+/// card has no address yet ("No route to host"), a target VM may still be booting ("Connection refused"), and in macOS
+/// guests a connection was seen refused once and then not – the client waits a little instead of failing at once
+fn connect(to: &str, waits: &[Duration]) -> std::io::Result<TcpStream> {
+    let mut last = None;
+    for wait in std::iter::once(Duration::ZERO).chain(waits.iter().copied()) {
+        std::thread::sleep(wait);
+        let addr = match to.to_socket_addrs().map(|mut a| a.next()) {
+            Ok(Some(a)) => a,
+            Ok(None) => return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "no address")),
+            Err(e) => return Err(e),
+        };
+        match TcpStream::connect_timeout(&addr, Duration::from_secs(5)) {
+            Ok(s) => return Ok(s),
+            Err(e) => last = Some(e),
+        }
+    }
+    Err(last.unwrap_or_else(|| std::io::Error::other("not reached")))
+}
+
 /// One connection to its target and back, until either side ends
 fn pass(client: TcpStream, to: &str) -> std::io::Result<()> {
-    let addr =
-        to.to_socket_addrs()?.next().ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no address"))?;
-    let server = TcpStream::connect_timeout(&addr, Duration::from_secs(5))?;
+    let server = connect(to, &RETRIES)?;
     let _ = client.set_nodelay(true);
     let _ = server.set_nodelay(true);
     let (c2, s2) = (client.try_clone()?, server.try_clone()?);
@@ -101,6 +128,23 @@ mod tests {
     use super::*;
 
     fn quiet(_: &str) {}
+
+    /// A target that is not there yet is tried again until it is (plan B193); one that never comes fails
+    #[test]
+    fn a_late_target_is_reached() {
+        let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let to = format!("127.0.0.1:{port}");
+        let late = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(400));
+            let l = TcpListener::bind(("127.0.0.1", port)).unwrap();
+            let _ = l.accept();
+        });
+        let waits = [Duration::from_millis(200); 6];
+        assert!(connect(&to, &waits).is_ok());
+        late.join().unwrap();
+        let gone = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        assert!(connect(&format!("127.0.0.1:{gone}"), &[Duration::from_millis(10)]).is_err());
+    }
 
     /// A port on localhost reaches its target, both ways; a port taken out of the list closes new connections
     #[test]
