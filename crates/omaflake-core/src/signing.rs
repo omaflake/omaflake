@@ -218,8 +218,9 @@ pub struct AuthorKeys {
 /// Authors whose key ships with omaflake (the maintainer's decision, 2026-12-16): for them only this key counts – not
 /// the first one seen – and it cannot be forgotten. omaflake's own entries in omaflake/catalog are signed with it by
 /// the catalog's workflow `sign` (the secret OMAFLAKE_SIGNING_KEY of its environment `catalog-signing`).
-/// OPEN: omaflake's key – the maintainer makes it; its public half goes here as ("omaflake", "ssh-ed25519 AAAA…").
-pub const SHIPPED: &[(&str, &str)] = &[];
+/// omaflake's key: made by the maintainer on 2026-12-16 (comment omaflake-catalog), the private half only in that secret.
+pub const SHIPPED: &[(&str, &str)] =
+    &[("omaflake", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFe/XC3b4ZaVGXuothE5mk0b6NxM0Gg59mQfQhuvqRl5")];
 
 impl AuthorKeys {
     pub const FILE_FORMAT: FileFormat = FileFormat::new("authors", "authors.json", 1, &AUTHORS_STEPS);
