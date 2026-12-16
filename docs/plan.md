@@ -503,15 +503,17 @@ OPEN where it is described:
    shows as "verified" in the app, `omaf ui`, the Linux app and the CLI, with no other difference. catalog/v6 (an
    optional `signature` per entry) read beside v5; the catalog keeps writing v5 until 0.9.4 is out (the released
    omaflake reads only v5). *Built, checked (tests, CLI end to end with a signed copy of the catalog); the maintainer's
-   addition built too – recipes without a signature warn unless "Allow unverified authors" is on. OPEN: the app and
-   the Linux app looked at, omaflake's own key – B211.*
+   addition built too – recipes without a signature warn unless "Allow unverified authors" is on; omaflake's own key
+   ships with omaflake (`signing::SHIPPED`, empty until the maintainer makes it) and the catalog's workflow `sign`
+   signs omaflake's entries with it (environment `catalog-signing`). OPEN: the key and the secret, the workflow's first
+   run, the app and the Linux app looked at – B211.*
 2. *B209's follow-ups:* an image with SIP on built with omaflake Sound, a long run for drift (both directions), two
    apps playing at once, the guest's user picking other devices. *OPEN – all four need a development core with the
    new image (the installed app quit, B165) and hours of a VM; B210 found that unchained guests give no microphone
    to apps at all.*
 3. *B193:* the agent's forwards in macOS VMs – retries first, then whether the local-network rule is the cause. *Retries built;
-   the cause found (local network privacy refuses the agent started from an ended SSH session); the fix OPEN – the
-   maintainer's call (B193).*
+   the cause found (local network privacy refuses the agent started from an ended SSH session); fixed – a root
+   launch daemon makes the connections (the maintainer's choice), checked in a VM of a built image (B193).*
 4. *B197:* the cause of the core service that no longer reached its build VM. *OPEN: not seen again since 0.8.2; a
    lead from B193.*
 5. *B204's leftovers:* the `/tmp` socket fallback; a CI job that builds an image and boots it; `CoreEndToEndTests` in
@@ -520,13 +522,31 @@ OPEN where it is described:
    maintainer), the default name `<vm>@<host>`, `github-runner-remove`. *The name: in 0.9.2. Registration and removal:
    not to be tested again – the maintainer uses the runners in other projects (2026-12-16).*
 7. *Never tried on the Mac:* the OPEN items of B164, B178–B185 and docs/linux.md that a Mac can check. *B179's names
-   from macOS guests checked; B180's forwards in macOS guests fail (B193). OPEN: B178 (would upgrade one of the
-   maintainer's VMs), B181/B185 (clicking in the app), B183/B184, NixOS guests (the only NixOS VM is a registered
-   runner).*
+   from macOS guests checked; B180's forwards in macOS guests work since B193's fix. B178 tried on a throwaway VM
+   from an older image (2026-12-16): the in-place upgrade waited for the Keychain – macOS asked whether the
+   development `omaf` may read the credential's password, which only the maintainer may allow – OPEN (with the
+   installed app's core, or after allowing it). OPEN: B181/B185 (clicking in the app), B183/B184, NixOS guests (the
+   only NixOS VM is a registered runner).*
 8. *B210:* why TCC gives no microphone to ad hoc signed programs in unchained guests. *Cause found: with AMFI out
-   of the way every process is a platform binary, tccd lets only Apple-signed ones prompt; the remedy OPEN.*
+   of the way every process is a platform binary, tccd lets only Apple-signed ones prompt; fixed – the maintainer's
+   choice, TCC rows written in unchained guests (on macOS 27 in a protected container), checked with a probe app.*
 9. *Proposals B186 (SSH trust and tunnels) and B188 (vaults):* the maintainer, 2026-12-16: build them ("Alles
-   andere umsetzen").
+   andere umsetzen"). *B186 item 1 (SSH trust inside a network) built and checked with two macOS VMs; item 2
+   (tunnels, container ports) OPEN – a design of its own. B188's vaults built and checked on the Mac (macOS; Linux's
+   gocryptfs not tried); protected VMs and Touch ID OPEN.*
+
+**To do at the 0.9.4 release (the order matters – the released 0.9.3 must keep working until then):**
+1. Before the tag: the maintainer makes omaflake's key (`ssh-keygen -t ed25519 -N "" -C omaflake-catalog -f
+   <file>`), puts the private key into the secret `OMAFLAKE_SIGNING_KEY` of omaflake/catalog's environment
+   `catalog-signing` (the maintainer as required reviewer) and the public key into `signing::SHIPPED`
+   (`("omaflake", "ssh-ed25519 AAAA…")`); the workflow `sign` signs omaflake's entries.
+2. Tag omaflake 0.9.4 and publish it as usual.
+3. Then in omaflake/catalog: `WRITE_V6 = True` in `tools/catalog.py`, run it, commit `catalog.json` (v6, with the
+   signatures); its CLAUDE.md line on `WRITE_V6` changes. (Unsigned, every recipe would show "unverified" in 0.9.4.)
+4. Catalog modules may use the image flake's new options from then on (`omaflake.privacy.microphone` / `.camera`;
+   `DOCKER_HOST=ssh://` in `omaflake/docker-client`, B186).
+5. Files 0.9.4 writes that 0.9.3 does not read: config.json v8, volumes.json v2 (at their next change) – in the
+   changelog's Changed.
 
 **Release 0.9.0 (2026-12-06):** B204 (the review: parts are data, one write path through the
 service, one client state machine, releases not checked twice – and its leftovers: QEMU from the release's tag, commas

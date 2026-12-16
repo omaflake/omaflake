@@ -30,6 +30,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   a password or a host key question (each VM gets a key of its own; omaflake keeps a marked block in
   `~/.ssh/authorized_keys` and `~/.ssh/known_hosts` up to date when members start, join or leave).
 
+### Changed
+
+- `~/.omaflake/config.json` (`allowUnverifiedAuthors`) and `volumes.json` (vaults) get new versions, written at their
+  next change; an older omaflake cannot read them.
+
 ### Fixed
 
 - Apps in unchained macOS VMs can get the microphone and the camera: macOS refused every app there without asking.
