@@ -15,6 +15,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Fixed
 
+- A credential's user name may start with a digit (`1alex`), as Linux, NixOS and macOS allow; only a name of digits
+  alone (`1000`, read as a UID) and one starting with "-" are refused.
 - A GitHub runner in a macOS VM is online again right after `omaf stop` and a start: stopping a macOS VM ends the
   launch agents of omaflake's modules (`org.omaflake.…`) before the shutdown, while the guest's network is up – at the
   shutdown itself macOS took the network down first, the runner could not end its session, and GitHub kept it for

@@ -988,7 +988,7 @@
 
 /* Credentials (plan B137) */
 "A credential needs a name" = "Ein Zugang braucht einen Namen";
-"Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", starting with a letter" = "Ungültiger Benutzername „%@“: a–z, 0–9, „_“ und „-“, beginnend mit einem Buchstaben";
+"Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", not starting with \"-\", not only digits" = "Ungültiger Benutzername „%@“: a–z, 0–9, „_“ und „-“, nicht mit „-“ am Anfang, nicht nur Ziffern";
 "No credential \"%@\"" = "Kein Zugang „%@“";
 "There is a credential \"%@\" already" = "Es gibt schon einen Zugang „%@“";
 "1 image" = "1 Vorlage";

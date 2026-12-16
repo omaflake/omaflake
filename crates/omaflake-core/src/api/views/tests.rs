@@ -2202,7 +2202,7 @@ fn credentials_are_rows_and_a_used_one_keeps_its_values() {
     assert_eq!(form["fields"][0]["error"]["key"], "There is a credential \"%@\" already");
     assert_eq!(
         form["fields"][1]["error"]["key"],
-        "Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", starting with a letter"
+        "Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", not starting with \"-\", not only digits"
     );
     let form = get(&c, "credential", json!({"values": {"name": "Private", "user": "al", "email": "a@example.org"}}));
     let create = action(&form["actions"], "create");

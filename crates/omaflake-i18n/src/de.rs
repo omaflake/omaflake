@@ -789,7 +789,7 @@ pub static DE: &[(&str, &str)] = &[
     ("Invalid name \"%@\": 1–32 characters a–z, 0–9, \"-\"", "Ungültiger Name „%@“: 1–32 Zeichen a–z, 0–9, „-“"),
     ("Invalid name in the VM \"%@\": 1–31 bytes, no \"/\", \",\", \"=\" or \":\", not starting with \".\"", "Ungültiger Name in der VM „%@“: 1–31 Bytes, kein „/“, „,“, „=“ oder „:“, nicht mit „.“ am Anfang"),
     ("Invalid response from omaf-runner: %@", "Ungültige Antwort von omaf-runner: %@"),
-    ("Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", starting with a letter", "Ungültiger Benutzername „%@“: a–z, 0–9, „_“ und „-“, beginnend mit einem Buchstaben"),
+    ("Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", not starting with \"-\", not only digits", "Ungültiger Benutzername „%@“: a–z, 0–9, „_“ und „-“, nicht mit „-“ am Anfang, nicht nur Ziffern"),
     ("Invalid volume name \"%@\": 1–31 characters a–z, 0–9, \"-\"", "Ungültiger Plattenname „%@“: 1–31 Zeichen a–z, 0–9, „-“"),
     ("Is a directory", "Ist ein Ordner"),
     ("It gets a second network card in this network from its next start.", "Sie bekommt ab ihrem nächsten Start eine zweite Netzwerkkarte in diesem Netz."),

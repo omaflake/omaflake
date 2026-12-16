@@ -61,8 +61,10 @@ pub(crate) fn page(ctx: &Ctx, p: &WelcomeParams) -> CredentialPage {
         if user.trim().is_empty() {
             user_field.error = Some(Text::new("A credential needs a user"));
         } else if !valid_user(user.trim()) {
-            user_field.error =
-                Some(tf!("Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", starting with a letter", user.trim()));
+            user_field.error = Some(tf!(
+                "Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", not starting with \"-\", not only digits",
+                user.trim()
+            ));
         }
         error = user_field.error.clone();
         fields.push(user_field);

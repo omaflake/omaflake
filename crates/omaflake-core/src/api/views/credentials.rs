@@ -15,12 +15,7 @@ use omaflake_sdk::views::common::*;
 // The page's model (plan B192: in omaflake-sdk); this file builds it
 use omaflake_sdk::views::credentials::*;
 
-/// A user name the guests take: a–z first (or "_"), then a–z, 0–9, "_" and "-", at most 32
-pub fn valid_user(u: &str) -> bool {
-    u.len() <= 32
-        && u.chars().next().is_some_and(|c| c.is_ascii_lowercase() || c == '_')
-        && u.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
-}
+pub use crate::credentials::valid_user;
 
 pub(crate) fn credential_page(ctx: &Ctx, p: &CredentialParams) -> Option<CredentialPage> {
     let c = match &p.id {
@@ -71,8 +66,10 @@ pub(crate) fn credential_page(ctx: &Ctx, p: &CredentialParams) -> Option<Credent
     if user.trim().is_empty() {
         user_field.error = Some(Text::new("A credential needs a user"));
     } else if !valid_user(user.trim()) {
-        user_field.error =
-            Some(tf!("Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", starting with a letter", user.trim()));
+        user_field.error = Some(tf!(
+            "Invalid user name \"%@\": a–z, 0–9, \"_\" and \"-\", not starting with \"-\", not only digits",
+            user.trim()
+        ));
     }
     let full_field = text(
         "fullName",

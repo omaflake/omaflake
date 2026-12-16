@@ -15,6 +15,18 @@ use crate::source_tokens::{TokenPlace, Tokens};
 use crate::vm_err;
 use omaflake_sdk::codes;
 
+/// A user name every guest takes: a–z, 0–9, "_" and "-", at most 32 characters, not starting with "-" and not only
+/// digits. A digit may come first – shadow's `useradd`, NixOS's `users.users` and macOS all take that; only a name of
+/// digits alone is refused everywhere, as tools read it as a UID (`chown 1000`). Lowercase and no "." keep it safe on
+/// every guest ("." is `chown`'s old user.group separator).
+pub fn valid_user(u: &str) -> bool {
+    !u.is_empty()
+        && u.len() <= 32
+        && !u.starts_with('-')
+        && !u.chars().all(|c| c.is_ascii_digit())
+        && u.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
+}
+
 /// One credential in config.json. None fields are this computer's values (user name, full name) or none (e-mail).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Credential {
@@ -188,15 +200,12 @@ impl Credentials {
         let clean = |v: &str| (!v.trim().is_empty()).then(|| v.trim().to_string());
         if let Some(user) = &change.user {
             let user = clean(user);
-            if let Some(u) = &user {
-                let ok = u.len() <= 32
-                    && u.chars().next().is_some_and(|ch| ch.is_ascii_lowercase() || ch == '_')
-                    && u.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_' || ch == '-');
-                if !ok {
-                    return Err(vm_err!(
-                        "Invalid user name \"{u}\": a–z, 0–9, \"_\" and \"-\", starting with a letter"
-                    ));
-                }
+            if let Some(u) = &user
+                && !valid_user(u)
+            {
+                return Err(vm_err!(
+                    "Invalid user name \"{u}\": a–z, 0–9, \"_\" and \"-\", not starting with \"-\", not only digits"
+                ));
             }
             c.user = user;
         }
@@ -509,6 +518,20 @@ mod tests {
     }
 
     #[test]
+    fn user_names_every_guest_takes() {
+        for ok in ["alex", "1alex", "_alex", "a-b_c9", "0x", &"a".repeat(32)] {
+            assert!(valid_user(ok), "{ok}");
+        }
+        for bad in ["", "1000", "007", "-alex", "Alex", "a.b", "al ex", "alex!", "ä", &"a".repeat(33)] {
+            assert!(!valid_user(bad), "{bad}");
+        }
+        // A credential takes a digit first (a user complained: macOS took it, omaflake did not)
+        let (_t, c, _fake) = setup();
+        let (cred, _) = c.add(change("Digit", "1alex", Some("pw"))).unwrap();
+        assert_eq!(cred.user.as_deref(), Some("1alex"));
+    }
+
+    #[test]
     fn add_update_remove_with_the_password_in_the_store() {
         let (_t, c, fake) = setup();
         let (work, place) = c.add(change("Work", "alex", Some("secret"))).unwrap();
@@ -525,6 +548,7 @@ mod tests {
         assert!(p2 != w1 && c.has_password(&p2));
         assert!(c.add(change("work", "x", Some("pw"))).is_err()); // names are unique, any case
         assert!(c.add(change("Bad", "Alex!", Some("pw"))).is_err());
+        assert!(c.add(change("Digits", "1000", Some("pw"))).is_err()); // a UID, not a name
         // A change keeps what it does not name; "" clears
         let (w, _) =
             c.update(&w1, CredentialChange { email: Some("a@example.org".into()), ..Default::default() }).unwrap();

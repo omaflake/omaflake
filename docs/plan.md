@@ -1050,6 +1050,19 @@ while it stops the agents at a shutdown, so GitHub kept the session ("A session 
 session ended, the runner listened for jobs 10 s after the start, without a conflict. OPEN: the same through the
 released code path (not released yet).
 
+**B207 (2026-12-16, a user: macOS took their user name with a digit first, omaflake did not): user names may start
+with a digit.** A credential's user name had to match `[a-z_][a-z0-9_-]*` – the old default `NAME_REGEX` of Debian's
+tools, stricter than every guest. *Verified in the sources:* shadow 4.20.2 (`lib/chkname.c`) takes
+`[a-zA-Z0-9_.][a-zA-Z0-9_.-]*` and refuses names of digits alone; NixOS's `users.users` asserts the same regex
+(`nixos/modules/config/users-groups.nix`); systemd 261 refuses a digit first only in its strict mode (users it makes
+itself), its relaxed mode takes the name with a notice and refuses digits alone. Now (`credentials::valid_user`, the
+one check of the forms and of `Credentials::apply`): a–z, 0–9, "_" and "-", at most 32, not "-" first, not only digits
+(tools read `1000` as a UID); still lowercase and no "." (`chown`'s old user.group separator). *Checked:* a NixOS
+`docker` image built with the user `1alex` in a data folder of its own: `id` gives `uid=1000(1alex)`, home
+`/home/1alex`, wheel and docker, `systemctl is-system-running` running, no failed unit; the journal has systemd's one
+notice "Accepting user/group name '1alex', which does not match strict user/group name rules". OPEN: a macOS base and
+image with such a user (`VZMacGuestProvisioningOptions`).
+
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
 published, in step with omaflake's version (like aktujo: the crate with the project's name is the program, the rest
