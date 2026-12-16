@@ -1406,7 +1406,10 @@ Developer settings → GitHub Apps → New GitHub App:
 - GitHub App name: `omaflake` (if GitHub says it is taken: `omaflake-runners`); Homepage URL: `https://omaflake.dev`;
 - Identifying and authorizing users: no callback URL; "Expire user authorization tokens" on; "Request user
   authorization (OAuth) during installation" off; **"Enable Device Flow" on**;
-- Post installation: nothing; Webhook: **"Active" off**;
+- Description (optional, shown on the app's page): "Registers self-hosted GitHub Actions runners in omaflake VMs.
+  omaflake makes each runner's short-lived registration token on your computer – your sign-in never enters a VM.";
+- Post installation: nothing; Webhook: **"Active" off** – then GitHub needs no webhook URL and no secret, and
+  "Subscribe to events" stays empty (omaflake asks GitHub, it is never called by it);
 - Permissions: Organization permissions → **Self-hosted runners: Read and write**; nothing else;
 - Where can this GitHub App be installed: **Any account**.
 Create it, then copy the **Client ID** (starts with `Iv`) – it is public and goes into `github::CLIENT_ID`; no
