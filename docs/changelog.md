@@ -13,6 +13,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.9.4] – 2026-12-16
+
 ### Added
 
 - **GitHub runners through omaflake's GitHub App:** sign in once (Settings → GitHub, or `omaf github login`) and a
@@ -37,8 +39,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Changed
 
-- `~/.omaflake/config.json` (`allowUnverifiedAuthors`), `volumes.json` (vaults) and a VM's `setup.json` (runners on
-  GitHub) get new versions, written at their next change; an older omaflake cannot read them. Modules may be
+- `~/.omaflake/config.json` (v8, `allowUnverifiedAuthors`), `volumes.json` (v2, vaults) and a VM's `setup.json` (v2,
+  runners on GitHub) get new versions, written at their next change; 0.9.3 and older cannot read them. Modules may be
   module/v5.
 
 ### Fixed

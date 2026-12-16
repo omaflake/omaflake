@@ -538,6 +538,12 @@ OPEN where it is described:
    and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
    script against a stub); the app, its client ID and a real run OPEN – B212.*
 
+**Release 0.9.4 (2026-12-16):** B186 (SSH trust within a network), B188 (vaults), B193 (ports of other VMs in macOS
+VMs through a root service), B210 (microphone and camera in unchained macOS VMs: TCC entries), B211 (signatures of
+authors, a content hash per part, "unverified" and its setting; omaflake's key ships with omaflake), B212 (GitHub
+runners through omaflake's GitHub App – checked end to end with NixOS and macOS VMs), B209's drift correction. OPEN:
+B212 on x86_64-linux, B178 with a credential behind the Keychain prompt, B209's microphone drift, B186 item 2.
+
 **To do at the 0.9.4 release (the order matters – the released 0.9.3 must keep working until then):**
 1. Before the tag: the maintainer makes omaflake's key (`ssh-keygen -t ed25519 -N "" -C omaflake-catalog -f
    <file>`), puts the private key into the secret `OMAFLAKE_SIGNING_KEY` of omaflake/catalog's environment
