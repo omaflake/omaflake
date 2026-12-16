@@ -37,6 +37,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Fixed
 
+- omaflake Sound in macOS VMs has far fewer gaps while the Mac is busy: its drift correction reacted to the bursts of
+  the guest's packets and skipped sound it then lacked.
 - Apps in unchained macOS VMs can get the microphone and the camera: macOS refused every app there without asking.
   Images built from this release allow omaflake's own programs and the apps a module names
   (`omaflake.privacy.microphone`, `omaflake.privacy.camera`).

@@ -508,9 +508,9 @@ OPEN where it is described:
    signs omaflake's entries with it (environment `catalog-signing`). OPEN: the key and the secret, the workflow's first
    run, the app and the Linux app looked at – B211.*
 2. *B209's follow-ups:* an image with SIP on built with omaflake Sound, a long run for drift (both directions), two
-   apps playing at once, the guest's user picking other devices. *OPEN – all four need a development core with the
-   new image (the installed app quit, B165) and hours of a VM; B210 found that unchained guests give no microphone
-   to apps at all.*
+   apps playing at once, the guest's user picking other devices. *SIP on: works. The hour: no frame lost, gaps under
+   the Mac's load – the drift correction fixed (it reacted to bursts), gaps from guest pauses longer than the buffer
+   remain (OPEN: a growing buffer). Two apps: fine. The microphone's drift and other devices: OPEN (B209).*
 3. *B193:* the agent's forwards in macOS VMs – retries first, then whether the local-network rule is the cause. *Retries built;
    the cause found (local network privacy refuses the agent started from an ended SSH session); fixed – a root
    launch daemon makes the connections (the maintainer's choice), checked in a VM of a built image (B193).*
@@ -1303,6 +1303,23 @@ second core to replace the service), `VM_RUNNER=<this branch's runner> omaf star
 the guest's default output, system output and input – set back to Apple's device before – were omaflake Sound after
 the start, and a sound played reached the runner: the core's helper run works. *OPEN:* an image with SIP on (built the same way, only not unchained); long runs (drift over an hour, both directions); two clients at once; what happens when the guest's user
 picks other devices (each start sets them back); the microphone in unchained guests (B210, TCC – not this path's).
+*0.9.4 follow-ups (2026-12-16, a development core and runner, the app quit):* **SIP on:** an image built with
+`omaf build macos/minimal` (base `mac-base-26B131`, SIP on) – in a VM from it coreaudiod loaded omaflake Sound, and
+it was the default output, system output and input after the start (`system_profiler SPAudioDataType`). **An hour**
+(macOS 27.2.1 guest, the Mac's output AirPods over Bluetooth): `afplay` of a 65-minute silent file, the runner logging
+every 5 minutes what its player did (new: `SoundPlayer.report` – frames in, buffer, frames skipped and held for drift,
+dropped, how often it ran empty). 0 frames dropped in the hour; the guest delivered 47 912–48 000 Hz. Quiet windows:
+drift 0–67 ppm, 0–8 underruns per 5 minutes; while the Mac built an image and ran two more VMs: 231–368 ppm and
+14–66 underruns (audible gaps). *Found:* the drift correction looked at the buffer's fill right after a packet, so
+bursts made it skip frames while the guest was in fact slower – and then run empty. *Fixed:* the decision takes the
+fill averaged over about a second (`smoothed`). Again with load (4 busy processes in a second VM, two `afplay` at once
+in the guest, load average about 5–6): 0, 0 and 4 underruns per 5 minutes, buffer 21 ms. The 4 left are the guest
+paused longer than the 20 ms buffer (29 ms of frames missing in that window) – no correction helps there; a buffer
+that grows after an underrun would (OPEN). **Two apps at once:** two `afplay` played through the device together
+(mixed by coreaudiod; nothing in the runner's log). **The microphone's drift** (the other direction): not run – the
+runner would have asked for the Mac's microphone, which only the maintainer may allow (OPEN). **Other devices picked
+by the guest's user:** not tried (it needs clicks in the guest's Sound settings; each start sets omaflake Sound back
+– OPEN).
 
 **B210 (2026-12-16, found while measuring B209): no microphone for ad hoc signed programs in unchained macOS guests.**
 In the unchained `xcode` VM a program asking for the microphone got silence (all zeros): run over SSH, from Terminal
