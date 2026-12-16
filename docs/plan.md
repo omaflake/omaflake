@@ -620,7 +620,21 @@ the log does not say so in plain words. Ideas: the agent inside omaflake Tools (
 the local network) or an MDM profile (B191); retrying a failed connection in any case. *0.9.4 (2026-12-16):* the agent tries a target again while it cannot be reached (`forward::connect`: at once, then
 after 0.25, 0.5, 1, 2 and 4 s – about 8 s; test: a target that comes up 0.4 s late is reached, one that never comes
 fails) – covers the start (no address yet) and a target still booting. Whether it covers the refusals seen in macOS
-guests: OPEN (needs the Docker VM and a macOS client again). Also OPEN: `DOCKER_HOST` for
+guests: no – *the cause, found 2026-12-16* (0.9.2 with
+image agent 0.8.5, two macOS `minimal` VMs in a network, each with a forward to the other's port 22): the names
+resolve (`dscacheutil`: `<vm>.<network>.local` → 10.231.1.x – B179 checked from macOS guests), the agent listens on
+127.0.0.1:<port>, `nc` from an SSH session reaches the other VM's port 22 directly – and every connection the agent
+makes fails with "No route to host (os error 65)". At each try the guest logs (networkextension) "Got local network
+blocked notification: pid: 570, uuid: AB1E2F35-…" and "Failed to get the signing identifier for 570: No such process";
+that UUID is `/usr/libexec/sshd-session`'s (dwarfdump on a copy): local network privacy judges the agent by its
+responsible process, the SSH session `omaflake-agent-start` ran from (B194), which has ended – and refuses. Started
+by launchd instead (`launchctl submit`, by hand) the agent is its own responsible process (the notice names its
+UUID, 5C2D7A5C-…), still refused: a program without a bundle ID cannot be asked for, so it is denied. The retries
+help a booting target, not this. Ways out (not built, the maintainer's call): the agent started by omaflake Tools (a
+bundle ID; macOS asks once "find devices on your local network", the user allows – OPEN whether that holds in
+clones and unchained guests, and whether the prompt comes for an ad hoc app); a root launch daemon for the forwards
+alone (Apple exempts launchd daemons – not checked here, sudo in the guest needs the password; BM25's notice); or
+the forward's bytes through the agent's port and the Mac (no local network in the guest at all, slower). Also OPEN: `DOCKER_HOST` for
 apps started from the Finder in a macOS VM (nix-darwin's `launchctl setenv` at activation is gone after the login;
 a launch agent would bring BM25's notice).
 
@@ -698,7 +712,11 @@ ran into "No SSH after 10 minutes"; none of the macOS builds since (2026-11-28 t
 not come back and the helper was never needed. `log show --last 7d` has no Local Network or NECP denial for `omaf`,
 `omaf-runner` or `nc`. Hypothesis, not checked: macOS's local network privacy, which judges by the responsible
 process – a helper the service starts would then be refused as well, so the helper line appearing would speak against
-it. Still OPEN: the cause; it needs the fault again (keep the service's PID, `lsof -p`, and the log of that moment).
+it. Still OPEN: the cause; it needs the fault again (keep the service's PID, `lsof -p`, and the log of that moment). A lead from
+B193 (2026-12-16): in a macOS guest local network privacy refuses a detached program whose responsible process has
+ended, and says so only as "local network blocked notification: pid …" from UserEventAgent (subsystem
+com.apple.networkextension) – the 7-day search above looked for other words; next time search for that line and
+note which process the service was started from.
 *Checked with the development app (`~/.omaflake-dev`, 2026-11-27):* an image built at the first try; B194's VM started
 with `omaf start` (no `--wait`, no app) said hello after 37 s, after a restart after 26 s, the diagnosis all green with
 the camera ready. Found there: every start logged "the guest helpers did not start" – the service's first try came
