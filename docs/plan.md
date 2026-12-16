@@ -1447,7 +1447,13 @@ v094-work):* an image of the NixOS recipe github-runner with module 3.0 built; a
 `<vm>@<host>-omaflake` (online on GitHub, labels self-hosted, ARM64, omaflake, Linux); `omaf settings --set
 runners=omaflake:2` added `…-omaflake-2` while it ran, `:1` deregistered it again; removing the VM deregistered the
 last one – GitHub listed none of them afterwards. Found: the removal message lacked the runner's name (fixed in the
-catalog). *OPEN:* the macOS module 3.0 on a macOS VM, x86_64-linux, x86_64-linux built, the in-place upgrade
+catalog). *macOS (2026-12-16):* an image of the macOS recipe github-runner
+with module 3.0 (base 26B131; the first build stopped in the Nix installer – `dscl` creating `_nixbld1` answered
+eNotYetImplemented (-14988) – the second went through: OPEN whether that recurs); a VM with `runners=omaflake:1`
+registered `<vm>@<host>-omaflake` (labels self-hosted, macOS, ARM64, omaflake), `:2` added `…-2` while it ran, `:1`
+deregistered it with its name in the message, the runner was online after a restart of the VM (OPEN: whether it
+reconnected or GitHub had not yet marked it offline – the VM was off under two minutes), removing the VM
+deregistered it. *OPEN:* x86_64-linux, x86_64-linux built, the in-place upgrade
 (B178) of a VM with runners (its `~/.github-runners` stays – nothing re-registers).
 
 **B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
