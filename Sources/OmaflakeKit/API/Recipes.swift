@@ -297,3 +297,24 @@ public struct AvailableRecipes: Decodable, Sendable, Equatable {
         errors = [:]
     }
 }
+
+/// An author's signature of a recipe or part (plan B211): valid for its content; `known` – made with the key known for
+/// its author (shown as "verified"), else with another key
+public struct Signature: Decodable, Sendable, Equatable {
+    public var fingerprint: String
+    public var known: Bool
+}
+
+/// `authors.list` (plan B211): the key of each author's first valid signature
+public struct AuthorsAnswer: Decodable, Sendable, Equatable {
+    public struct Key: Decodable, Sendable, Equatable {
+        public var author: String
+        /// "SHA256:…"
+        public var fingerprint: String
+        /// "ssh-ed25519 AAAA…"
+        public var key: String
+        public var seen: Date
+    }
+
+    public var authors: [Key]
+}

@@ -386,6 +386,10 @@ pub struct CatalogRecipe {
     pub locales: omaflake_sdk::models::LocaleRules,
     pub version: String,
     pub files: Vec<CatalogFile>,
+    /// The author's signature (catalog v6, plan B211): an SSH signature of `signing::message` (the version is the
+    /// content hash)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
 }
 
 impl CatalogRecipe {
@@ -411,6 +415,16 @@ impl CatalogRecipe {
             hasher.update(Self::bytes(&f.sha256.to_lowercase()));
         }
         crate::encoding::hex(hasher.finalize())
+    }
+
+    /// The catalog's version of the recipe as tools/catalog.py computes it from the file list (`content_hash` there:
+    /// SHA-256 over `<path>` NUL `<file's SHA-256, hex>` LF, sorted by path component) – what an author signs (plan
+    /// B211). Not the content hash omaflake names recipes by (`content_hash`).
+    pub fn catalog_hash(&self) -> String {
+        let mut files: Vec<&CatalogFile> = self.files.iter().collect();
+        files.sort_by(|a, b| a.path.split('/').cmp(b.path.split('/')));
+        let text: String = files.iter().map(|f| format!("{}\0{}\n", f.path, f.sha256.to_lowercase())).collect();
+        sha256_hex(text.as_bytes())
     }
 
     /// Hex → bytes, pair by pair (Swift `bytes(hex:)`): a pair that is not hex is skipped, a single last digit ignored
@@ -452,7 +466,9 @@ impl RecipeCatalog {
     /// with modules, key binding sets and looks, plan B142; v5: modules v2 with modes, key binding sets v2, plan
     /// B147). Older catalogs are not read (no compatibility before 1.0, plan B141). A catalog comes from its source and
     /// is only read, never rewritten.
-    pub const VERSION: usize = 5;
+    /// v6: an optional author's `signature` per entry (plan B211) – v5 stays readable (the catalog writes v5 until
+    /// an omaflake that reads v6 is released).
+    pub const VERSION: usize = 6;
     pub const MINIMUM: usize = 5;
 
     /// Reads catalog.json: its version from `$schema` (type must be "catalog"), checked with
@@ -931,6 +947,7 @@ impl RecipeLibrary {
             let _ = Disposal::delete(&[&target]);
             return Err(vm_err!("{} does not match the catalog – nothing was installed", r.id));
         }
+        crate::signing::keep_signature(&target, r.signature.as_deref())?;
         manifest.insert(
             full.clone(),
             Installed {
@@ -1165,7 +1182,8 @@ impl RecipeLibrary {
             ));
         }
         if let Some(folder) = self.folder(id) {
-            Disposal::delete(&[folder])?;
+            Disposal::delete(&[&folder])?;
+            crate::signing::keep_signature(&folder, None)?;
         }
         manifest.remove(id);
         self.save_manifest(&manifest)
@@ -1766,8 +1784,15 @@ mod tests {
                     sha256: sha256_hex(text.as_bytes()).to_uppercase(),
                 })
                 .collect(),
+            signature: None,
         };
         assert_eq!(r.content_hash(), expected);
+        // tools/catalog.py's hash of the same files (what authors sign, plan B211): the folder's, as parts have it
+        let only = p.root.join("only");
+        for (path, text) in &files {
+            put(&only, path, text);
+        }
+        assert_eq!(Some(r.catalog_hash()), crate::parts::PartStore::folder_hash(&only));
         put(&f, "big.bin", &"x".repeat(RecipeLibrary::MAX_FILE as usize + 1));
         assert_eq!(RecipeLibrary::recipe_files(&f).unwrap_err().message(), "big.bin is larger than 1 MiB");
     }
@@ -2267,8 +2292,14 @@ mod tests {
         ] {
             assert_eq!(RecipeCatalog::decode(old).unwrap_err().code(), Some(codes::UNREADABLE_FILE));
         }
-        let v6 = br#"{"$schema":"https://omaflake.dev/schema/catalog/v6.json","source":{"name":"x"},"recipes":[]}"#;
-        assert_eq!(RecipeCatalog::decode(v6).unwrap_err().code(), Some(codes::NEWER_FILE));
+        // v6: a signature per entry (plan B211)
+        let v6 = br#"{"$schema":"https://omaflake.dev/schema/catalog/v6.json","source":{"name":"x"},"recipes":[],
+            "looks":[{"id":"a.look.l","author":"a","name":"l","path":"looks/a/l","version":"1.0.0","title":"L",
+            "description":"d","plain":false,"hash":"h","files":[],"signature":"-----BEGIN SSH SIGNATURE-----"}]}"#;
+        let c = RecipeCatalog::decode(v6).unwrap();
+        assert_eq!(c.looks[0].signature.as_deref(), Some("-----BEGIN SSH SIGNATURE-----"));
+        let v7 = br#"{"$schema":"https://omaflake.dev/schema/catalog/v7.json","source":{"name":"x"},"recipes":[]}"#;
+        assert_eq!(RecipeCatalog::decode(v7).unwrap_err().code(), Some(codes::NEWER_FILE));
         let foreign = br#"{"$schema":"https://omaflake.dev/schema/image/v1.json","source":{"name":"x"},"recipes":[]}"#;
         assert!(
             RecipeCatalog::decode(foreign).unwrap_err().message().starts_with("Not a recipe catalog (catalog.json): ")

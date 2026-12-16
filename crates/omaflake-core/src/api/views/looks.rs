@@ -57,6 +57,7 @@ fn row(l: &LookDto) -> LookRow {
     if l.official {
         badges.push(Badge::new("official", "official", Text::new("By omaflake, from its catalog"), Tone::Accent));
     }
+    badges.extend(super::common::signature_badge(l.signature.as_ref()));
     if l.update {
         badges.push(
             Badge::new("update", "update", Text::new("Its source has a newer version"), Tone::Warning)
@@ -155,6 +156,7 @@ fn offered_row(l: &OfferedLookDto) -> LookRow {
     if l.official {
         badges.push(Badge::new("official", "official", Text::new("By omaflake, from its catalog"), Tone::Accent));
     }
+    badges.extend(super::common::signature_badge(l.signature.as_ref()));
     let install = Action::call(
         "install",
         Text::new("Install"),

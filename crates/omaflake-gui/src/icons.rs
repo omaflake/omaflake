@@ -78,6 +78,7 @@ pub fn lucide(name: &str) -> Option<Icon> {
         "lab" => Icon::FlaskConical,
         "arch" => Icon::Cpu,
         "official" => Icon::BadgeCheck,
+        "verified" => Icon::CircleCheck,
         "lock" => Icon::Lock,
         "lock-warning" => Icon::ShieldAlert,
         "unchained" => Icon::LockOpen,
@@ -122,7 +123,7 @@ mod tests {
         let documented = "vm image recipe activity nixos macos start-window start-headless stop terminal folder export \
             import external hide upgrade reset trash build new-vm create cancel install refresh download pause apply \
             clean guide log doctor settings quit up add clipboard sound microphone camera ephemeral network-isolated \
-            network-none upgradable outdated lab arch official lock lock-warning unchained github url warning ok filter finished \
+            network-none upgradable outdated lab arch official verified lock lock-warning unchained github url warning ok filter finished \
             failed cancelled";
         for name in documented.split_whitespace() {
             assert!(glyph(name).is_some(), "{name}");

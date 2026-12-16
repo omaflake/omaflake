@@ -28,6 +28,7 @@ fn badges(p: &PartDto) -> Vec<Badge> {
     if p.official {
         out.push(Badge::new("official", "official", Text::new("By omaflake, from its catalog"), Tone::Accent));
     }
+    out.extend(super::common::signature_badge(p.signature.as_ref()));
     if p.changed {
         out.push(
             Badge::new("changed", "warning", Text::new("Its files are not what was installed"), Tone::Warning)

@@ -18,10 +18,11 @@ use omaflake_sdk::codes;
 use omaflake_sdk::types::{BuildResult, InstallResult, JobState, LineRemoval};
 use serde_json::{Value, json};
 
-use super::service;
+use super::{authors, service};
 use crate::cli;
 use crate::tty::Interrupts;
 use crate::util::{Env, Outcome, choose_recipe, folder_path, local_date, pad, shortest_argument, usage};
+use omaflake_core::signing::SignedKind;
 
 /// Header of `omaf recipes`
 pub fn recipes_header() -> String {
@@ -86,6 +87,16 @@ pub fn list(a: &cli::RecipesList) -> Outcome {
     let places = library.places(&settings);
     let lengths = Lengths::current(&env.paths);
     let origins = if a.long { origins(&env) } else { HashMap::new() };
+    let folders: HashMap<String, PathBuf> =
+        library.available(&settings).into_iter().map(|r| (r.id, r.folder)).collect();
+    let mark = |id: &str| -> &'static str {
+        let base = omaflake_core::recipe_sources::RecipeRef::id(RecipeId::base(id)).unwrap_or_default();
+        let author = base.split('.').next().unwrap_or_default().to_string();
+        match folders.get(id) {
+            Some(f) => authors::folder_mark(&env.paths, &author, SignedKind::Recipe, &base, "", f).trim_start(),
+            None => "",
+        }
+    };
     println!("{}", recipes_header());
     let mut sorted: Vec<(&String, &RecipeDefaults)> = defaults.iter().collect();
     sorted.sort_by(|(a, x), (b, y)| (x.kind.as_str(), a).cmp(&(y.kind.as_str(), b)));
@@ -101,6 +112,8 @@ pub fn list(a: &cli::RecipesList) -> Outcome {
                 None => format!("– (omaf build {arg})"),
             }
         };
+        let mark = mark(id);
+        let image = if mark.is_empty() { image } else { format!("{image}  {mark}") };
         println!("{}", recipes_row(&recipe_label(&name, d.is_lab(), distinctions.get(id)), d, &image));
         if a.long {
             println!("    {}", OmaflakeId::recipe(id, lengths.recipe));
@@ -409,8 +422,11 @@ pub fn available(a: &cli::RecipesAvailable) -> Outcome {
             } else {
                 ""
             };
+            let hash = r.catalog_hash();
+            let signature = r.signature.as_deref().filter(|_| r.version.to_lowercase() == hash);
+            let mark = authors::entry_mark(&env.paths, &r.author, SignedKind::Recipe, &r.id, &hash, &hash, signature);
             let shown = if r.runs_here() {
-                state.to_string()
+                format!("{state}{mark}").trim_start().to_string()
             } else {
                 let arch: Vec<&str> = r.systems.iter().map(|s| Platform::architecture(s)).collect();
                 format!("for {}", arch.join(","))
@@ -556,6 +572,15 @@ pub fn show(a: &cli::RecipesShow) -> Outcome {
         &modules.capabilities(&settings),
     );
     println!("{} ({})", RecipeId::qualified(&id), spec.platform.as_str());
+    let base = omaflake_core::recipe_sources::RecipeRef::id(RecipeId::base(&id)).unwrap_or_default();
+    let author = base.split('.').next().unwrap_or_default();
+    match omaflake_core::signing::of_folder(&env.paths, author, SignedKind::Recipe, &base, "", &entry.folder) {
+        Some(s) if s.known => println!("signed by its author, verified – key {}", s.fingerprint),
+        Some(s) => {
+            println!("signed with another key than the one known for {author} ({}) – see omaf authors", s.fingerprint)
+        }
+        None => {}
+    }
     println!("modules:");
     for r in &spec.modules {
         match c.modules.iter().find(|m| m.reference() == r.id) {

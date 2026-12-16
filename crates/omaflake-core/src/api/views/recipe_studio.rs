@@ -213,6 +213,7 @@ pub(crate) fn page(ctx: &Ctx, p: &StudioParams) -> Option<RecipeStudioPage> {
         if m.official {
             badges.push(Badge::new("official", "official", Text::new("Official – from omaflake"), Tone::Accent));
         }
+        badges.extend(super::common::signature_badge(m.signature.as_ref()));
         if !here(m) {
             badges.push(
                 Badge::new("offered", "download", Text::new("Not here yet – installed with the recipe"), Tone::Normal)

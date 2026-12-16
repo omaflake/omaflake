@@ -196,6 +196,24 @@ pub fn blockers_of(blockers: &[PrerequisiteDto], host: omaflake_sdk::views::Host
     })
 }
 
+/// The author's signature of a recipe or part (plan B211): "verified" when it is valid and made with the key known for
+/// its author, a warning when it is valid but made with another key; nothing without one. It changes nothing else.
+pub fn signature_badge(signature: Option<&omaflake_sdk::types::SignatureDto>) -> Option<Badge> {
+    let s = signature?;
+    Some(if s.known {
+        Badge::new("verified", "verified", tf!("Signed by its author – key %@", &s.fingerprint), Tone::Accent)
+            .label(Text::new("verified"))
+    } else {
+        Badge::new(
+            "verified",
+            "warning",
+            tf!("Signed with another key than the one known for its author (%@) – omaf authors", &s.fingerprint),
+            Tone::Warning,
+        )
+        .label(Text::new("other key"))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

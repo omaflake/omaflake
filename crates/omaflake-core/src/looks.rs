@@ -56,11 +56,21 @@ pub struct CatalogLook {
     /// The files' content hash: an installed look with another has an update
     pub hash: String,
     pub files: Vec<CatalogFile>,
+    /// The author's signature (catalog v6, plan B211): an SSH signature of `signing::message`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
 }
 
 impl CatalogLook {
     pub fn part(&self) -> CatalogPart<'_> {
-        CatalogPart { id: &self.id, path: &self.path, version: &self.version, hash: &self.hash, files: &self.files }
+        CatalogPart {
+            id: &self.id,
+            path: &self.path,
+            version: &self.version,
+            hash: &self.hash,
+            files: &self.files,
+            signature: self.signature.as_deref(),
+        }
     }
 
     pub fn description_in(&self, language: Option<&str>) -> &str {
@@ -405,8 +415,9 @@ bright = ["#4c566a", "#bf616a", "#a3be8c", "#ebcb8b", "#81a1c1", "#b48ead", "#8f
             homepage: None,
             swatches: None,
             version: "1.0.0".into(),
-            hash: "h1".into(),
+            hash: PartStore::folder_hash(&src.path().join("looks/alice/nord")).unwrap(),
             files,
+            signature: None,
         };
         let file = CatalogFile { path: "look.toml".into(), size: data.len() as u64, sha256: sha.clone() };
         let catalog = |l: CatalogLook| RecipeCatalog { looks: vec![l], ..RecipeCatalog::empty("x") };
@@ -423,7 +434,8 @@ bright = ["#4c566a", "#bf616a", "#a3be8c", "#ebcb8b", "#81a1c1", "#b48ead", "#8f
         assert!(store.install("alice.look.nord", &catalog(entry("looks/alice/nord", vec![wrong])), &client).is_err());
         assert!(store.installed().is_empty());
         let look = store.install("alice.look.nord", &catalog(entry("looks/alice/nord", vec![file])), &client).unwrap();
-        assert_eq!((look.hash.as_deref(), look.folder.clone()), (Some("h1"), paths.root.join("looks/alice.nord")));
+        let hash = PartStore::folder_hash(&src.path().join("looks/alice/nord"));
+        assert_eq!((look.hash.clone(), look.folder.clone()), (hash, paths.root.join("looks/alice.nord")));
         assert_eq!(
             Settings::load(&paths).default_look.as_deref(),
             Some("alice.look.nord"),

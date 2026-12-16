@@ -124,11 +124,21 @@ pub struct CatalogModule {
     pub unfree: bool,
     pub hash: String,
     pub files: Vec<CatalogFile>,
+    /// The author's signature (catalog v6, plan B211): an SSH signature of `signing::message`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
 }
 
 impl CatalogModule {
     pub fn part(&self) -> CatalogPart<'_> {
-        CatalogPart { id: &self.id, path: &self.path, version: &self.version, hash: &self.hash, files: &self.files }
+        CatalogPart {
+            id: &self.id,
+            path: &self.path,
+            version: &self.version,
+            hash: &self.hash,
+            files: &self.files,
+            signature: self.signature.as_deref(),
+        }
     }
 
     pub fn description_in(&self, language: Option<&str>) -> &str {

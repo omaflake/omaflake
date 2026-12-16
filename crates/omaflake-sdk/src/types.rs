@@ -714,6 +714,9 @@ pub struct RecipeDto {
     /// What it is made of (recipe v2, plan B142); None when its recipe.toml cannot be read
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parts: Option<RecipePartsDto>,
+    /// The author's signature (plan B211): None when it has none (or one not valid for its content)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<SignatureDto>,
 }
 
 /// What a recipe is made of (plan B142): its modules (and whether each is here in a version it allows), its suggested
@@ -998,6 +1001,41 @@ pub struct CatalogRecipeDto {
     pub files: Vec<CatalogFileDto>,
     pub source: String,
     pub runs_here: bool,
+    /// The author's signature (plan B211): None when it has none (or one not valid for its content)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<SignatureDto>,
+}
+
+/// An author's signature of a recipe or part (plan B211): valid for its content. Shown as "verified" when the key is
+/// the one known for its author (the first seen, `authors.list`); it changes nothing else.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignatureDto {
+    /// The signing key's fingerprint, as `ssh-keygen -l` shows it ("SHA256:…")
+    pub fingerprint: String,
+    /// The key known for its author; false: valid, but another key than theirs
+    pub known: bool,
+}
+
+/// A key known for an author (`authors.list`, plan B211): the first valid signature's
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthorKeyDto {
+    pub author: String,
+    /// "SHA256:…"
+    pub fingerprint: String,
+    /// "ssh-ed25519 AAAA…"
+    pub key: String,
+    /// When it was first seen
+    #[serde(with = "crate::time::iso8601")]
+    pub seen: Date,
+}
+
+/// `authors.list`
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthorsAnswer {
+    pub authors: Vec<AuthorKeyDto>,
 }
 
 /// A file of a catalog entry
@@ -1316,6 +1354,9 @@ pub struct LookDto {
     pub broken: Option<String>,
     /// The images built with it
     pub images: Vec<String>,
+    /// The author's signature (plan B211): None when it has none (or one not valid for its content)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<SignatureDto>,
 }
 
 /// A module or a key binding set – here, or offered by a source's catalog (`modules.list`, plan B142)
@@ -1362,6 +1403,9 @@ pub struct PartDto {
     pub changed: bool,
     /// The recipes here made of it (their names)
     pub recipes: Vec<String>,
+    /// The author's signature (plan B211): None when it has none (or one not valid for its content)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<SignatureDto>,
 }
 
 /// `modules.list` (plan B142): the modules and key binding sets here, what the catalogs fetched last offer besides
@@ -1394,6 +1438,9 @@ pub struct OfferedLookDto {
     pub source: String,
     pub source_name: String,
     pub official: bool,
+    /// The author's signature (plan B211): None when it has none (or one not valid for its content)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<SignatureDto>,
 }
 
 /// `looks.list`

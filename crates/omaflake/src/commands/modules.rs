@@ -12,8 +12,9 @@ use omaflake_sdk::models::RecipeSourceKind;
 
 use serde_json::json;
 
-use super::service;
+use super::{authors, service};
 use crate::util::{Env, Outcome, pad, usage};
+use omaflake_core::signing::SignedKind;
 
 /// "<author>/<platform>/<name>" → a module's id, "<author>/<name>" → key bindings' (ids pass as they are)
 fn id_of(reference: &str) -> Option<String> {
@@ -33,15 +34,22 @@ pub fn list() -> Outcome {
     unreadable.extend(more);
     for m in &modules {
         println!(
-            "  {}{}{}{}",
+            "  {}{}{}{}{}",
             pad(&format!("{}/{}/{}", m.author, m.platform.as_str(), m.name), 32),
             pad(&m.title, 22),
             pad(&m.version, 8),
-            m.provides.join(", ")
+            m.provides.join(", "),
+            authors::folder_mark(&env.paths, &m.author, SignedKind::Module, &m.id, &m.version, &m.folder)
         );
     }
     for k in &keymaps {
-        println!("  {}{}{}key bindings", pad(&k.reference(), 32), pad(&k.title, 22), pad(&k.version, 8));
+        println!(
+            "  {}{}{}key bindings{}",
+            pad(&k.reference(), 32),
+            pad(&k.title, 22),
+            pad(&k.version, 8),
+            authors::folder_mark(&env.paths, &k.author, SignedKind::Keymap, &k.id, &k.version, &k.folder)
+        );
     }
     for (id, e) in unreadable {
         eprintln!("⚠ {id}: {e}");
@@ -81,12 +89,42 @@ pub fn available() -> Outcome {
         for m in catalog.modules.iter().filter(|m| !here.contains(&m.id)) {
             any = true;
             let reference = format!("{}/{}/{}", m.author, m.platform.as_str(), m.name);
-            println!("  {}{}{}{}", pad(&reference, 32), pad(&m.title, 22), pad(&m.version, 8), source.display_name());
+            let mark = authors::entry_mark(
+                &env.paths,
+                &m.author,
+                SignedKind::Module,
+                &m.id,
+                &m.version,
+                &m.hash,
+                m.signature.as_deref(),
+            );
+            println!(
+                "  {}{}{}{}{mark}",
+                pad(&reference, 32),
+                pad(&m.title, 22),
+                pad(&m.version, 8),
+                source.display_name()
+            );
         }
         for k in catalog.keymaps.iter().filter(|k| !here.contains(&k.id)) {
             any = true;
             let reference = format!("{}/{}", k.author, k.name);
-            println!("  {}{}{}{}", pad(&reference, 32), pad(&k.title, 22), pad(&k.version, 8), source.display_name());
+            let mark = authors::entry_mark(
+                &env.paths,
+                &k.author,
+                SignedKind::Keymap,
+                &k.id,
+                &k.version,
+                &k.hash,
+                k.signature.as_deref(),
+            );
+            println!(
+                "  {}{}{}{}{mark}",
+                pad(&reference, 32),
+                pad(&k.title, 22),
+                pad(&k.version, 8),
+                source.display_name()
+            );
         }
     }
     if !any {

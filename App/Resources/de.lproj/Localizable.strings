@@ -2046,3 +2046,12 @@
 "Waiting for the Keychain – macOS asks whether omaflake may read its item; answer its dialog" = "Warte auf den Schlüsselbund – macOS fragt, ob omaflake den Eintrag lesen darf; beantworte den Dialog";
 "logged in as %@ – omaflake connects as %@, so SSH may be refused" = "angemeldet als %1$@ – omaflake verbindet sich als %2$@, SSH kann deshalb scheitern";
 "This version of %@ is not here any more – build its current one (%@)" = "Diese Version von %1$@ ist nicht mehr da – baue ihre aktuelle (%2$@)";
+
+/* Authors' signatures (plan B211) */
+"Signed by its author – key %@" = "Vom Autor signiert – Schlüssel %@";
+"verified" = "verifiziert";
+"Signed with another key than the one known for its author (%@) – omaf authors" = "Mit einem anderen Schlüssel signiert als dem für den Autor bekannten (%@) – omaf authors";
+"other key" = "anderer Schlüssel";
+"No key is known for %@" = "Für %@ ist kein Schlüssel bekannt";
+"%@ does not match the catalog's content hash – nothing was installed" = "%@ passt nicht zum Inhalts-Hash des Katalogs – nichts wurde installiert";
+"%@ is not a folder of yours alone – omaflake does not put its socket there; remove it, or use a shorter data folder" = "%@ ist kein Ordner nur für dich – omaflake legt seinen Socket dort nicht ab; entferne ihn oder nimm einen kürzeren Datenordner";

@@ -9,8 +9,9 @@ use omaflake_sdk::models::RecipeSourceKind;
 
 use serde_json::json;
 
-use super::service;
+use super::{authors, service};
 use crate::util::{Env, Outcome, pad, usage};
+use omaflake_core::signing::SignedKind;
 
 fn store(env: &Env) -> LookStore {
     LookStore::new(env.paths.clone())
@@ -27,7 +28,7 @@ pub fn list() -> Outcome {
         let used = images.iter().filter(|i| i.info.look.as_deref() == Some(l.id.as_str())).count();
         let kind = if l.plain { "plain" } else { l.appearance.as_deref().unwrap_or("dark") };
         println!(
-            "{} {}{}{}{}",
+            "{} {}{}{}{}{}",
             if default.as_deref() == Some(l.id.as_str()) { "*" } else { " " },
             pad(&l.reference(), 26),
             pad(&l.title, 22),
@@ -36,7 +37,8 @@ pub fn list() -> Outcome {
                 0 => String::new(),
                 1 => "  1 image".into(),
                 n => format!("  {n} images"),
-            }
+            },
+            authors::folder_mark(&env.paths, &l.author, SignedKind::Look, &l.id, &l.version, &l.folder)
         );
     }
     for (id, e) in unreadable {
@@ -73,11 +75,20 @@ pub fn available() -> Outcome {
             any = true;
             let kind = if l.plain { "plain" } else { l.appearance.as_deref().unwrap_or("dark") };
             println!(
-                "  {}{}{}{}",
+                "  {}{}{}{}{}",
                 pad(&format!("{}/{}", l.author, l.name), 26),
                 pad(&l.title, 22),
                 pad(kind, 7),
-                source.display_name()
+                source.display_name(),
+                authors::entry_mark(
+                    &env.paths,
+                    &l.author,
+                    SignedKind::Look,
+                    &l.id,
+                    &l.version,
+                    &l.hash,
+                    l.signature.as_deref()
+                )
             );
         }
     }

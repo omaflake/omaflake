@@ -98,6 +98,11 @@ struct APIContractTests {
                 let i: VmImage = try load("images.get")
                 #expect(i.sizeBytes == 12_345_678_901 && i.current && i.outdated == false)
             },
+            "authors.list": {
+                let a: AuthorsAnswer = try load("authors.list")
+                let key = try #require(a.authors.first)
+                #expect(key.author == "alice" && key.fingerprint.hasPrefix("SHA256:") && key.key.hasPrefix("ssh-ed25519 "))
+            },
             "recipes.list": { try recipeList("recipes.list") },
             "event.recipes.changed": { try recipeList("event.recipes.changed") },
             "recipes.available": {

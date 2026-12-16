@@ -31,6 +31,7 @@ pub(crate) fn looks_fixture() -> omaflake_sdk::types::LooksAnswer {
     };
     let look =
         |name: &str, title: &str, appearance: &str, installed: bool, default: bool, images: Vec<String>| LookDto {
+            signature: None,
             id: format!("omaflake.look.{name}"),
             reference: format!("omaflake/{name}"),
             author: "omaflake".into(),
@@ -63,6 +64,7 @@ pub(crate) fn looks_fixture() -> omaflake_sdk::types::LooksAnswer {
             look("omaflake", "omaflake", "dark", false, false, vec![]),
         ],
         offered: vec![OfferedLookDto {
+            signature: Some(omaflake_sdk::types::SignatureDto { fingerprint: "SHA256:t3st".into(), known: true }),
             id: "omaflake.look.catppuccin".into(),
             reference: "omaflake/catppuccin".into(),
             author: "omaflake".into(),
@@ -86,6 +88,7 @@ pub(crate) fn looks_fixture() -> omaflake_sdk::types::LooksAnswer {
 pub(crate) fn modules_fixture() -> omaflake_sdk::types::ModulesAnswer {
     use omaflake_sdk::types::PartDto;
     let part = |id: &str, kind: &str, title: &str| PartDto {
+        signature: None,
         id: id.into(),
         reference: crate::parts::PartKind::Module.reference(id),
         kind: kind.into(),

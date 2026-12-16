@@ -52,6 +52,17 @@ fn goldens() -> Vec<(&'static str, Value)> {
     let jobs = jobs();
     vec![
         ("initialize.result", v(initialize_result())),
+        (
+            "authors.list",
+            v(AuthorsAnswer {
+                authors: vec![AuthorKeyDto {
+                    author: "alice".into(),
+                    fingerprint: "SHA256:3QU/x0Zh6+PbRREkMCH/1ZdNJwmOY8qjnDXjbBjPemY".into(),
+                    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN1hpFjvtFmTUtGMy5YezJWshitTnZz67WVCRDwI1hjv".into(),
+                    seen: date("2026-12-16T10:00:00Z"),
+                }],
+            }),
+        ),
         ("settings.get", v(settings_answer())),
         ("settings.set", v(settings_answer().settings)),
         (
@@ -430,6 +441,7 @@ pub(crate) fn recipe_list() -> RecipeList {
         version("omaflake.nixos.dev@amber-oak-lamp", false, false, &[]),
     ];
     let full = RecipeDto {
+        signature: None,
         id: "omaflake.nixos.dev@velvet-tiger-orbit".into(),
         base: "omaflake.nixos.dev".into(),
         qualified: "omaflake/nixos/dev".into(),
@@ -474,6 +486,7 @@ pub(crate) fn recipe_list() -> RecipeList {
     };
     // Only what is always there
     let lab = RecipeDto {
+        signature: None,
         id: "lab.macos.base@ocean-maple".into(),
         base: "lab.macos.base".into(),
         qualified: "lab/macos/base".into(),
@@ -635,6 +648,7 @@ pub(crate) fn recipe_parts() -> RecipePartsDto {
 pub(crate) fn catalog(id: &str, lab: bool) -> CatalogRecipeDto {
     let mut parts = id.split('.');
     CatalogRecipeDto {
+        signature: None,
         id: id.into(),
         author: parts.next().unwrap().into(),
         kind: if parts.next() == Some("macos") { GuestKind::Macos } else { GuestKind::Nixos },

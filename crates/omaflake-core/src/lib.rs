@@ -63,6 +63,7 @@ pub mod recipe_sources;
 pub mod recovery_screen;
 pub mod shell;
 pub mod shell_setup;
+pub mod signing;
 pub mod sockets;
 pub mod source_tokens;
 pub mod spawn;

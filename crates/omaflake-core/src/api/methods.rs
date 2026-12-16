@@ -62,6 +62,11 @@ struct Id {
 }
 
 #[derive(Deserialize)]
+struct Author {
+    author: String,
+}
+
+#[derive(Deserialize)]
 struct NetworkName {
     name: String,
 }
@@ -444,6 +449,14 @@ impl Server {
                 Answer::of(self.looks_answer(self.language().as_deref()))
             }
             "looks.install" => self.looks_install(params(p)?),
+            // Authors' keys (plan B211): the first valid signature's key per author; forgotten, the next one is theirs
+            "authors.list" => Answer::of(crate::signing::authors_answer(&self.paths())),
+            "authors.forget" => {
+                let author = params::<Author>(p)?.author;
+                crate::signing::AuthorKeys::new(self.paths()).forget(&author).map_err(err)?;
+                self.poke();
+                Answer::of(Value::Null)
+            }
             "modules.list" => {
                 let fetch = p.get("fetch").and_then(Value::as_bool).unwrap_or(false);
                 if fetch || !lock(&self.inner.catalogs).fetched {
@@ -2059,12 +2072,12 @@ impl Server {
         let updates = model::recipe_updates(&recipes.installed, &sources, &c.catalogs, &hash);
         let lang = language.as_deref();
         Available {
-            offered: offers.iter().map(|(r, s)| catalog_dto(r, s, lang)).collect(),
+            offered: offers.iter().map(|(r, s)| catalog_dto(&paths, r, s, lang)).collect(),
             updates: updates
                 .iter()
-                .map(|(id, (r, s))| RecipeUpdate { id: id.clone(), recipe: catalog_dto(r, s, lang) })
+                .map(|(id, (r, s))| RecipeUpdate { id: id.clone(), recipe: catalog_dto(&paths, r, s, lang) })
                 .collect(),
-            suggested: suggested.iter().map(|(r, s)| catalog_dto(r, s, lang)).collect(),
+            suggested: suggested.iter().map(|(r, s)| catalog_dto(&paths, r, s, lang)).collect(),
             errors: c.errors.clone(),
         }
     }
@@ -2111,6 +2124,14 @@ impl Server {
                     .filter(|i| i.info.look.as_deref() == Some(l.id.as_str()))
                     .map(|i| i.name.clone())
                     .collect(),
+                signature: crate::signing::of_folder(
+                    &paths,
+                    &l.author,
+                    crate::signing::SignedKind::Look,
+                    &l.id,
+                    &l.version,
+                    &l.folder,
+                ),
                 source: l.source.clone(),
                 id: l.id.clone(),
             })
@@ -2146,6 +2167,15 @@ impl Server {
                         .filter(|i| i.info.look.as_deref() == Some(l.id.as_str()))
                         .map(|i| i.name.clone())
                         .collect(),
+                    signature: crate::signing::of_entry(
+                        &paths,
+                        &l.author,
+                        crate::signing::SignedKind::Look,
+                        &l.id,
+                        &l.version,
+                        &l.hash,
+                        l.signature.as_deref(),
+                    ),
                     source: s.id(),
                     id: l.id.clone(),
                 });
@@ -2174,6 +2204,15 @@ impl Server {
                     source: s.id(),
                     source_name: s.display_name(),
                     official: l.author == "omaflake" && s.is_official(),
+                    signature: crate::signing::of_entry(
+                        &paths,
+                        &l.author,
+                        crate::signing::SignedKind::Look,
+                        &l.id,
+                        &l.version,
+                        &l.hash,
+                        l.signature.as_deref(),
+                    ),
                 });
             }
         }
@@ -2248,6 +2287,14 @@ impl Server {
                 broken: None,
                 changed: changed_modules.contains(&m.id),
                 recipes: users("module", &m.reference(), Some(m.platform)),
+                signature: crate::signing::of_folder(
+                    &paths,
+                    &m.author,
+                    crate::signing::SignedKind::Module,
+                    &m.id,
+                    &m.version,
+                    &m.folder,
+                ),
             });
         }
         for k in &keymaps {
@@ -2277,6 +2324,14 @@ impl Server {
                 broken: None,
                 changed: changed_keymaps.contains(&k.id),
                 recipes: users("keymap", &k.reference(), None),
+                signature: crate::signing::of_folder(
+                    &paths,
+                    &k.author,
+                    crate::signing::SignedKind::Keymap,
+                    &k.id,
+                    &k.version,
+                    &k.folder,
+                ),
             });
         }
         let offered_module = |m: &crate::modules::CatalogModule, s: &RecipeSource| PartDto {
@@ -2301,6 +2356,15 @@ impl Server {
             broken: None,
             changed: false,
             recipes: vec![],
+            signature: crate::signing::of_entry(
+                &paths,
+                &m.author,
+                crate::signing::SignedKind::Module,
+                &m.id,
+                &m.version,
+                &m.hash,
+                m.signature.as_deref(),
+            ),
         };
         let offered_keymap = |k: &crate::keymaps::CatalogKeymap, s: &RecipeSource| PartDto {
             id: k.id.clone(),
@@ -2324,6 +2388,15 @@ impl Server {
             broken: None,
             changed: false,
             recipes: vec![],
+            signature: crate::signing::of_entry(
+                &paths,
+                &k.author,
+                crate::signing::SignedKind::Keymap,
+                &k.id,
+                &k.version,
+                &k.hash,
+                k.signature.as_deref(),
+            ),
         };
         // Installed but unreadable – an older format, say (a module v1 after 0.7.0): when a source offers it, it is
         // here as an update – the source's entry, installing it replaces the old one – instead of only a warning

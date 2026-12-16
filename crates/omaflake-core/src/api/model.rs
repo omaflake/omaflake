@@ -22,7 +22,7 @@ use crate::omaflake_id::{Lengths, OmaflakeId};
 use crate::paths::{Paths, Settings};
 use crate::prerequisites::Prerequisite;
 use crate::qemu_runtime::QemuRuntime;
-use crate::recipe_sources::{CatalogRecipe, Installed, RecipeCatalog, RecipeLibrary, RecipeSource, Version};
+use crate::recipe_sources::{CatalogRecipe, Installed, RecipeCatalog, RecipeLibrary, RecipeRef, RecipeSource, Version};
 use crate::vz_backend::VzBackend;
 use omaflake_sdk::models::{DisplayMode, GuestKind, VmStatus};
 use omaflake_sdk::models::{PrerequisiteItem, PrerequisiteStatus};
@@ -47,6 +47,8 @@ pub(crate) struct RecipeCache {
     pub unreadable: Vec<UnreadableFile>,
     /// What each recipe is made of (plan B142)
     pub parts: HashMap<String, RecipePartsDto>,
+    /// Recipe → its author's signature, checked against its files (plan B211)
+    pub signatures: HashMap<String, SignatureDto>,
 }
 
 impl RecipeCache {
@@ -65,6 +67,16 @@ impl RecipeCache {
             folders.entry(a.id).or_insert(a.folder);
         }
         let parts = recipe_parts(paths, &settings, &folders);
+        let signatures = folders
+            .iter()
+            .filter_map(|(id, folder)| {
+                let base = RecipeRef::id(RecipeId::base(id))?;
+                let (author, _, _) = RecipeRef::parts(&base)?;
+                let sig =
+                    crate::signing::of_folder(paths, &author, crate::signing::SignedKind::Recipe, &base, "", folder)?;
+                Some((id.clone(), sig))
+            })
+            .collect();
         let (defaults, not_read) = library.defaults(&settings);
         let mut unreadable = library.unreadable(&settings);
         unreadable.extend(not_read);
@@ -79,6 +91,7 @@ impl RecipeCache {
             versions: library.versions(&settings),
             unreadable,
             parts,
+            signatures,
         })
     }
 }
@@ -680,8 +693,25 @@ pub(crate) fn suggested<'a>(offered: &[Offer<'a>], runs_here: &dyn Fn(&CatalogRe
         .collect()
 }
 
-pub(crate) fn catalog_dto(r: &CatalogRecipe, s: &RecipeSource, language: Option<&str>) -> CatalogRecipeDto {
+pub(crate) fn catalog_dto(
+    paths: &Paths,
+    r: &CatalogRecipe,
+    s: &RecipeSource,
+    language: Option<&str>,
+) -> CatalogRecipeDto {
+    // What the author signed: the catalog's version, which must be the hash of the files it lists
+    let hash = r.catalog_hash();
+    let signature = r.signature.as_deref().filter(|_| r.version.to_lowercase() == hash);
     CatalogRecipeDto {
+        signature: crate::signing::of_entry(
+            paths,
+            &r.author,
+            crate::signing::SignedKind::Recipe,
+            &r.id,
+            &hash,
+            &hash,
+            signature,
+        ),
         id: r.id.clone(),
         author: r.author.clone(),
         kind: r.kind,
@@ -917,6 +947,7 @@ impl View<'_> {
                 .map(|v| v.iter().map(|v| version_dto(v, self.snap.lengths.recipe)).collect())
                 .unwrap_or_default(),
             parts: self.recipes.parts.get(id).cloned(),
+            signature: self.recipes.signatures.get(id).cloned(),
             line,
         }
     }
@@ -1206,6 +1237,7 @@ mod tests {
             locales: Default::default(),
             version: version.into(),
             files: vec![],
+            signature: None,
         }
     }
 

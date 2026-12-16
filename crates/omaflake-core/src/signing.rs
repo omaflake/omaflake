@@ -1,0 +1,436 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Authors' signatures of recipes and parts (plan B211). The maintainer's decision (2026-12-16): integrity comes from
+//! the content hash – while a source is trusted, what matters is that the files are what it lists; that a source can
+//! claim another's authorship is the user's to judge, by choosing sources. Beside that an author *may* sign: a valid
+//! signature shows as "verified" and changes nothing else.
+//!
+//! A signature is an OpenSSH signature (`ssh-keygen -Y sign -n omaflake`, the SSHSIG format of OpenSSH's
+//! PROTOCOL.sshsig) of [`message`] – the kind, id, version and content hash of the part – made with an Ed25519 key.
+//! It carries its public key; which key is an author's is learned the first time a valid signature of the author is
+//! seen (and kept in `<data>/authors.json`): later signatures with another key are not "verified" until the user
+//! forgets the old key (`omaf authors forget`). Not bound to a source: an author's key is the same in every source.
+//!
+//! Where signatures are: in a catalog `<part's folder>.sig` beside the folder (so the folder's hash does not change),
+//! copied into catalog.json as the entry's `signature` (catalog v6); installed, the same file beside the installed
+//! folder; in a local folder source, beside the part's folder.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256, Sha512};
+
+use crate::error::{IoContext, Result};
+use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::paths::Paths;
+use crate::vm_err;
+use omaflake_sdk::codes;
+
+/// The namespace signatures are made in (`ssh-keygen -Y sign -n omaflake`)
+pub const NAMESPACE: &str = "omaflake";
+
+/// What a signature is about: a recipe, a module, a key binding set or a look
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SignedKind {
+    Recipe,
+    Module,
+    Keymap,
+    Look,
+}
+
+impl SignedKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SignedKind::Recipe => "recipe",
+            SignedKind::Module => "module",
+            SignedKind::Keymap => "keymap",
+            SignedKind::Look => "look",
+        }
+    }
+}
+
+impl From<crate::parts::PartKind> for SignedKind {
+    fn from(k: crate::parts::PartKind) -> Self {
+        match k {
+            crate::parts::PartKind::Module => SignedKind::Module,
+            crate::parts::PartKind::Keymap => SignedKind::Keymap,
+            crate::parts::PartKind::Look => SignedKind::Look,
+        }
+    }
+}
+
+/// The text an author signs (tools/catalog.py writes the same): five lines – a header, the kind, the id
+/// ("<author>.<platform|look|keymap>.<name>"), the author's version (a recipe's is its content hash) and the content
+/// hash (tools/catalog.py `content_hash`)
+pub fn message(kind: SignedKind, id: &str, version: &str, hash: &str) -> String {
+    format!("omaflake signature v1\n{}\n{id}\n{version}\n{}\n", kind.as_str(), hash.to_lowercase())
+}
+
+/// The file a part's or recipe's signature is kept in: `<folder>.sig` beside its folder
+pub fn signature_file(folder: &Path) -> PathBuf {
+    let mut name = folder.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    name.push(".sig");
+    folder.with_file_name(name)
+}
+
+/// The signature beside a folder, if there is one (at most 4 KiB)
+pub fn read_signature(folder: &Path) -> Option<String> {
+    let file = signature_file(folder);
+    let meta = fs::metadata(&file).ok()?;
+    if meta.len() > 4096 {
+        return None;
+    }
+    fs::read_to_string(file).ok()
+}
+
+/// A public key: OpenSSH's one-line form and its fingerprint
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PublicKey {
+    /// "ssh-ed25519 AAAA…"
+    pub openssh: String,
+    /// "SHA256:…" as `ssh-keygen -l` shows it
+    pub fingerprint: String,
+}
+
+impl PublicKey {
+    fn from_blob(blob: &[u8]) -> PublicKey {
+        let fingerprint = crate::encoding::base64(Sha256::digest(blob)).trim_end_matches('=').to_string();
+        PublicKey {
+            openssh: format!("ssh-ed25519 {}", crate::encoding::base64(blob)),
+            fingerprint: format!("SHA256:{fingerprint}"),
+        }
+    }
+}
+
+/// Reads SSH wire strings (uint32 length, bytes)
+struct Wire<'a>(&'a [u8]);
+
+impl<'a> Wire<'a> {
+    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
+        if self.0.len() < n {
+            return None;
+        }
+        let (a, b) = self.0.split_at(n);
+        self.0 = b;
+        Some(a)
+    }
+    fn u32(&mut self) -> Option<u32> {
+        self.take(4).map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+    }
+    fn string(&mut self) -> Option<&'a [u8]> {
+        let n = self.u32()? as usize;
+        self.take(n)
+    }
+}
+
+fn ssh_string(out: &mut Vec<u8>, s: &[u8]) {
+    out.extend_from_slice(&(s.len() as u32).to_be_bytes());
+    out.extend_from_slice(s);
+}
+
+/// Checks an armored SSH signature ("-----BEGIN SSH SIGNATURE-----") of `message` in omaflake's namespace: the
+/// signer's key when it is valid. Only Ed25519 keys (what `ssh-keygen -t ed25519` makes); SHA-512 or SHA-256.
+pub fn verify(armored: &str, message: &[u8]) -> Option<PublicKey> {
+    let body: String = armored
+        .lines()
+        .map(str::trim)
+        .skip_while(|l| *l != "-----BEGIN SSH SIGNATURE-----")
+        .skip(1)
+        .take_while(|l| *l != "-----END SSH SIGNATURE-----")
+        .collect();
+    let blob = crate::encoding::from_base64(&body)?;
+    let mut w = Wire(&blob);
+    if w.take(6)? != b"SSHSIG" || w.u32()? != 1 {
+        return None;
+    }
+    let key_blob = w.string()?;
+    let namespace = w.string()?;
+    let reserved = w.string()?;
+    let hash_alg = w.string()?;
+    let sig_blob = w.string()?;
+    if namespace != NAMESPACE.as_bytes() {
+        return None;
+    }
+    let mut k = Wire(key_blob);
+    if k.string()? != b"ssh-ed25519" {
+        return None;
+    }
+    let key = k.string()?;
+    let mut s = Wire(sig_blob);
+    if s.string()? != b"ssh-ed25519" {
+        return None;
+    }
+    let sig = s.string()?;
+    if key.len() != 32 || sig.len() != 64 {
+        return None;
+    }
+    let digest: Vec<u8> = match hash_alg {
+        b"sha512" => Sha512::digest(message).to_vec(),
+        b"sha256" => Sha256::digest(message).to_vec(),
+        _ => return None,
+    };
+    let mut signed = b"SSHSIG".to_vec();
+    ssh_string(&mut signed, namespace);
+    ssh_string(&mut signed, reserved);
+    ssh_string(&mut signed, hash_alg);
+    ssh_string(&mut signed, &digest);
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key).verify(&signed, sig).ok()?;
+    Some(PublicKey::from_blob(key_blob))
+}
+
+/// What a signature says about a part
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Signed {
+    /// Signed with the key known for its author (or the first seen, now known)
+    Verified(PublicKey),
+    /// A valid signature, but with another key than the one known for its author
+    OtherKey(PublicKey),
+}
+
+/// One key known for an author
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuthorKey {
+    /// "ssh-ed25519 AAAA…"
+    pub key: String,
+    pub fingerprint: String,
+    /// When it was first seen
+    #[serde(with = "omaflake_sdk::time::iso8601")]
+    pub seen: omaflake_sdk::time::Date,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+struct AuthorsFile {
+    authors: BTreeMap<String, Vec<AuthorKey>>,
+}
+
+static AUTHORS_STEPS: [Step; 1] = [|_| Ok(())];
+static AUTHORS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// The authors' keys known here (`<data>/authors.json`, schema `authors`)
+#[derive(Debug, Clone)]
+pub struct AuthorKeys {
+    pub paths: Paths,
+}
+
+impl AuthorKeys {
+    pub const FILE_FORMAT: FileFormat = FileFormat::new("authors", "authors.json", 1, &AUTHORS_STEPS);
+
+    pub fn new(paths: Paths) -> Self {
+        AuthorKeys { paths }
+    }
+
+    fn file(&self) -> PathBuf {
+        self.paths.root.join("authors.json")
+    }
+
+    /// Author → keys
+    pub fn list(&self) -> BTreeMap<String, Vec<AuthorKey>> {
+        let Ok(data) = fs::read(self.file()) else { return BTreeMap::new() };
+        Self::FILE_FORMAT.decode::<AuthorsFile>(&data).map(|(f, _)| f.authors).unwrap_or_default()
+    }
+
+    fn save(&self, authors: &BTreeMap<String, Vec<AuthorKey>>) -> Result<()> {
+        let file = self.file();
+        if let Some(dir) = file.parent() {
+            fs::create_dir_all(dir).with_path(dir)?;
+        }
+        Self::FILE_FORMAT.check_writable(&file)?;
+        write_atomic(&file, &Self::FILE_FORMAT.encode(&AuthorsFile { authors: authors.clone() })?)
+    }
+
+    /// Checks `signature` of a part by `author`: None when there is none or it is not valid for this content; the
+    /// first valid key of an author is kept as theirs
+    pub fn check(
+        &self,
+        author: &str,
+        kind: SignedKind,
+        id: &str,
+        version: &str,
+        hash: &str,
+        signature: Option<&str>,
+    ) -> Option<Signed> {
+        let key = verify(signature?, message(kind, id, version, hash).as_bytes())?;
+        let _guard = AUTHORS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut authors = self.list();
+        match authors.get(author) {
+            Some(keys) if keys.iter().any(|k| k.key == key.openssh) => Some(Signed::Verified(key)),
+            Some(keys) if !keys.is_empty() => Some(Signed::OtherKey(key)),
+            _ => {
+                authors.insert(
+                    author.to_string(),
+                    vec![AuthorKey {
+                        key: key.openssh.clone(),
+                        fingerprint: key.fingerprint.clone(),
+                        seen: omaflake_sdk::time::Date::now(),
+                    }],
+                );
+                // Not kept (a read-only data folder, say): still verified this time
+                let _ = self.save(&authors);
+                Some(Signed::Verified(key))
+            }
+        }
+    }
+
+    /// Forgets the keys known for an author: the next valid signature's key becomes theirs
+    pub fn forget(&self, author: &str) -> Result<()> {
+        let _guard = AUTHORS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut authors = self.list();
+        if authors.remove(author).is_none() {
+            return Err(vm_err!(codes::NOT_FOUND, "No key is known for {author}"));
+        }
+        self.save(&authors)
+    }
+}
+
+/// A folder's signature checked against its content (the folder's hash now): what a page shows for a part here
+pub fn check_folder(
+    paths: &Paths,
+    author: &str,
+    kind: SignedKind,
+    id: &str,
+    version: &str,
+    folder: &Path,
+) -> Option<Signed> {
+    let signature = read_signature(folder)?;
+    // tools/catalog.py's content hash (a recipe's catalog version is the same; omaflake's own recipe ids use another)
+    let hash = crate::parts::PartStore::folder_hash(folder)?;
+    let version = if kind == SignedKind::Recipe { hash.as_str() } else { version };
+    AuthorKeys::new(paths.clone()).check(author, kind, id, version, &hash, Some(&signature))
+}
+
+/// Writes (or, with None, removes) the signature beside an installed folder
+pub fn keep_signature(folder: &Path, signature: Option<&str>) -> Result<()> {
+    let file = signature_file(folder);
+    match signature {
+        Some(s) => write_atomic(&file, s.as_bytes()),
+        None if file.exists() => crate::trash::Disposal::delete(&[&file]),
+        None => Ok(()),
+    }
+}
+
+/// What the API says of a check
+pub fn dto(signed: Option<Signed>) -> Option<omaflake_sdk::types::SignatureDto> {
+    signed.map(|s| match s {
+        Signed::Verified(k) => omaflake_sdk::types::SignatureDto { fingerprint: k.fingerprint, known: true },
+        Signed::OtherKey(k) => omaflake_sdk::types::SignatureDto { fingerprint: k.fingerprint, known: false },
+    })
+}
+
+/// The signature of a part or recipe here (installed, or in a local folder source), checked against its files now
+pub fn of_folder(
+    paths: &Paths,
+    author: &str,
+    kind: SignedKind,
+    id: &str,
+    version: &str,
+    folder: &Path,
+) -> Option<omaflake_sdk::types::SignatureDto> {
+    dto(check_folder(paths, author, kind, id, version, folder))
+}
+
+/// The signature of a catalog's entry, checked against the content hash the catalog names (what installing checks)
+#[allow(clippy::too_many_arguments)]
+pub fn of_entry(
+    paths: &Paths,
+    author: &str,
+    kind: SignedKind,
+    id: &str,
+    version: &str,
+    hash: &str,
+    signature: Option<&str>,
+) -> Option<omaflake_sdk::types::SignatureDto> {
+    dto(AuthorKeys::new(paths.clone()).check(author, kind, id, version, hash, signature))
+}
+
+/// `authors.list`: every author's known keys, by author
+pub fn authors_answer(paths: &Paths) -> omaflake_sdk::types::AuthorsAnswer {
+    let authors = AuthorKeys::new(paths.clone())
+        .list()
+        .into_iter()
+        .flat_map(|(author, keys)| {
+            keys.into_iter().map(move |k| omaflake_sdk::types::AuthorKeyDto {
+                author: author.clone(),
+                fingerprint: k.fingerprint,
+                key: k.key,
+                seen: k.seen,
+            })
+        })
+        .collect();
+    omaflake_sdk::types::AuthorsAnswer { authors }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Made with `ssh-keygen -t ed25519 -N '' -f k` and `ssh-keygen -Y sign -n omaflake -f k m` of
+    /// `message(Module, "alice.nixos.tool", "1.0.0", "ab"*32)` (a throwaway key, made for this test only)
+    pub(crate) const SIGNATURE: &str = "-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg3WGkWO+0WZNS0YzLlh7MlayGK1
+OdnPrtZUJEPAjWGO8AAAAIb21hZmxha2UAAAAAAAAABnNoYTUxMgAAAFMAAAALc3NoLWVk
+MjU1MTkAAABAUbbftG1XTpV49exwaNtK0zv6DrjaLNgZLEjmRhOTPkl27zdkZ1YlxKtoFI
+jtSG08/aF1EGe4SKTnjnsAQGb0Aw==
+-----END SSH SIGNATURE-----
+";
+    pub(crate) const KEY: &str = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN1hpFjvtFmTUtGMy5YezJWshitTnZz67WVCRDwI1hjv";
+
+    fn msg() -> String {
+        message(SignedKind::Module, "alice.nixos.tool", "1.0.0", &"ab".repeat(32))
+    }
+
+    #[test]
+    fn verifies_what_ssh_keygen_signed() {
+        let key = verify(SIGNATURE, msg().as_bytes()).expect("valid");
+        assert_eq!(key.openssh, KEY);
+        // as `ssh-keygen -lf` shows it
+        assert_eq!(key.fingerprint, "SHA256:3QU/x0Zh6+PbRREkMCH/1ZdNJwmOY8qjnDXjbBjPemY");
+        // Another content, another version, another namespace: not valid
+        assert!(
+            verify(SIGNATURE, message(SignedKind::Module, "alice.nixos.tool", "1.0.1", &"ab".repeat(32)).as_bytes())
+                .is_none()
+        );
+        assert!(
+            verify(SIGNATURE, message(SignedKind::Recipe, "alice.nixos.tool", "1.0.0", &"ab".repeat(32)).as_bytes())
+                .is_none()
+        );
+        assert!(verify(&SIGNATURE.replace('A', "B"), msg().as_bytes()).is_none());
+        assert!(verify("not a signature", msg().as_bytes()).is_none());
+    }
+
+    #[test]
+    fn the_first_key_of_an_author_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let keys = AuthorKeys::new(Paths::new(dir.path().to_path_buf(), None));
+        let check = |author: &str| {
+            keys.check(author, SignedKind::Module, "alice.nixos.tool", "1.0.0", &"ab".repeat(32), Some(SIGNATURE))
+        };
+        assert!(matches!(check("alice"), Some(Signed::Verified(_))));
+        assert!(matches!(check("alice"), Some(Signed::Verified(_))));
+        assert_eq!(keys.list()["alice"].len(), 1);
+        // Another author's key known already: the same signature is not theirs
+        let mut other = keys.list();
+        let mut k = other["alice"][0].clone();
+        k.key = "ssh-ed25519 AAAAother".into();
+        other.insert("bob".into(), vec![k]);
+        keys.save(&other).unwrap();
+        assert!(matches!(check("bob"), Some(Signed::OtherKey(_))));
+        keys.forget("bob").unwrap();
+        assert!(matches!(check("bob"), Some(Signed::Verified(_))));
+        assert!(keys.forget("carol").is_err());
+        // No signature, or one of other content
+        assert_eq!(keys.check("alice", SignedKind::Module, "alice.nixos.tool", "1.0.0", &"ab".repeat(32), None), None);
+        assert_eq!(
+            keys.check("alice", SignedKind::Module, "alice.nixos.tool", "2.0.0", &"ab".repeat(32), Some(SIGNATURE)),
+            None
+        );
+    }
+
+    #[test]
+    fn signature_file_is_beside_the_folder() {
+        assert_eq!(
+            signature_file(Path::new("/d/modules/alice.nixos.tool")),
+            Path::new("/d/modules/alice.nixos.tool.sig")
+        );
+    }
+}

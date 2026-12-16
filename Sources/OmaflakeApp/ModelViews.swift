@@ -76,6 +76,7 @@ enum Icons {
         case "upgradable": ("arrow.up.circle.fill", nil)
         case "lab": ("flask", nil)
         case "official": ("checkmark.seal.fill", nil)
+        case "verified": ("checkmark.seal", nil)
         case "lock": ("lock.fill", nil)
         case "lock-warning": ("lock.trianglebadge.exclamationmark", nil)
         case "unchained": ("lock.open.fill", nil)

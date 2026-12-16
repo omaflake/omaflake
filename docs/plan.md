@@ -1202,6 +1202,40 @@ asked and recorded. Guess, not checked: TCC does not prompt when AMFI is off (`a
 Touches the agent's microphone check (`nix/agent/src/diagnose.rs`, its OPEN on TCC) and "omaflake Test" in unchained
 lab images. OPEN: the cause; whether a Developer ID signature gets the prompt there.
 
+**B211 (2026-12-16, the maintainer's decision; built for 0.9.4): recipe authenticity – content hash and an
+optional author's signature.** The maintainer: "Echtheit von Rezepten: Inhalts-Hash. Solange man einer Quelle
+vertraut, geht es eigentlich nur um die Integrität der Rezepte. Dass man die Autorenschaft eines Rezepts in einer
+anderen Quelle 'faken' kann ist okay, da es dem Nutzer selbst überlassen ist, die Quellen zu prüfen. Es soll
+zusätzlich auch eine Autoren-Signatur möglich sein, dann wird das Rezept mit einem Extra Badge (Check,
+verified/verifiziert) dargestellt, es macht aber keinen Unterschied für die allgemeine Nutzung." Closes B204's OPEN item.
+*Integrity (was there, one gap closed):* every downloaded file is checked against its size and SHA-256, a recipe's
+folder against its content hash (its version), and an installed part whose files changed since shows "changed"
+(B143). New: a part whose files do not add up to the content hash its catalog names is not installed
+(`PartStore::install`) – the hash is what later looks compare with, so an entry with another hash would pass for
+another version.
+*Signatures (`signing.rs`):* OpenSSH signatures (`ssh-keygen -Y sign -n omaflake`, PROTOCOL.sshsig; Ed25519 only) of
+"omaflake signature v1\n<kind>\n<id>\n<version>\n<hash>\n" (a recipe's version is its content hash) – verified in
+the core with `ring` (already in the tree through rustls) and SHA-512/256 from `sha2`; the signature carries its key.
+Which key is an author's: the first valid signature's, kept in `<data>/authors.json` (schema authors/v1) – not bound
+to a source, as parts are not (the maintainer, 2026-11-28); later signatures with another key show "other key"
+(warning tone) until `omaf authors forget <author>` (API `authors.list`, `authors.forget`). Where: `<folder>.sig`
+beside a part's or recipe's folder in a catalog (the folder's hash stays as it is), copied into catalog.json as
+`signature` (catalog/v6, read beside v5); kept beside the installed folder; read beside a local folder source's.
+Shown: the badge "verified" (icon `verified`: SF Symbol `checkmark.seal`, Lucide `CircleCheck`, Nerd Font
+`\u{f058}`/"✔") on recipes, modules, key bindings and looks – here and offered – in every page model, so the macOS
+app, `omaf ui` and the Linux app draw it alike; the CLI adds "✔ verified" / "⚠ other key" to `omaf recipes`,
+`omaf modules`, `omaf looks` (and `available`) and a line to `omaf recipes show`. Nothing else depends on it.
+*Catalog:* `tools/catalog.py sign <private key> <author> …` writes the `.sig` files; every run checks them with
+`ssh-keygen -Y check-novalidate` against the content now (a stale one is a warning and left out). The order rule: the
+released omaflake (0.9.3) refuses catalog v6 (`NEWER_FILE`), so the catalog writes v5 without signatures until 0.9.4
+is out (`WRITE_V6 = False`; `--v6` writes v6 for testing).
+*Checked (2026-12-16):* the core verifies what `ssh-keygen -Y sign` (OpenSSH on macOS 27.3) made and refuses other
+content, version, kind, a changed byte; the fingerprint is the one `ssh-keygen -lf` shows; a copy of the catalog
+signed with a throwaway key: all 46 entries signed and written into a v6 catalog.json, a look changed after signing
+lost its signature with a warning. OPEN: omaflake's own key (the maintainer makes it and signs the official catalog;
+it could then ship with omaflake as the `omaflake` author's known key instead of trusting the first one seen);
+signatures with other key types (RSA, ECDSA, security keys `sk-ssh-ed25519`).
+
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
 published, in step with omaflake's version (like aktujo: the crate with the project's name is the program, the rest

@@ -3447,6 +3447,7 @@ dependencies = [
  "omaflake-i18n",
  "omaflake-macros",
  "omaflake-sdk",
+ "ring",
  "secret-service",
  "security-framework",
  "serde",

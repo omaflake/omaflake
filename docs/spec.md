@@ -531,7 +531,16 @@ omaflake ships **no recipes**. It reads them from recipe sources:
   team reviews them for security, fitness and added value (REVIEW.md there), CI checks the format (`tools/catalog.py
   --check`); evaluating and building each submitted recipe in CI: OPEN (needs omaflake/omaflake public or a token).
   Tags come from one list (`tags.toml`), so the Recipes tab can filter by them. Anyone can run a source of their own
-  (FORKING.md there). Export (a recipe's folder as a file) and signing or pinning a catalog: OPEN.
+  (FORKING.md there). Export (a recipe's folder as a file): OPEN.
+- **Integrity and authors' signatures (plan B211, the maintainer's decision of 2026-12-16):** a part is its author,
+  name, version and content, whichever source offers it. Its content hash (catalog.json `hash`; a recipe's `version`)
+  is checked when it is installed – every file's size and SHA-256 and the folder's hash – and a part whose files
+  changed since is shown as changed. That a source can name another author is the user's to judge by the sources
+  they add. Beside that an author may sign (catalog v6 `signature`: `ssh-keygen -Y sign -n omaflake` with an Ed25519
+  key, of the kind, id, version and content hash): the key of an author's first valid signature is theirs on this
+  computer (`<data>/authors.json`, `omaf authors`), and what is signed with it shows a "verified" badge in the app,
+  `omaf ui`, the Linux app and the CLI – nothing else depends on it. A valid signature with another key shows "other
+  key" until the user forgets the old one (`omaf authors forget`).
 - **Generic images:** nothing personal in an image; user, SSH keys, language and keyboard reach the instance at its
   first start (NixOS: e.g. systemd credentials via SMBIOS – OPEN; macOS: over SSH, as the host name today). Generic
   NixOS images from a public flake can then come from a binary cache instead of being built.

@@ -149,6 +149,8 @@ pub struct CatalogPart<'a> {
     /// The files' content hash – changes with any file
     pub hash: &'a str,
     pub files: &'a [CatalogFile],
+    /// The author's signature, kept beside the installed folder (plan B211)
+    pub signature: Option<&'a str>,
 }
 
 /// An installed part in `<data>/<kind>/.installed.json`
@@ -393,10 +395,16 @@ impl PartStore {
                 }
                 fs::write(&dest, &data).with_path(&dest)?;
             }
+            // The content hash the catalog names is the content's (an entry whose hash is not its files' would pass for
+            // another part's version, and every later look would call it changed)
+            if PartStore::folder_hash(&work).as_deref() != Some(part.hash.to_lowercase().as_str()) {
+                return Err(vm_err!("{} does not match the catalog's content hash – nothing was installed", part.id));
+            }
             check(&work)?;
             let _guard = INSTALL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
             Disposal::delete(&[&target])?;
             fs::rename(&work, &target).with_path(&target)?;
+            crate::signing::keep_signature(&target, part.signature)?;
             let mut installed = self.installed();
             installed.insert(
                 part.id.to_string(),
@@ -422,6 +430,7 @@ impl PartStore {
         }
         if let Some(folder) = self.folder(id) {
             Disposal::delete(&[&folder])?;
+            crate::signing::keep_signature(&folder, None)?;
         }
         self.save(&installed)
     }

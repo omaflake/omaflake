@@ -54,6 +54,12 @@ pub enum Command {
     )]
     Modules(Modules),
     #[command(
+        about = "Authors' keys: the key of each author's first valid signature – recipes and parts signed with it are \
+                 shown as verified.",
+        args_conflicts_with_subcommands = true
+    )]
+    Authors(Authors),
+    #[command(
         about = "Profiles: CPU cores and RAM a new VM gets – create them, choose the default.",
         args_conflicts_with_subcommands = true
     )]
@@ -674,6 +680,29 @@ pub struct LocaleArgs {
 pub struct LocaleRef {
     #[arg(value_name = "locale", help = "Its name or ID")]
     pub locale: String,
+}
+
+#[derive(Debug, Args)]
+pub struct Authors {
+    #[command(subcommand)]
+    pub command: Option<AuthorsCommand>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum AuthorsCommand {
+    #[command(about = "The keys known for authors (from their first valid signature).")]
+    List,
+    #[command(
+        about = "Forget an author's keys – after they changed their key: the next valid signature's key becomes \
+                 theirs."
+    )]
+    Forget(AuthorName),
+}
+
+#[derive(Debug, Args)]
+pub struct AuthorName {
+    #[arg(value_name = "author", help = "The author's name, as in <author>/<kind>/<name>")]
+    pub author: String,
 }
 
 #[derive(Debug, Args)]

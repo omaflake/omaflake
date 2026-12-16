@@ -15,6 +15,13 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Added
 
+- Authors can sign their recipes, modules, key bindings and looks (`ssh-keygen -Y sign -n omaflake`, see the catalog's
+  CONTRIBUTING.md). A recipe or part signed with its author's key is shown as "verified" in the app, `omaf ui`, the
+  Linux app and the CLI; nothing else changes. The key of an author's first valid signature is theirs on this
+  computer – `omaf authors` lists them, `omaf authors forget <author>` drops one after a key change. omaflake reads
+  catalog v6 (with signatures) and v5.
+- A part whose files do not match the content hash its catalog names is not installed.
+
 - omaflake Sound: macOS VMs play their sound on the Mac about 40 ms after the app – through the VM's own sound device
   it came about 0.8 s late, behind the picture (in calls, videos, games). Images built from this release carry a
   sound device "omaflake Sound" that omaflake makes the default output at each start of a VM with sound. With the

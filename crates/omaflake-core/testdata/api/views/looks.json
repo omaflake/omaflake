@@ -206,6 +206,22 @@
           "icon": "official",
           "id": "official",
           "tone": "accent"
+        },
+        {
+          "help": {
+            "args": [
+              "SHA256:t3st"
+            ],
+            "key": "Signed by its author – key %@",
+            "text": "Signed by its author – key SHA256:t3st"
+          },
+          "icon": "verified",
+          "id": "verified",
+          "label": {
+            "key": "verified",
+            "text": "verified"
+          },
+          "tone": "accent"
         }
       ],
       "detail": {

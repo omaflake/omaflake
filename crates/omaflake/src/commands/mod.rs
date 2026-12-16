@@ -2,6 +2,7 @@
 //! The commands' bodies, one module per Swift file of Sources/omaf (Omaf.swift is split into recipes.rs and
 //! instances.rs), and `serve` / `call` (docs/api.md).
 
+pub mod authors;
 pub mod credentials;
 pub mod files;
 pub mod instances;
@@ -67,6 +68,10 @@ pub fn run(command: Command) -> Outcome {
             Some(LooksCommand::Install(a)) => looks::install(&a.look),
             Some(LooksCommand::Remove(a)) => looks::remove(&a.look),
             Some(LooksCommand::Default(a)) => looks::set_default(&a.look),
+        },
+        Command::Authors(a) => match a.command {
+            None | Some(AuthorsCommand::List) => authors::list(),
+            Some(AuthorsCommand::Forget(a)) => authors::forget(&a.author),
         },
         Command::Modules(m) => match m.command {
             None | Some(ModulesCommand::List) => modules::list(),

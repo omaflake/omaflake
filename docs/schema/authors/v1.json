@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omaflake.dev/schema/authors/v1.json",
+  "title": "omaflake authors' keys",
+  "description": "<data>/authors.json (plan B211): the key of each author's first valid signature – recipes and parts signed with it are shown as verified. `omaf authors forget <author>` removes an author's keys.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "authors"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://omaflake.dev/schema/authors/v1.json"
+    },
+    "authors": {
+      "type": "object",
+      "description": "Author → their keys",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "fingerprint",
+            "seen"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "OpenSSH public key, \"ssh-ed25519 AAAA…\""
+            },
+            "fingerprint": {
+              "type": "string",
+              "description": "\"SHA256:…\" as ssh-keygen -l shows it"
+            },
+            "seen": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When it was first seen"
+            }
+          }
+        }
+      }
+    }
+  }
+}
