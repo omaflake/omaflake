@@ -24,6 +24,20 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   authors" (`omaf config --allow-unverified-authors on`) turns it off. Nothing else changes for such recipes.
 - A part whose files do not match the content hash its catalog names is not installed.
 
+### Fixed
+
+- Ports of other VMs on a VM's localhost (`5432=docker`) no longer fail at once while the other VM cannot be reached
+  yet (after a start, while it boots): the guest agent tries again for about eight seconds.
+- When the data folder's path is too long for a socket, the core service's socket no longer lies in the shared
+  `/tmp` itself but in a folder of the user's own there (`/tmp/omaflake-<uid>`, closed to others).
+
+## [0.9.3] – 2026-12-16
+
+- **omaflake Sound** – macOS VMs built from this release play their sound on the Mac in about 40 ms instead of
+  0.8 s, and hear the Mac's microphone in about 24 ms instead of 130 ms; picture and voice stay together in calls.
+
+### Added
+
 - omaflake Sound: macOS VMs play their sound on the Mac about 40 ms after the app – through the VM's own sound device
   it came about 0.8 s late, behind the picture (in calls, videos, games). Images built from this release carry a
   sound device "omaflake Sound" that omaflake makes the default output at each start of a VM with sound. With the
@@ -31,11 +45,6 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   the default input too, and the Mac's microphone is open only while an app in the VM reads it.
 
 ### Fixed
-
-- Ports of other VMs on a VM's localhost (`5432=docker`) no longer fail at once while the other VM cannot be reached
-  yet (after a start, while it boots): the guest agent tries again for about eight seconds.
-- When the data folder's path is too long for a socket, the core service's socket no longer lies in the shared
-  `/tmp` itself but in a folder of the user's own there (`/tmp/omaflake-<uid>`, closed to others).
 
 - In unchained macOS VMs a file changed on the Mac reads as changed within about two seconds under
   `/Volumes/<name>`: omaflake's file system there no longer lets macOS keep the old contents and size for many

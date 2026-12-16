@@ -486,7 +486,14 @@ Lume (trycua) only after a license review (OPEN).
 
 ---
 
-## 8. Next steps (as of 2026-12-05)
+## 8. Next steps (as of 2026-12-16)
+
+**Release 0.9.3 (2026-12-16):** B207 (user names starting with a digit), B208 (stale files under `/Volumes/<name>` in
+unchained guests), B209 (omaflake Sound: a macOS guest's sound and microphone over vsock – 40.7 ms and 24 ms instead of
+VZ's 790 ms and 129 ms; checked with a built image and the core's start), the runner's logout before `omaf stop`,
+serde_json's advisories. Recipe authenticity decided by the maintainer (2026-12-16): a content hash for integrity, an
+optional author signature shown as a "verified" badge with no other effect – for 0.9.4, with the other open items
+that need no Developer ID.
 
 **0.9.4 (planned 2026-12-16; branch `v094-work` in omaflake and catalog – not tagged, the maintainer decides):** every
 open item that needs no Developer ID (M12, B191 and B200 stage 2 stay out). In order, each marked Built / Checked /
