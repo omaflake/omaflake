@@ -495,17 +495,28 @@ OPEN where it is described:
    every part and recipe on install and shown when the files changed since – and an optional author signature that
    shows as "verified" in the app, `omaf ui`, the Linux app and the CLI, with no other difference. catalog/v6 (an
    optional `signature` per entry) read beside v5; the catalog keeps writing v5 until 0.9.4 is out (the released
-   omaflake reads only v5).
+   omaflake reads only v5). *Built, checked (tests, CLI end to end with a signed copy of the catalog); OPEN: the app
+   and the Linux app looked at, omaflake's own key – B211.*
 2. *B209's follow-ups:* an image with SIP on built with omaflake Sound, a long run for drift (both directions), two
-   apps playing at once, the guest's user picking other devices.
-3. *B193:* the agent's forwards in macOS VMs – retries first, then whether the local-network rule is the cause.
-4. *B197:* the cause of the core service that no longer reached its build VM.
+   apps playing at once, the guest's user picking other devices. *OPEN – all four need a development core with the
+   new image (the installed app quit, B165) and hours of a VM; B210 found that unchained guests give no microphone
+   to apps at all.*
+3. *B193:* the agent's forwards in macOS VMs – retries first, then whether the local-network rule is the cause. *Retries built;
+   the cause found (local network privacy refuses the agent started from an ended SSH session); the fix OPEN – the
+   maintainer's call (B193).*
+4. *B197:* the cause of the core service that no longer reached its build VM. *OPEN: not seen again since 0.8.2; a
+   lead from B193.*
 5. *B204's leftovers:* the `/tmp` socket fallback; a CI job that builds an image and boots it; `CoreEndToEndTests` in
-   CI (done for 0.9.0 – checked again).
+   CI (done for 0.9.0 – checked again). *Built, checked locally; the CI job's first run OPEN (needs a push).*
 6. *The GitHub runner modules:* a real registration with the current modules (a registration token from the
-   maintainer), the default name `<vm>@<host>`, `github-runner-remove`.
-7. *Never tried on the Mac:* the OPEN items of B164, B178–B185 and docs/linux.md that a Mac can check.
-8. *B210:* why TCC gives no microphone to ad hoc signed programs in unchained guests.
+   maintainer), the default name `<vm>@<host>`, `github-runner-remove`. *The name: in 0.9.2. Registration and removal
+   OPEN – they need a registration and a removal token from the maintainer.*
+7. *Never tried on the Mac:* the OPEN items of B164, B178–B185 and docs/linux.md that a Mac can check. *B179's names
+   from macOS guests checked; B180's forwards in macOS guests fail (B193). OPEN: B178 (would upgrade one of the
+   maintainer's VMs), B181/B185 (clicking in the app), B183/B184, NixOS guests (the only NixOS VM is a registered
+   runner).*
+8. *B210:* why TCC gives no microphone to ad hoc signed programs in unchained guests. *Cause found: with AMFI out
+   of the way every process is a platform binary, tccd lets only Apple-signed ones prompt; the remedy OPEN.*
 9. *Proposals B186 (SSH trust and tunnels) and B188 (vaults):* not decided – asked, not built.
 
 **Release 0.9.0 (2026-12-06):** B204 (the review: parts are data, one write path through the
