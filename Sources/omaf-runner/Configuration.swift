@@ -22,7 +22,8 @@ enum MachineConfiguration {
         var agent: FileHandle? = nil
         /// Second cards on omaflake's networks, each with its open socket (spec §11.12)
         var networks: [(NetworkCard, FileHandle)] = []
-        /// A virtio socket device, for the developer's vsock check (`VsockBench`, plan B174)
+        /// A virtio socket device: for omaflake Sound (`SoundBridge`, plan B209) and the developer's vsock check
+        /// (`VsockBench`, plan B174)
         var vsock = false
     }
 

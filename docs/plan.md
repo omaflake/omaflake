@@ -1132,6 +1132,29 @@ not measured, OPEN.
 *Goal:* sound out of the guest under 60 ms; the microphone (129 ms) stays on VZ until stage 4 runs. *Risks:* the
 plug-in's signing (stage 1a may tie this to M12), a third path to maintain beside VZ and QEMU, clock drift between
 the guest's sample clock and the Mac's device.
+*Built (2026-12-16, maintainer: "baue direkt den eigenen Tonweg"; branch `b209-omaflake-sound`):* stage 1 as a
+spike first – the plug-in sending UDP to the VM's NAT gateway: 42 ms in the unchained VM, **38.6 ms in a VM with SIP,
+ad hoc signed** (1a answered: no Developer ID needed; installing needs root, which the image build has). Two VMs on one
+UDP port mixed their packets → per-VM vsock (maintainer's choice). Then stages 2–4 at once:
+- *Plug-in* `nix/modules/omaflake-sound/OmaflakeSound.c` (C, AudioServerPlugIn; objects plug-in, device, output
+  stream; 48 kHz stereo Float32): the IO thread copies each cycle into a ring (int16), a thread of its own connects to
+  vsock CID 2 port 47200 while IO runs and sends `header + frames`; the runner's first 8 bytes ("Lamo", frames) are
+  the latency it reports (`kAudioDevicePropertyLatency`, 30 ms until then). 1b answered: `connect(AF_VSOCK)` works
+  from coreaudiod's sandbox with `AudioServerPlugIn_Network` (checked, unchained VM; with SIP: OPEN – UDP worked there).
+- *Image:* `package.nix` builds the bundle and `omaflake-sound-default` with nixpkgs' clang (system frameworks only);
+  `darwin-guest.nix`'s activation copies the bundle to `/Library/Audio/Plug-Ins/HAL`, seals it with `codesign -s -`,
+  restarts coreaudiod – only when the store path changed (`/Library/Audio/Plug-Ins/.omaflake-sound`).
+- *Core:* `guest_helpers_command` starts `omaflake-sound-default` (in the background, it waits up to 20 s for the
+  device) after each start of a VM with sound – it makes the device the default and the system output.
+- *Runner:* `Sound.swift` – `SoundBridge` listens on vsock port 47200 when the VM has sound (the socket device is
+  added then), one connection at a time (a newer one – coreaudiod restarted – replaces it); `SoundPlayer` plays
+  through AVAudioEngine with a 20 ms target, one frame more or less per render call while the fill is 10 ms off
+  (drift), drops down to the target beyond 4× it.
+*Checked* (unchained `xcode` VM, the runner of this branch started by hand, the plug-in built in the guest and
+installed with sudo): sound **40.7 ms** after the trigger (10 triggers; VZ: 790 ms), picture 32 ms; the guest reads
+974 frames as the device's latency. *OPEN:* an image built with the module (activation, codesign there, the helper
+after a start); vsock with SIP; long runs (drift over an hour); two clients at once; the microphone over vsock;
+what happens when the guest's user picks another output (each start sets it back).
 
 **B210 (2026-12-16, found while measuring B209): no microphone for ad hoc signed programs in unchained macOS guests.**
 In the unchained `xcode` VM a program asking for the microphone got silence (all zeros): run over SSH, from Terminal

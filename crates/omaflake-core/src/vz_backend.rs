@@ -575,7 +575,8 @@ fn path_string(p: &Path) -> String {
 
 /// The shell command that starts a macOS guest's helpers for `c`: the clipboard helper when the clipboard is on, the
 /// omaflake agent always where the image has it (it carries MIDI and the diagnosis; older images: nothing to start),
-/// and what shows the VM's volumes in the Finder (plan B189, B190).
+/// what shows the VM's volumes in the Finder (plan B189, B190) and, with sound, omaflake Sound as the default output
+/// (plan B209).
 /// It ends with a check that what it started runs (after a second: the clipboard helper exits at once without its
 /// port), so ssh's exit status tells whether the start took.
 fn guest_helpers_command(c: &InstanceConfig) -> String {
@@ -583,6 +584,7 @@ fn guest_helpers_command(c: &InstanceConfig) -> String {
     const AGENT: &str = "/run/current-system/sw/bin/omaflake-agent-start";
     const SESSION: &str = "/run/current-system/sw/bin/omaflake-volumes-session";
     const SESSION_MARK: &str = "/tmp/.omaflake-volumes-session";
+    const SOUND: &str = "/run/current-system/sw/bin/omaflake-sound-default";
     // Right after the guest's start SSH can answer before nix-darwin made /run/current-system: then say so with a status
     // of its own instead of failing on the first helper (it was logged as a failed start at every start)
     let mut parts = vec![format!("[ -d /run/current-system/sw/bin ] || exit {NOT_READY_STATUS}")];
@@ -598,6 +600,12 @@ fn guest_helpers_command(c: &InstanceConfig) -> String {
     parts.push(format!(
         "{{ [ ! -x {SESSION} ] || [ -e {SESSION_MARK} ] || {{ touch {SESSION_MARK}; nohup {SESSION} >/dev/null 2>&1 </dev/null & }}; }}"
     ));
+    // omaflake Sound (plan B209): the runner of a VM with sound listens for the guest's plug-in, so its device becomes
+    // the default output – at every start (the user may have picked another); in the background, it waits up to 20 s
+    // for coreaudiod to load the plug-in. Images before it have no such program.
+    if c.sound_on() {
+        parts.push(format!("{{ [ ! -x {SOUND} ] || {{ nohup {SOUND} >/dev/null 2>&1 </dev/null & }}; }}"));
+    }
     parts.push("sleep 1".into());
     let mut checks = Vec::new();
     if c.clipboard_on() {
@@ -997,8 +1005,12 @@ pub(crate) mod tests {
         let agent = format!(
             "{agent}; {{ [ ! -x {fav} ] || [ -e {mark} ] || {{ touch {mark}; nohup {fav} >/dev/null 2>&1 </dev/null & }}; }}"
         );
+        let sound = "/run/current-system/sw/bin/omaflake-sound-default";
+        let with_sound =
+            format!("{agent}; {{ [ ! -x {sound} ] || {{ nohup {sound} >/dev/null 2>&1 </dev/null & }}; }}");
         let ready = "[ -d /run/current-system/sw/bin ] || exit 75";
         let mut c = mac_config("m1", NetworkMode::Shared);
+        c.audio = Some(false);
         assert_eq!(
             guest_helpers_command(&c),
             format!(
@@ -1012,6 +1024,10 @@ pub(crate) mod tests {
         // would take this very shell for a running helper
         c.clipboard = Some(true);
         assert!(!guest_helpers_command(&c).contains("clipboard-agent-macos.py"));
+        // With sound (the default): omaflake Sound becomes the default output (plan B209)
+        c.audio = None;
+        c.clipboard = Some(false);
+        assert_eq!(guest_helpers_command(&c), format!("{ready}; {with_sound}; sleep 1; {agent_runs}"));
     }
 
     #[test]

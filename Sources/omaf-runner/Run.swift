@@ -55,6 +55,8 @@ final class RunController: NSObject, NSApplicationDelegate, NSWindowDelegate, VZ
     private var agent: AgentLink?
     /// The developer's vsock check (plan B174), when ~/.omaflake/developer/vsock-bench exists
     private var vsockBench: VsockBench?
+    /// omaflake Sound (plan B209): the guest's sound over vsock, when the VM has sound
+    private var sound: SoundBridge?
     private var midi: MIDIBridge?
 
     init(_ request: Request) {
@@ -128,9 +130,13 @@ final class RunController: NSObject, NSApplicationDelegate, NSWindowDelegate, VZ
                                                              clipboard: clipboardHandle, camera: cameraHandle,
                                                              agent: agentHandle,
                                                              networks: try request.networks.map { ($0, try $0.open()) },
-                                                             vsock: VsockBench.enabled))
+                                                             vsock: request.audio || VsockBench.enabled))
             vm = VZVirtualMachine(configuration: config)
             vm.delegate = self
+            if request.audio, let bridge = SoundBridge(log: { text in log(text) }) {
+                bridge.attach(vm)
+                sound = bridge
+            }
             if VsockBench.enabled {
                 let bench = VsockBench()
                 bench.attach(vm)

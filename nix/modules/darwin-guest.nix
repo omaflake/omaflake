@@ -11,6 +11,9 @@ let
   fskitVolumes = "/private/var/omaflake/volumes";
   # The omaflake agent (spec §11.9): in macOS guests it carries MIDI (plan B161)
   omaflakeAgent = pkgs.callPackage ../agent/package.nix { };
+  # omaflake Sound (plan B209): the guest's sound to the Mac over vsock – VZ's sound device is ~0.8 s late
+  omaflakeSound = pkgs.callPackage ./omaflake-sound/package.nix { };
+  soundDriver = "/Library/Audio/Plug-Ins/HAL/OmaflakeSound.driver";
 
   # Language and region from `locale` in local/settings.nix: "de_DE.UTF-8" → de_DE / de-DE
   localeId = builtins.head (lib.splitString "." settings.locale);
@@ -75,6 +78,8 @@ in
   # over SSH once the guest answers (VZBackend.waitForSSH, with the host name); an SSH session reaches the
   # logged-in user's pasteboard. Exits at once when the VM runs without the port.
   environment.systemPackages = [
+    # Makes "omaflake Sound" the default output; omaflake runs it over SSH after starting a VM with sound (plan B209)
+    omaflakeSound
     (pkgs.writeShellScriptBin "omaflake-clipboard-agent" ''
       pgrep -f clipboard-agent-macos.py >/dev/null && exit 0
       nohup ${pkgs.python3}/bin/python3 ${./clipboard-agent-macos.py} >/tmp/omaflake-clipboard.log 2>&1 </dev/null &
@@ -262,6 +267,22 @@ in
   # takes it only when the program and the app share a team (OPEN, with a Developer ID). nix-darwin has no option for
   # a job's plist beyond its serviceConfig, so the plists of the jobs that start /bin/sh are written again.
   system.activationScripts.extraActivation.text = lib.mkAfter ''
+    # omaflake Sound (plan B209): coreaudiod loads plug-ins only from /Library/Audio/Plug-Ins/HAL, not from the store –
+    # a copy, sealed ad hoc (the linker signed the binary only), replaced when the store's differs; coreaudiod reads
+    # plug-ins at its start. The one before goes to /Library/Audio/Plug-Ins/_to_delete.
+    if [ "$(cat /Library/Audio/Plug-Ins/.omaflake-sound 2>/dev/null)" != "${omaflakeSound}" ]; then
+      if [ -e ${soundDriver} ]; then
+        mkdir -p /Library/Audio/Plug-Ins/_to_delete
+        mv ${soundDriver} "/Library/Audio/Plug-Ins/_to_delete/OmaflakeSound.driver.$(date +%s)"
+      fi
+      mkdir -p /Library/Audio/Plug-Ins/HAL
+      cp -R ${omaflakeSound}${soundDriver} ${soundDriver}
+      chmod -R u+w ${soundDriver}
+      /usr/bin/codesign --force -s - ${soundDriver}
+      chown -R root:wheel ${soundDriver}
+      echo "${omaflakeSound}" > /Library/Audio/Plug-Ins/.omaflake-sound
+      /usr/bin/killall coreaudiod 2>/dev/null || true
+    fi
     mkdir -p /usr/local/libexec
     install -m 0755 ${pkgs.writeText "omaflake-launchd-start" ''
       #!/bin/sh
