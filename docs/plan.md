@@ -488,6 +488,26 @@ Lume (trycua) only after a license review (OPEN).
 
 ## 8. Next steps (as of 2026-12-05)
 
+**0.9.4 (planned 2026-12-16; branch `v094-work` in omaflake and catalog – not tagged, the maintainer decides):** every
+open item that needs no Developer ID (M12, B191 and B200 stage 2 stay out). In order, each marked Built / Checked /
+OPEN where it is described:
+1. *Recipe authenticity* (B211, the maintainer's decision of 2026-12-16): a content hash for integrity – checked for
+   every part and recipe on install and shown when the files changed since – and an optional author signature that
+   shows as "verified" in the app, `omaf ui`, the Linux app and the CLI, with no other difference. catalog/v6 (an
+   optional `signature` per entry) read beside v5; the catalog keeps writing v5 until 0.9.4 is out (the released
+   omaflake reads only v5).
+2. *B209's follow-ups:* an image with SIP on built with omaflake Sound, a long run for drift (both directions), two
+   apps playing at once, the guest's user picking other devices.
+3. *B193:* the agent's forwards in macOS VMs – retries first, then whether the local-network rule is the cause.
+4. *B197:* the cause of the core service that no longer reached its build VM.
+5. *B204's leftovers:* the `/tmp` socket fallback; a CI job that builds an image and boots it; `CoreEndToEndTests` in
+   CI (done for 0.9.0 – checked again).
+6. *The GitHub runner modules:* a real registration with the current modules (a registration token from the
+   maintainer), the default name `<vm>@<host>`, `github-runner-remove`.
+7. *Never tried on the Mac:* the OPEN items of B164, B178–B185 and docs/linux.md that a Mac can check.
+8. *B210:* why TCC gives no microphone to ad hoc signed programs in unchained guests.
+9. *Proposals B186 (SSH trust and tunnels) and B188 (vaults):* not decided – asked, not built.
+
 **Release 0.9.0 (2026-12-06):** B204 (the review: parts are data, one write path through the
 service, one client state machine, releases not checked twice – and its leftovers: QEMU from the release's tag, commas
 in QEMU paths, the switch's port security, `CoreEndToEndTests` in CI, the VM commands checked with real VMs), B205 (a
