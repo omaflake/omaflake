@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// omaflake Sound (plan B209): a CoreAudio AudioServerPlugIn with one output device. What apps play on it goes to the
-// Mac over the VM's vsock (port 47200, the runner's SoundBridge), where it is played with a small buffer – past
-// Virtualization.framework's sound device, which reaches the Mac ~0.8 s late.
+// omaflake Sound (plan B209): a CoreAudio AudioServerPlugIn with one device, output and microphone. What apps play on
+// it goes to the Mac over the VM's vsock (port 47200, the runner's SoundBridge), where it is played with a small
+// buffer – past Virtualization.framework's sound device, which reaches the Mac ~0.8 s late; the Mac's microphone comes
+// back on the same connection (VZ's: ~130 ms).
 //
-// Objects: 1 the plug-in, 2 the device, 3 its output stream. 48 kHz, 2 channels, Float32 interleaved.
+// Objects: 1 the plug-in, 2 the device, 3 its output stream, 4 its input stream. 48 kHz, 2 channels, Float32
+// interleaved.
 // The IO thread only copies into a ring (as int16); a thread of its own connects and sends, one packet – the
 // OmaflakeSoundPacket header and the frames – per IO cycle. The Mac answers the connection with the latency it adds
 // (magic "Lamo", frames), which the device reports (kAudioDevicePropertyLatency).
+// Microphone: while apps read input (ReadInput, within the last 0.5 s) the sender tells the Mac ("Iamo" with seq 1,
+// later 0 – the runner records only then), and a reader thread puts the Mac's packets ("Mamo" + frames) into a ring
+// that ReadInput takes from, `kInTarget` behind the newest.
 // Without the Mac (an older omaflake, sound off) the device plays into nothing – omaflake makes it the default output
 // only when the runner listens (omaflake-sound-default).
 
@@ -27,6 +32,7 @@
 #define kPlugIn 1
 #define kDevice 2
 #define kStream 3
+#define kInStream 4
 
 #define kRate 48000.0
 #define kChannels 2
@@ -38,6 +44,10 @@
 #define kDefaultLatency 1440        // 30 ms until the Mac says
 #define kRingSlots 64               // IO cycles in flight
 #define kMaxFrames 4096
+#define kInputMagic 0x6f6d6149      // "Iamo": guest → Mac, seq 1 input on, 0 off (frames 0)
+#define kMicMagic 0x6f6d614d        // "Mamo": Mac → guest, microphone frames
+#define kInCapacity 48000           // input ring, frames (1 s)
+#define kInTarget 480               // 10 ms behind the newest
 
 #pragma pack(push, 1)
 typedef struct {
@@ -70,6 +80,13 @@ static uint32_t gSeq = 0;
 static semaphore_t gWake;
 static pthread_t gSender;
 static _Atomic int gRunning = 0;     // IO running: the sender connects and sends
+
+// The microphone: written by the reader thread, read by the IO thread (single producer, single consumer)
+static float gIn[kInCapacity * kChannels];
+static _Atomic uint64_t gInWritten = 0;
+static uint64_t gInRead = 0;              // IO thread only
+static int gInPlaying = 0;                // IO thread only
+static _Atomic uint64_t gLastInput = 0;   // mach time of the last ReadInput
 
 // ---- helpers
 
@@ -175,25 +192,77 @@ static int SendAll(int fd, const void *p, size_t n) {
     return 0;
 }
 
-// Connects while IO runs (again a second after a failure) and sends what the IO thread put into the ring
+static int RecvAll(int fd, void *p, size_t n) {
+    uint8_t *b = p;
+    while (n > 0) {
+        ssize_t r = recv(fd, b, n, 0);
+        if (r < 0 && (errno == EINTR || errno == EAGAIN)) continue;   // EAGAIN: the receive timeout, nothing came
+        if (r <= 0) return -1;
+        b += r; n -= (size_t)r;
+    }
+    return 0;
+}
+
+// Reads the Mac's microphone packets into the input ring until the connection ends (fd is its own dup)
+static void *Reader(void *arg) {
+    int fd = (int)(intptr_t)arg;
+    OmaflakeSoundPacket h;
+    static int16_t samples[kMaxFrames * kChannels];
+    while (RecvAll(fd, &h, sizeof h) == 0 && h.magic == kMicMagic && h.channels == kChannels && h.frames <= kMaxFrames) {
+        if (RecvAll(fd, samples, (size_t)h.frames * kChannels * 2) != 0) break;
+        uint64_t w = atomic_load(&gInWritten);
+        for (UInt32 i = 0; i < (UInt32)h.frames * kChannels; i++)
+            gIn[(w * kChannels + i) % (kInCapacity * kChannels)] = samples[i] / 32767.0f;
+        atomic_store(&gInWritten, w + h.frames);
+    }
+    close(fd);
+    return NULL;
+}
+
+// Ends a connection for both threads: the reader's dup sees the end too
+static void Disconnect(int fd) { shutdown(fd, SHUT_RDWR); close(fd); }
+
+static int InputWanted(void) {
+    mach_timebase_info_data_t tb; mach_timebase_info(&tb);
+    uint64_t last = atomic_load(&gLastInput);
+    if (last == 0) return 0;
+    uint64_t ns = (mach_absolute_time() - last) * tb.numer / tb.denom;
+    return ns < 500000000ull;
+}
+
+// Connects while IO runs (again a second after a failure), sends what the IO thread put into the ring and tells the
+// Mac when apps start and stop reading the microphone
 static void *Sender(void *arg) {
     (void)arg;
-    int fd = -1;
+    int fd = -1, inputOn = 0;
     for (;;) {
-        mach_timespec_t wait = {1, 0};
+        mach_timespec_t wait = {0, 250000000};
         semaphore_timedwait(gWake, wait);
         if (!atomic_load(&gRunning)) {
-            if (fd >= 0) { close(fd); fd = -1; }
+            if (fd >= 0) { Disconnect(fd); fd = -1; }
             atomic_store(&gRingSent, atomic_load(&gRingWritten));
             continue;
         }
-        if (fd < 0 && (fd = Connect()) < 0) { atomic_store(&gRingSent, atomic_load(&gRingWritten)); continue; }
+        if (fd < 0) {
+            if ((fd = Connect()) < 0) { atomic_store(&gRingSent, atomic_load(&gRingWritten)); continue; }
+            inputOn = 0;
+            pthread_t reader;
+            int rfd = dup(fd);
+            if (rfd >= 0 && pthread_create(&reader, NULL, Reader, (void *)(intptr_t)rfd) == 0) pthread_detach(reader);
+            else if (rfd >= 0) close(rfd);
+        }
+        int want = InputWanted();
+        if (want != inputOn) {
+            OmaflakeSoundPacket c = {kInputMagic, (uint32_t)want, 0, 0, 0, kChannels};
+            if (SendAll(fd, &c, sizeof c) != 0) { Disconnect(fd); fd = -1; continue; }
+            inputOn = want;
+        }
         uint64_t written = atomic_load(&gRingWritten), sent = atomic_load(&gRingSent);
         if (written - sent > kRingSlots) sent = written - kRingSlots;   // overrun: drop the oldest
         while (sent < written) {
             Slot *slot = &gRing[sent % kRingSlots];
             size_t n = sizeof slot->header + (size_t)slot->header.frames * kChannels * 2;
-            if (SendAll(fd, slot, n) != 0) { close(fd); fd = -1; sent = written; break; }
+            if (SendAll(fd, slot, n) != 0) { Disconnect(fd); fd = -1; sent = written; break; }
             sent++;
         }
         atomic_store(&gRingSent, sent);
@@ -230,7 +299,7 @@ static OSStatus IsPropertySettable(AudioServerPlugInDriverRef d, AudioObjectID o
     UInt32 size = 0;
     if (GetPropertyDataSize(d, obj, pid, a, 0, NULL, &size) != 0) return kAudioHardwareUnknownPropertyError;
     *out = (obj == kDevice && a->mSelector == kAudioDevicePropertyNominalSampleRate) ||
-           (obj == kStream && (a->mSelector == kAudioStreamPropertyVirtualFormat || a->mSelector == kAudioStreamPropertyPhysicalFormat));
+           ((obj == kStream || obj == kInStream) && (a->mSelector == kAudioStreamPropertyVirtualFormat || a->mSelector == kAudioStreamPropertyPhysicalFormat));
     return 0;
 }
 
@@ -285,10 +354,10 @@ static OSStatus GetPropertyData(AudioServerPlugInDriverRef d, AudioObjectID obj,
         case kAudioDevicePropertyClockDomain: WRITE(UInt32, 0);
         case kAudioDevicePropertyDeviceIsAlive: WRITE(UInt32, 1);
         case kAudioDevicePropertyDeviceIsRunning: WRITE(UInt32, gIOCount > 0);
-        case kAudioDevicePropertyDeviceCanBeDefaultDevice:
+        case kAudioDevicePropertyDeviceCanBeDefaultDevice: WRITE(UInt32, 1);
         case kAudioDevicePropertyDeviceCanBeDefaultSystemDevice:
             WRITE(UInt32, a->mScope != kAudioObjectPropertyScopeInput);
-        case kAudioDevicePropertyLatency: WRITE(UInt32, a->mScope == kAudioObjectPropertyScopeInput ? 0 : atomic_load(&gLatencyFrames));
+        case kAudioDevicePropertyLatency: WRITE(UInt32, a->mScope == kAudioObjectPropertyScopeInput ? kInTarget : atomic_load(&gLatencyFrames));
         case kAudioDevicePropertySafetyOffset: WRITE(UInt32, 0);
         case kAudioDevicePropertyNominalSampleRate: WRITE(Float64, kRate);
         case kAudioDevicePropertyAvailableNominalSampleRates: {
@@ -304,9 +373,13 @@ static OSStatus GetPropertyData(AudioServerPlugInDriverRef d, AudioObjectID obj,
             ((UInt32 *)outData)[0] = 1; ((UInt32 *)outData)[1] = 2; *outDataSize = 2 * sizeof(UInt32); return 0;
         }
         case kAudioObjectPropertyOwnedObjects:
-        case kAudioDevicePropertyStreams:
-            if (a->mScope == kAudioObjectPropertyScopeInput || inDataSize < sizeof(AudioObjectID)) { *outDataSize = 0; return 0; }
-            WRITE(AudioObjectID, kStream);
+        case kAudioDevicePropertyStreams: {
+            AudioObjectID ids[2]; UInt32 n = 0;
+            if (a->mScope != kAudioObjectPropertyScopeInput) ids[n++] = kStream;
+            if (a->mScope != kAudioObjectPropertyScopeOutput) ids[n++] = kInStream;
+            if (inDataSize / sizeof(AudioObjectID) < n) n = inDataSize / sizeof(AudioObjectID);
+            memcpy(outData, ids, n * sizeof(AudioObjectID)); *outDataSize = n * sizeof(AudioObjectID); return 0;
+        }
         case kAudioObjectPropertyControlList:
         case kAudioDevicePropertyRelatedDevices:
             if (sel == kAudioDevicePropertyRelatedDevices && inDataSize >= sizeof(AudioObjectID)) WRITE(AudioObjectID, kDevice);
@@ -314,15 +387,17 @@ static OSStatus GetPropertyData(AudioServerPlugInDriverRef d, AudioObjectID obj,
         }
         return kAudioHardwareUnknownPropertyError;
     }
-    if (obj == kStream) {
+    if (obj == kStream || obj == kInStream) {
+        int input = obj == kInStream;
         switch (sel) {
         case kAudioObjectPropertyBaseClass: WRITE(AudioClassID, kAudioObjectClassID);
         case kAudioObjectPropertyClass: WRITE(AudioClassID, kAudioStreamClassID);
         case kAudioObjectPropertyOwner: WRITE(AudioObjectID, kDevice);
         case kAudioObjectPropertyOwnedObjects: *outDataSize = 0; return 0;
         case kAudioStreamPropertyIsActive: WRITE(UInt32, 1);
-        case kAudioStreamPropertyDirection: WRITE(UInt32, 0);  // output
-        case kAudioStreamPropertyTerminalType: WRITE(UInt32, kAudioStreamTerminalTypeSpeaker);
+        case kAudioStreamPropertyDirection: WRITE(UInt32, input);  // 0 output, 1 input
+        case kAudioStreamPropertyTerminalType:
+            WRITE(UInt32, input ? kAudioStreamTerminalTypeMicrophone : kAudioStreamTerminalTypeSpeaker);
         case kAudioStreamPropertyStartingChannel: WRITE(UInt32, 1);
         case kAudioStreamPropertyLatency: WRITE(UInt32, 0);
         case kAudioStreamPropertyVirtualFormat:
@@ -388,7 +463,7 @@ static OSStatus GetZeroTimeStamp(AudioServerPlugInDriverRef d, AudioObjectID obj
 
 static OSStatus WillDoIOOperation(AudioServerPlugInDriverRef d, AudioObjectID obj, UInt32 client, UInt32 op, Boolean *will, Boolean *inPlace) {
     (void)d; (void)obj; (void)client;
-    *will = op == kAudioServerPlugInIOOperationWriteMix;
+    *will = op == kAudioServerPlugInIOOperationWriteMix || op == kAudioServerPlugInIOOperationReadInput;
     *inPlace = true;
     return 0;
 }
@@ -398,6 +473,24 @@ static OSStatus EndIOOperation(AudioServerPlugInDriverRef d, AudioObjectID o, UI
 static OSStatus DoIOOperation(AudioServerPlugInDriverRef d, AudioObjectID obj, AudioObjectID stream, UInt32 client, UInt32 op,
                               UInt32 frames, const AudioServerPlugInIOCycleInfo *cycle, void *main, void *secondary) {
     (void)d; (void)obj; (void)stream; (void)client; (void)secondary;
+    if (op == kAudioServerPlugInIOOperationReadInput) {
+        // the Mac's microphone, kInTarget behind the newest; silence until there is that much, and after a gap
+        float *out = (float *)main;
+        if (atomic_exchange(&gLastInput, mach_absolute_time()) == 0) semaphore_signal(gWake);
+        uint64_t written = atomic_load(&gInWritten);
+        if (written - gInRead > kInTarget * 4) gInRead = written - kInTarget;   // far behind (drift, a burst)
+        if (!gInPlaying && written - gInRead >= kInTarget) gInPlaying = 1;
+        for (UInt32 i = 0; i < frames; i++) {
+            if (gInPlaying && gInRead < written) {
+                for (int c = 0; c < kChannels; c++) out[i * kChannels + c] = gIn[(gInRead * kChannels + c) % (kInCapacity * kChannels)];
+                gInRead++;
+            } else {
+                gInPlaying = 0;
+                for (int c = 0; c < kChannels; c++) out[i * kChannels + c] = 0;
+            }
+        }
+        return 0;
+    }
     if (op != kAudioServerPlugInIOOperationWriteMix || !atomic_load(&gRunning)) return 0;
     const float *in = (const float *)main;
     UInt32 done = 0;

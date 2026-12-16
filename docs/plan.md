@@ -1152,9 +1152,18 @@ UDP port mixed their packets → per-VM vsock (maintainer's choice). Then stages
   (drift), drops down to the target beyond 4× it.
 *Checked* (unchained `xcode` VM, the runner of this branch started by hand, the plug-in built in the guest and
 installed with sudo): sound **40.7 ms** after the trigger (10 triggers; VZ: 790 ms), picture 32 ms; the guest reads
-974 frames as the device's latency. *OPEN:* an image built with the module (activation, codesign there, the helper
-after a start); vsock with SIP; long runs (drift over an hour); two clients at once; the microphone over vsock;
-what happens when the guest's user picks another output (each start sets it back).
+974 frames as the device's latency. *Microphone over vsock (2026-12-16, maintainer: "Bau das Mikrofon auch über vsock"):* the device got an input stream
+(object 4); while apps read it (`ReadInput` within the last 0.5 s) the plug-in sends "Iamo" seq 1 (0 when they stop),
+and the runner's `MicrophoneCapture` opens the Mac's default input only then – an `AVAudioSinkNode` (a tap hands over
+~100 ms at once, and blocks over the plug-in's 4096 frames were dropped: the first try heard nothing), converted to
+48 kHz stereo on a thread of its own, sent as "Mamo" packets of 480 frames; the plug-in's reader thread fills a 1 s
+ring that `ReadInput` takes 10 ms behind the newest. `omaflake-sound-default --input` makes it the default input when
+the VM has the microphone. *Checked* in `music` (**SIP on**, the plug-in built by `package.nix`, signed ad hoc,
+installed with sudo; the runner of this branch by hand): claps heard in the guest **24.0 ms** after the Mac (33 claps,
+23.8–25.9; VZ: 128.7) – the same caveat as there: the time stamp the device gives the samples. vsock from coreaudiod
+with SIP: works (1b closed). *OPEN:* an image built with the module (activation, codesign there, the helper after a
+start); long runs (drift over an hour, both directions); two clients at once; what happens when the guest's user
+picks other devices (each start sets them back); the microphone in unchained guests (B210, TCC – not this path's).
 
 **B210 (2026-12-16, found while measuring B209): no microphone for ad hoc signed programs in unchained macOS guests.**
 In the unchained `xcode` VM a program asking for the microphone got silence (all zeros): run over SSH, from Terminal

@@ -133,7 +133,7 @@ final class RunController: NSObject, NSApplicationDelegate, NSWindowDelegate, VZ
                                                              vsock: request.audio || VsockBench.enabled))
             vm = VZVirtualMachine(configuration: config)
             vm.delegate = self
-            if request.audio, let bridge = SoundBridge(log: { text in log(text) }) {
+            if request.audio, let bridge = SoundBridge(microphone: request.microphone, log: { text in log(text) }) {
                 bridge.attach(vm)
                 sound = bridge
             }

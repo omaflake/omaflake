@@ -603,8 +603,10 @@ fn guest_helpers_command(c: &InstanceConfig) -> String {
     // omaflake Sound (plan B209): the runner of a VM with sound listens for the guest's plug-in, so its device becomes
     // the default output – at every start (the user may have picked another); in the background, it waits up to 20 s
     // for coreaudiod to load the plug-in. Images before it have no such program.
+    // With the microphone it is the default input too: the runner sends the Mac's microphone while apps read it.
     if c.sound_on() {
-        parts.push(format!("{{ [ ! -x {SOUND} ] || {{ nohup {SOUND} >/dev/null 2>&1 </dev/null & }}; }}"));
+        let input = if c.microphone_on() { " --input" } else { "" };
+        parts.push(format!("{{ [ ! -x {SOUND} ] || {{ nohup {SOUND}{input} >/dev/null 2>&1 </dev/null & }}; }}"));
     }
     parts.push("sleep 1".into());
     let mut checks = Vec::new();
@@ -1028,6 +1030,9 @@ pub(crate) mod tests {
         c.audio = None;
         c.clipboard = Some(false);
         assert_eq!(guest_helpers_command(&c), format!("{ready}; {with_sound}; sleep 1; {agent_runs}"));
+        // With the microphone: the default input as well
+        c.microphone = Some(true);
+        assert!(guest_helpers_command(&c).contains(&format!("nohup {sound} --input >/dev/null")));
     }
 
     #[test]

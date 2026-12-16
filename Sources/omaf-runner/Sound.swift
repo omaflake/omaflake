@@ -13,6 +13,9 @@ import Virtualization
 /// sample time u64, the guest's host time u64, frames u16, channels u16 – then frames × channels int16.
 /// Mac → guest, once after the connection: magic "Lamo" (0x6f6d614c) u32 and the latency the Mac adds, in frames u32
 /// – the plug-in reports it, so players keep picture and sound together.
+/// Microphone (when the VM has it): the guest sends a header with magic "Iamo" (0x6f6d6149), frames 0 and seq 1 when
+/// apps start reading its input, 0 when they stop; meanwhile `MicrophoneCapture` sends the Mac's default input as
+/// packets of the same header with magic "Mamo" (0x6f6d614d). The Mac's microphone is open only then.
 final class SoundBridge: NSObject, VZVirtioSocketListenerDelegate, @unchecked Sendable {
     static let port: UInt32 = 47200
     static let rate = 48000.0
@@ -21,6 +24,8 @@ final class SoundBridge: NSObject, VZVirtioSocketListenerDelegate, @unchecked Se
     static let headerSize = 28
     static let packetMagic: UInt32 = 0x6f6d6153
     static let latencyMagic: UInt32 = 0x6f6d614c
+    static let inputMagic: UInt32 = 0x6f6d6149
+    static let micMagic: UInt32 = 0x6f6d614d
 
     private let listener = VZVirtioSocketListener()
     private let log: (String) -> Void
@@ -28,9 +33,12 @@ final class SoundBridge: NSObject, VZVirtioSocketListenerDelegate, @unchecked Se
     /// The connection in use (kept: closing it closes its socket); a new one – coreaudiod restarted – replaces it
     private var connection: VZVirtioSocketConnection?
     private var generation = 0
+    /// The Mac's microphone for the guest, when the VM has it
+    private let microphone: Bool
 
-    init?(log: @escaping (String) -> Void) {
+    init?(microphone: Bool, log: @escaping (String) -> Void) {
         self.log = log
+        self.microphone = microphone
         do { player = try SoundPlayer(targetFrames: Int(Self.targetMs / 1000 * Self.rate)) } catch {
             log("omaflake Sound: no output on the Mac: \(error)")
             return nil
@@ -60,7 +68,9 @@ final class SoundBridge: NSObject, VZVirtioSocketListenerDelegate, @unchecked Se
         var hello: (UInt32, UInt32) = (Self.latencyMagic, UInt32(player.latencyFrames))
         _ = withUnsafeBytes(of: &hello) { write(fd, $0.baseAddress!, 8) }
         Thread.detachNewThread { [weak self] in
-            self?.read(fd)
+            let mic = MicrophoneCapture(fd: fd, log: { [weak self] text in self?.log(text) })
+            self?.read(fd, mic: mic)
+            mic.stop()
             close(fd)
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.generation == mine else { return }
@@ -72,15 +82,20 @@ final class SoundBridge: NSObject, VZVirtioSocketListenerDelegate, @unchecked Se
     }
 
     /// Reads packets until the guest closes or sends something else
-    private func read(_ fd: Int32) {
+    private func read(_ fd: Int32, mic: MicrophoneCapture) {
         var header = [UInt8](repeating: 0, count: Self.headerSize)
         var samples = [Int16](repeating: 0, count: 4096 * Self.channels)
         while true {
             guard readFully(fd, &header, Self.headerSize) else { return }
-            let (magic, frames, channels) = header.withUnsafeBytes {
+            let (magic, seq, frames, channels) = header.withUnsafeBytes {
                 ($0.loadUnaligned(fromByteOffset: 0, as: UInt32.self),
+                 $0.loadUnaligned(fromByteOffset: 4, as: UInt32.self),
                  Int($0.loadUnaligned(fromByteOffset: 24, as: UInt16.self)),
                  Int($0.loadUnaligned(fromByteOffset: 26, as: UInt16.self)))
+            }
+            if magic == Self.inputMagic && frames == 0 {
+                if seq == 1 && microphone { mic.start() } else { mic.stop() }
+                continue
             }
             guard magic == Self.packetMagic, channels == Self.channels, frames <= 4096 else {
                 log("omaflake Sound: unexpected data from the guest – connection closed")
@@ -133,7 +148,7 @@ final class SoundPlayer: @unchecked Sendable {
             return noErr
         }
         engine.attach(source)
-        engine.connect(source, to: engine.mainMixerNode, format: format)
+        try engine.connectNode(source, to: engine.mainMixerNode, format: format)
         try engine.start()
         latencyFrames = targetFrames + Int(engine.outputNode.presentationLatency * SoundBridge.rate)
     }
@@ -172,5 +187,137 @@ final class SoundPlayer: @unchecked Sendable {
                 for c in 0..<channels { buffers[c].mData!.assumingMemoryBound(to: Float.self)[i] = 0 }
             }
         }
+    }
+}
+
+/// The Mac's default input for the guest's omaflake Sound, sent on the connection as 48 kHz stereo int16 packets
+/// ("Mamo") – started and stopped by the guest, so the Mac's microphone is open only while an app in the guest reads.
+/// An `AVAudioSinkNode` takes each IO cycle's frames (a tap hands over ~100 ms at once); a thread of its own converts
+/// and sends them in packets the plug-in takes (at most `chunk` frames).
+final class MicrophoneCapture: @unchecked Sendable {
+    private let fd: Int32
+    private let log: (String) -> Void
+    private var engine: AVAudioEngine?
+    private let lock = NSLock()
+    private let wake = DispatchSemaphore(value: 0)
+    /// Frames from the IO thread, one array per channel of the Mac's input
+    private var pending: [[Float]] = []
+    private var native: AVAudioFormat?
+    private var running = false
+    private var seq: UInt32 = 0
+    private static let chunk = 480
+
+    init(fd: Int32, log: @escaping (String) -> Void) {
+        self.fd = fd
+        self.log = log
+    }
+
+    func start() {
+        lock.lock(); defer { lock.unlock() }
+        guard engine == nil else { return }
+        let engine = AVAudioEngine()
+        let input = engine.inputNode
+        let native = input.outputFormat(forBus: 0)
+        guard native.sampleRate > 0, native.channelCount > 0 else { return log("omaflake Sound: no microphone on the Mac") }
+        let channels = Int(native.channelCount)
+        let sink = AVAudioSinkNode { [weak self] _, frames, list in
+            guard let self else { return noErr }
+            let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list))
+            self.lock.lock()
+            if self.pending.count != channels { self.pending = Array(repeating: [], count: channels) }
+            for c in 0..<min(channels, buffers.count) {
+                guard let data = buffers[c].mData?.assumingMemoryBound(to: Float.self) else { continue }
+                if self.pending[c].count < 48000 { self.pending[c].append(contentsOf: UnsafeBufferPointer(start: data, count: Int(frames))) }
+            }
+            self.lock.unlock()
+            self.wake.signal()
+            return noErr
+        }
+        engine.attach(sink)
+        do { try engine.connectNode(input, to: sink, format: native); try engine.start() } catch { return log("omaflake Sound: the Mac's microphone did not start: \(error)") }
+        self.engine = engine
+        self.native = native
+        pending = []
+        running = true
+        Thread.detachNewThread { [weak self] in self?.sendLoop(native: native) }
+        log("omaflake Sound: microphone on (\(Int(native.sampleRate)) Hz, \(channels) channels)")
+    }
+
+    func stop() {
+        lock.lock()
+        guard let engine else { lock.unlock(); return }
+        self.engine = nil
+        running = false
+        lock.unlock()
+        engine.stop()
+        wake.signal()
+        log("omaflake Sound: microphone off")
+    }
+
+    private func sendLoop(native: AVAudioFormat) {
+        let format = AVAudioFormat(standardFormatWithSampleRate: SoundBridge.rate,
+                                   channels: AVAudioChannelCount(SoundBridge.channels))!
+        let converter = native.sampleRate == format.sampleRate && native.channelCount == format.channelCount
+            ? nil : AVAudioConverter(from: native, to: format)
+        var out: [Float] = []   // interleaved stereo at 48 kHz, waiting to be sent
+        while true {
+            wake.wait()
+            lock.lock()
+            let run = running
+            let taken = pending
+            pending = pending.map { _ in [] }
+            lock.unlock()
+            if !run { return }
+            guard let first = taken.first, !first.isEmpty else { continue }
+            let frames = first.count
+            if let converter {
+                guard let buffer = AVAudioPCMBuffer(pcmFormat: native, frameCapacity: AVAudioFrameCount(frames)),
+                      let into = AVAudioPCMBuffer(pcmFormat: format, frameCapacity:
+                          AVAudioFrameCount(Double(frames) * format.sampleRate / native.sampleRate) + 32)
+                else { continue }
+                buffer.frameLength = AVAudioFrameCount(frames)
+                for c in 0..<taken.count { taken[c].withUnsafeBufferPointer {
+                    buffer.floatChannelData![c].update(from: $0.baseAddress!, count: frames) } }
+                var given = false
+                var error: NSError?
+                converter.convert(to: into, error: &error) { _, status in
+                    if given { status.pointee = .noDataNow; return nil }
+                    given = true; status.pointee = .haveData; return buffer
+                }
+                let ch = into.floatChannelData!
+                for i in 0..<Int(into.frameLength) { out.append(ch[0][i]); out.append(ch[min(1, Int(format.channelCount) - 1)][i]) }
+            } else {
+                for i in 0..<frames { out.append(taken[0][i]); out.append(taken[min(1, taken.count - 1)][i]) }
+            }
+            while out.count >= Self.chunk * 2 {
+                if !send(Array(out[0..<(Self.chunk * 2)])) { return }
+                out.removeFirst(Self.chunk * 2)
+            }
+        }
+    }
+
+    /// One packet; false when the connection ended (its reader stops the capture)
+    private func send(_ samples: [Float]) -> Bool {
+        let frames = samples.count / SoundBridge.channels
+        var packet = [UInt8](repeating: 0, count: SoundBridge.headerSize + samples.count * 2)
+        packet.withUnsafeMutableBytes { raw in
+            raw.storeBytes(of: SoundBridge.micMagic, toByteOffset: 0, as: UInt32.self)
+            raw.storeBytes(of: seq, toByteOffset: 4, as: UInt32.self)
+            raw.storeBytes(of: UInt16(frames), toByteOffset: 24, as: UInt16.self)
+            raw.storeBytes(of: UInt16(SoundBridge.channels), toByteOffset: 26, as: UInt16.self)
+            for (i, v) in samples.enumerated() {
+                raw.storeBytes(of: Int16(max(-1, min(1, v)) * 32767), toByteOffset: SoundBridge.headerSize + i * 2,
+                               as: Int16.self)
+            }
+        }
+        seq &+= 1
+        var off = 0
+        while off < packet.count {
+            let n = packet.withUnsafeBytes { write(fd, $0.baseAddress! + off, packet.count - off) }
+            if n < 0 && errno == EINTR { continue }
+            if n <= 0 { return false }
+            off += n
+        }
+        return true
     }
 }

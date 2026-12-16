@@ -17,8 +17,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 - omaflake Sound: macOS VMs play their sound on the Mac about 40 ms after the app – through the VM's own sound device
   it came about 0.8 s late, behind the picture (in calls, videos, games). Images built from this release carry a
-  sound device "omaflake Sound" that omaflake makes the default output at each start of a VM with sound; the
-  microphone still comes through the VM's sound device.
+  sound device "omaflake Sound" that omaflake makes the default output at each start of a VM with sound. With the
+  microphone on, the Mac's microphone reaches apps in the VM about 24 ms late (was about 130 ms): omaflake Sound is
+  the default input too, and the Mac's microphone is open only while an app in the VM reads it.
 
 ### Fixed
 
