@@ -515,9 +515,9 @@ OPEN where it is described:
    2026-12-17 (`music`, runner from the branch): a tone with six busy processes in the guest – 12 gaps, the target at
    60 ms; the same tone without load – 1 gap, back to 20 ms, drift +18 ppm; 108 short sounds 2 s apart – the target
    grew twice (30 ms). Two apps: fine. *The microphone:* the guest's plug-in now skips or holds a frame per IO cycle
-   while the input ring's fill, averaged over a second, is off (as the runner's player) – the package builds (Nix);
-   the measurements above ran with 0.9.4's plug-in (the image came from the installed app's flake). OPEN: an image
-   with this plug-in in a guest, and the microphone's run – over SSH an unchained guest records silence (B210); it
+   while the input ring's fill, averaged over a second, is off (as the runner's player) – the measurements above ran
+   with it (the guest's store has the branch's `omaflake-sound`, the data folder's flake is the checkout's). OPEN: the
+   microphone's run – over SSH an unchained guest records silence (B210); it
    needs an app recording in the VM's window. Other
    devices: OPEN (B209).*
 3. *B193:* the agent's forwards in macOS VMs – retries first, then whether the local-network rule is the cause. *Retries built;
