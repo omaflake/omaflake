@@ -560,7 +560,7 @@ installed before 0.9.4 takes the catalog's signatures), B215 (`omaflake.unfree`)
 `keygen`, the template in the catalog; "New Catalog" in the apps and `catalog.init`), B178 checked, B209's growing
 buffer and the microphone's drift correction. The catalog's B214 modules need no new omaflake (checked: the catalog against
 0.9.4's image flake). *Released* (2026-12-17) as 0.9.4 was (merge, the image flake's `omaflake` locked at it, tag; the
-crates on crates.io, the release published). *Done after it:* the catalog's `vscode`, `xcode` and `claude-code` use
+crates on crates.io, the release published; `update.json` on the website only later the same day, forgotten at first). *Done after it:* the catalog's `vscode`, `xcode` and `claude-code` use
 `omaflake.unfree` (B215), new versions.
 
 **B216 (in main since 2026-12-17):** a catalog of one's own – the template in
