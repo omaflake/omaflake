@@ -87,6 +87,12 @@ static _Atomic uint64_t gInWritten = 0;
 static uint64_t gInRead = 0;              // IO thread only
 static int gInPlaying = 0;                // IO thread only
 static double gInSmoothed = 0;            // IO thread only: the input ring's fill averaged over about a second
+// IO thread only: how far behind the newest the microphone plays – kInTarget, grown by 10 ms each time the ring ran
+// empty and packets came again within half a second (the Mac's IO cycles, e.g. 512 frames at 44.1 kHz, are longer
+// than 10 ms), up to 4x; 5 ms smaller after 30 s without (plan B209). The latency the device reports stays kInTarget.
+static uint64_t gInTarget = kInTarget;
+static uint64_t gInCalm = 0;              // frames played since gInTarget last changed
+static int64_t gInEmptyFor = -1;          // frames of silence since the ring ran empty, -1 when it did not
 static _Atomic uint64_t gLastInput = 0;   // mach time of the last ReadInput
 
 // ---- helpers
@@ -475,25 +481,36 @@ static OSStatus DoIOOperation(AudioServerPlugInDriverRef d, AudioObjectID obj, A
                               UInt32 frames, const AudioServerPlugInIOCycleInfo *cycle, void *main, void *secondary) {
     (void)d; (void)obj; (void)stream; (void)client; (void)secondary;
     if (op == kAudioServerPlugInIOOperationReadInput) {
-        // the Mac's microphone, kInTarget behind the newest; silence until there is that much, and after a gap
+        // the Mac's microphone, gInTarget behind the newest; silence until there is that much, and after a gap
         float *out = (float *)main;
         if (atomic_exchange(&gLastInput, mach_absolute_time()) == 0) semaphore_signal(gWake);
         uint64_t written = atomic_load(&gInWritten);
-        if (written - gInRead > kInTarget * 4) gInRead = written - kInTarget;   // far behind (drift, a burst)
-        if (!gInPlaying && written - gInRead >= kInTarget) { gInPlaying = 1; gInSmoothed = (double)(written - gInRead); }
+        if (!gInPlaying && gInEmptyFor >= 0) {
+            if (written > gInRead) {   // packets again soon after running empty: a larger ring from now on
+                if (gInTarget < kInTarget * 4) gInTarget += 480;
+                gInCalm = 0; gInEmptyFor = -1;
+            } else if ((gInEmptyFor += frames) >= 24000) {
+                gInEmptyFor = -1;
+            }
+        }
+        if (gInPlaying) gInCalm += frames;
+        if (gInTarget > kInTarget && gInCalm >= 48000 * 30) { gInTarget -= 240; gInCalm = 0; }
+        if (written - gInRead > gInTarget * 4) gInRead = written - gInTarget;   // far behind (drift, a burst)
+        if (!gInPlaying && written - gInRead >= gInTarget) { gInPlaying = 1; gInSmoothed = (double)(written - gInRead); }
         // drift between the Mac's microphone clock and the guest's (plan B209): one frame more or less per IO cycle
         // while the averaged fill is off – as the runner's player does in the other direction. Averaged, it lies
-        // about half a packet (5 ms) above kInTarget; a jump (far behind) or silence (empty) only beyond that.
+        // about half a packet (5 ms) above gInTarget; a jump (far behind) or silence (empty) only beyond that.
         double fill = (double)(written - gInRead);
         gInSmoothed += (fill - gInSmoothed) * (frames < 48000 ? (double)frames / 48000 : 1);
-        int skip = gInPlaying && gInSmoothed > kInTarget + 480 ? 1 : 0;
-        int hold = gInPlaying && gInSmoothed < kInTarget / 2 ? 1 : 0;
+        int skip = gInPlaying && gInSmoothed > (double)(gInTarget + 480) ? 1 : 0;
+        int hold = gInPlaying && gInSmoothed < (double)gInTarget / 2 ? 1 : 0;
         for (UInt32 i = 0; i < frames; i++) {
             if (gInPlaying && gInRead < written) {
                 if (skip && gInRead + 1 < written) { gInRead++; skip = 0; }
                 for (int c = 0; c < kChannels; c++) out[i * kChannels + c] = gIn[(gInRead * kChannels + c) % (kInCapacity * kChannels)];
                 if (hold) hold = 0; else gInRead++;
             } else {
+                if (gInPlaying) gInEmptyFor = 0;
                 gInPlaying = 0;
                 for (int c = 0; c < kChannels; c++) out[i * kChannels + c] = 0;
             }

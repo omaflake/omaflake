@@ -27,7 +27,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 - omaflake Sound: when a macOS guest's sound stalls longer than the buffer (a busy guest), the Mac's buffer grows by
   10 ms up to 60 ms and shrinks back after 30 s without a gap – fewer dropouts at a little more latency. The guest's
-  microphone follows the drift between the Mac's and the guest's clocks frame by frame instead of jumping.
+  microphone follows the drift between the Mac's and the guest's clocks frame by frame instead of jumping, and
+  its buffer grows the same way – far fewer dropouts (a test tone: 0.16 s of gaps in 5 minutes instead of 1.4 s).
 
 ### Fixed
 

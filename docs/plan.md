@@ -516,9 +516,14 @@ OPEN where it is described:
    60 ms; the same tone without load – 1 gap, back to 20 ms, drift +18 ppm; 108 short sounds 2 s apart – the target
    grew twice (30 ms). Two apps: fine. *The microphone:* the guest's plug-in now skips or holds a frame per IO cycle
    while the input ring's fill, averaged over a second, is off (as the runner's player) – the measurements above ran
-   with it (the guest's store has the branch's `omaflake-sound`, the data folder's flake is the checkout's). OPEN: the
-   microphone's run – over SSH an unchained guest records silence (B210); it
-   needs an app recording in the VM's window. Other
+   with it (the guest's store has the branch's `omaflake-sound`, the data folder's flake is the checkout's). *The microphone,
+   measured 2026-12-17* (over SSH an unchained guest records silence, B210 – QuickTime in the VM's window; the
+   MacBook's own microphone hears its own speakers only at −53 dBFS, so the tone came from a phone beside it): a
+   steady 440 Hz tone, 5 min – with a fixed 10 ms ring 29 gaps of exact zeros (5–106 ms, 1.4 s in all), not
+   periodic, so not drift: the Mac delivers in IO cycles longer than 10 ms (512 frames at 44.1 kHz). The ring now
+   grows as the player does (10 ms steps up to 40 ms, back after 30 s without): 11 gaps (8–26 ms, 0.16 s in all),
+   still about two a minute after the first. OPEN: their cause (the runner's capture thread? pauses longer than
+   40 ms?) – a log of the packets' intervals on both sides. Other
    devices: OPEN (B209).*
 3. *B193:* the agent's forwards in macOS VMs – retries first, then whether the local-network rule is the cause. *Retries built;
    the cause found (local network privacy refuses the agent started from an ended SSH session); fixed – a root
