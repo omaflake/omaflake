@@ -904,7 +904,20 @@ fn new_vm_defaults_and_validation() {
     let network = action(resources, "network");
     assert_eq!(network["value"], "shared");
     assert_eq!(network["choices"].as_array().unwrap().len(), 2);
-    assert_eq!(action(resources, "diskGB")["kind"], "info");
+    assert_eq!(action(resources, "diskGB")["kind"], "number");
+    // Its disk (plan B217): never below the image's, larger as the form says
+    let dir = tempfile::tempdir().unwrap();
+    let disk = crate::mac_vm::MacVmBundle::new(dir.path()).disk();
+    std::fs::File::create(&disk).unwrap().set_len(80 << 30).unwrap();
+    let mut c80 = ctx();
+    c80.images.iter_mut().find(|i| i.name == "omaflake.macos.dev@stone-lamp").unwrap().path =
+        dir.path().to_string_lossy().into_owned();
+    let small = get(&c80, "newVm", json!({"image": "omaflake.macos.dev@stone-lamp", "values": {"diskGB": 20}}));
+    let field = action(&small["sections"][1]["fields"], "diskGB");
+    assert_eq!((field["value"].clone(), field["min"].clone()), (json!(80), json!(80)));
+    assert_eq!(action(&small["actions"], "create")["params"]["settings"]["diskGB"], 80);
+    let large = get(&c80, "newVm", json!({"image": "omaflake.macos.dev@stone-lamp", "values": {"diskGB": 200}}));
+    assert_eq!(action(&large["actions"], "create")["params"]["settings"]["diskGB"], 200);
     let camera = action(resources, "camera");
     assert_eq!(camera["kind"], "toggle");
     assert!(camera["help"]["text"].as_str().unwrap().contains("OBS Virtual Camera"));
@@ -1934,7 +1947,7 @@ fn form_fields_name_their_value_and_every_page_has_a_title() {
     }
     assert_eq!(action(&new_vm["sections"][1]["fields"], "memoryGB")["param"], "settings.memoryGB");
     let mac = get(&c, "newVm", json!({"image": "omaflake.macos.dev@stone-lamp"}));
-    assert!(action(&mac["sections"][1]["fields"], "diskGB").get("valueParam").is_none(), "shown, not edited");
+    assert_eq!(action(&mac["sections"][1]["fields"], "diskGB")["valueParam"], "diskGB", "edited (plan B217)");
     let settings = get(&c, "sources", json!({"values": {"input": "acme/recipes"}}));
     let add: Vec<&str> = settings["sources"]["add"]["fields"]
         .as_array()

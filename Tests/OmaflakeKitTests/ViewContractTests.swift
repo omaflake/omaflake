@@ -152,9 +152,9 @@ extension APIContractTests {
             "newVm.macos": {
                 guard case .newVm(let p) = try page("newVm.macos", as: "newVm") else { throw Unexpected() }
                 let fields = p.sections.flatMap(\.fields)
-                #expect(!p.valid && fields.first { $0.id == "name" }?.error != nil && fields.first { $0.id == "diskGB" }?.kind == .info)
+                #expect(!p.valid && fields.first { $0.id == "name" }?.error != nil && fields.first { $0.id == "diskGB" }?.kind == .number)
                 #expect(fields.first { $0.id == "network" }?.choices.count == 2 && !p.actions[1].enabled)
-                #expect(fields.first { $0.id == "diskGB" }?.valueParam == nil && p.actions[1].primary)
+                #expect(fields.first { $0.id == "diskGB" }?.valueParam == "diskGB" && p.actions[1].primary)
             },
             "build": {
                 guard case .build(let p) = try page("build", as: "build") else { throw Unexpected() }

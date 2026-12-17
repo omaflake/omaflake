@@ -1852,6 +1852,7 @@
 /* Plan B164: a larger disk */
 "Larger from the next start – until then it can go back to %lld GB." = "Ab dem nächsten Start größer – bis dahin geht es zurück auf %lld GB.";
 "Only larger. The disk grows at the VM's next start." = "Nur größer. Die Platte wächst beim nächsten Start der VM.";
+"At least the image's %lld GB – the VM's copy of the image gets the larger disk." = "Mindestens die %lld GB der Vorlage – die Kopie der Vorlage für die VM bekommt die größere Platte.";
 "Making the disk of %@ larger failed: %@" = "Die Festplatte von %1$@ zu vergrößern ist fehlgeschlagen: %2$@";
 "%@ has no partition table omaflake can read" = "%@ hat keine Partitionstabelle, die omaflake lesen kann";
 "%@ has no APFS container" = "%@ hat keinen APFS-Container";

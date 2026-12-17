@@ -1413,6 +1413,16 @@ Not checked: the daemon's own run at boot in an image built after the container 
 the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
 microphone was off; TCC was the question); the camera (the same path).
 
+**B217 (2026-12-17, found by the maintainer creating a Microsoft 365 VM): a macOS VM's disk size when it is
+created.** *Why:* the New VM form showed "as the image" for a macOS VM's disk, while its settings could make the disk
+larger right after (B164, B205) – a step for nothing. *Built:* the form's disk field for macOS VMs is a number from the
+image's disk (its `disk.img`, rounded up to GB) to `MAX_DISK_GB`; the default is the recipe's size or the image's,
+whichever is larger, and a smaller value is raised to the image's. `VZBackend::create` keeps `disk_gb` at least the
+image's (`omaf new --disk` too). The disk grows where B205 grows it: `clone_image` → `apply_resources(grow)` – a
+persistent VM's clone at creation, an ephemeral VM's at every start. The recipe's requirement warning compares the
+disk for macOS VMs too. *Checked:* page tests (an 80 GB image: 20 → 80, 200 stays), the golden file, `swift test`; without a readable image disk no size is said. *OPEN:* creating a macOS VM with
+a larger disk in the app on the Mac (the grow itself is B205's, checked there).
+
 **B216 (2026-12-17, the maintainer's decision): a catalog of one's own in a few steps.** *Why:* the first community
 catalog (two recipes on the official modules, signed with the author's own key) took a copy of `tools/catalog.py`,
 hand-written `source.toml` and `tags.toml`, a sign workflow adapted from the official one, a key made by hand – and

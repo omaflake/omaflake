@@ -13,6 +13,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Changed
+
+- New VM: a macOS VM's disk size can be set when it is created (at least the image's disk; the VM's copy of the
+  image gets the larger disk), as in its settings afterwards. `omaf new --disk` never goes below the image's disk.
+
 ## [0.9.5] – 2026-12-17
 
 ### Added

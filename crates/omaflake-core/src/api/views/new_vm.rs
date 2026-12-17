@@ -35,6 +35,13 @@ pub fn recipe_settings(r: Option<&RecipeDto>, i: &ImageDto) -> Value {
     }
 }
 
+/// The disk of a macOS image in GB, rounded up (its disk.img's length; plan B217); none when it cannot be read
+fn image_disk_gb(image: &ImageDto) -> Option<u32> {
+    let disk = crate::mac_vm::MacVmBundle::new(&image.path).disk();
+    let bytes = std::fs::metadata(disk).ok()?.len();
+    u32::try_from(bytes.div_ceil(1 << 30)).ok()
+}
+
 pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
     let image = ctx.images.iter().find(|i| i.name == p.image)?;
     let recipe = ctx.recipes.recipes.iter().find(|r| r.id == image.recipe);
@@ -80,6 +87,12 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
     if mac && s["network"] == json!("isolated") {
         // macOS guests have no isolated mode (plan BM27)
         s["network"] = json!("shared");
+    }
+    // A macOS VM's disk starts as its image's (an APFS clone): the recipe's or the form's size, at least that (B217)
+    if let Some(gb) = mac.then(|| image_disk_gb(image)).flatten()
+        && s["diskGB"].as_u64().is_none_or(|n| n < u64::from(gb))
+    {
+        s["diskGB"] = json!(gb);
     }
     if s["audio"] == json!(false) {
         s["microphone"] = json!(false);
@@ -149,8 +162,25 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
         resources.insert(0, profile_field);
     }
     if mac {
-        // The clone keeps the image's disk (APFS resize in the guest: OPEN, plan BM27)
-        resources.push(Field::new("diskGB", FieldKind::Info, Text::new("Disk"), json!(Text::new("as the image"))));
+        // Never below the image's disk (a file system does not shrink); larger: the clone grows when it is made –
+        // with the VM, an ephemeral one's at every start (plan B205's `mac_disk::grow`, B217)
+        let image_gb = image_disk_gb(image);
+        let field =
+            Field::new("diskGB", FieldKind::Number, tf!("Disk: %lld GB", get_int("diskGB")), s["diskGB"].clone())
+                .param("settings.diskGB")
+                .value_param("diskGB")
+                .range(
+                    i64::from(image_gb.unwrap_or(1)),
+                    i64::from(crate::instance_store::InstanceStore::MAX_DISK_GB),
+                    1,
+                );
+        // The image's size when it can be read (an image in a package that is not there: none)
+        resources.push(match image_gb {
+            Some(gb) => {
+                field.help(tf!("At least the image's %lld GB – the VM's copy of the image gets the larger disk.", gb))
+            }
+            None => field,
+        });
     } else {
         resources.push(
             Field::new("diskGB", FieldKind::Number, tf!("Disk: %lld GB", get_int("diskGB")), s["diskGB"].clone())
@@ -215,7 +245,7 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
     if let Some(req) = recipe.and_then(|r| r.parts.as_ref()).map(|p| p.requirements).filter(|r| r.cpus > 0) {
         let short = get_int("cpus") < req.cpus as i64
             || get_int("memoryGB") < req.memory_gb as i64
-            || (!mac && get_int("diskGB") < req.disk_gb as i64);
+            || get_int("diskGB") < req.disk_gb as i64;
         if short {
             warnings.push(tf!(
                 "Its recipe needs at least %lld CPU cores, %lld GB RAM and a %lld GB disk – this VM gets less and may be slow or run out of space.",

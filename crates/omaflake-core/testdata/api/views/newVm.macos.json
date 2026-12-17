@@ -186,15 +186,20 @@
         {
           "enabled": true,
           "id": "diskGB",
-          "kind": "info",
+          "kind": "number",
           "label": {
-            "key": "Disk",
-            "text": "Disk"
+            "args": [
+              64
+            ],
+            "key": "Disk: %lld GB",
+            "text": "Disk: 64 GB"
           },
-          "value": {
-            "key": "as the image",
-            "text": "as the image"
-          }
+          "max": 4096,
+          "min": 1,
+          "param": "settings.diskGB",
+          "step": 1,
+          "value": 64,
+          "valueParam": "diskGB"
         },
         {
           "enabled": true,

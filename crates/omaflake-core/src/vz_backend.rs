@@ -395,6 +395,10 @@ impl VmBackend for VzBackend {
             omaflake_sdk::time::now(),
         );
         config.identity = Some(OmaflakeId::random_words());
+        // Never smaller than the image's disk – its clone has that (plan B217)
+        if let Ok(len) = std::fs::metadata(MacVmBundle::new(&image.path).disk()).map(|m| m.len()) {
+            config.disk_gb = config.disk_gb.max(len.div_ceil(1 << 30) as u32);
+        }
         // Ephemeral instances get their clone at every start
         if !config.ephemeral
             && let Err(e) = self.clone_image(&config)

@@ -406,6 +406,7 @@ pub static DE: &[(&str, &str)] = &[
     ("At least %lld CPU cores", "Mindestens %lld CPU-Kerne"),
     ("At least %lld GB RAM", "Mindestens %lld GB RAM"),
     ("At least a %lld GB disk", "Mindestens %lld GB Festplatte"),
+    ("At least the image's %lld GB – the VM's copy of the image gets the larger disk.", "Mindestens die %lld GB der Vorlage – die Kopie der Vorlage für die VM bekommt die größere Platte."),
     ("Attaching %@ failed: %@", "%1$@ anzuhängen ist fehlgeschlagen: %2$@"),
     ("Author", "Autor"),
     ("Back", "Zurück"),
