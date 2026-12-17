@@ -538,7 +538,7 @@ OPEN where it is described:
    and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
    script against a stub); the app, its client ID and a real run OPEN – B212.*
 
-**B216 (branch `b216-catalog-template` in omaflake and catalog):** a catalog of one's own – the template in
+**B216 (in main since 2026-12-17):** a catalog of one's own – the template in
 the catalog's folder `template/`, `omaf catalog init` / `keygen`.
 
 **B214, B215 (in main since 2026-12-17):** B215 – `omaflake.unfree`, one list of
@@ -1405,9 +1405,9 @@ the catalog passes with them) – not run in the catalog itself (GitHub runs onl
 workflow `check` puts the template together and runs the tool on it. In omaflake: `omaf catalog init <folder>
 --author <you>` reads them from omaflake/catalog (GitHub's tree API and raw.githubusercontent.com, no token; `--from`
 another catalog or a checkout) and puts the author in (`catalog_template`); `omaf catalog keygen <author>` makes the
-key and says where it goes. *Checked:* `init` from the catalog's checkout, then
+key and says where it goes. *Checked:* `init` from the catalog's checkout and from GitHub (main, the same 10 files), then
 `tools/catalog.py`, `keygen`, `sign` – the new catalog as a local source in a scratch data folder shows its recipe
-"signed by its author, verified". OPEN: `init` from GitHub (once `template/` is in the catalog's main); the app (a "New catalog" in Settings → Sources, "Publish" of My Recipes).
+"signed by its author, verified". OPEN: the app (a "New catalog" in Settings → Sources, "Publish" of My Recipes).
 
 **B215 (2026-12-17): unfree packages through one option.** *Why:* the catalog's `vscode` module allows its package
 with its own `nixpkgs.config.allowUnfreePredicate`; nixpkgs.config is merged with recursiveUpdate, so a second module
