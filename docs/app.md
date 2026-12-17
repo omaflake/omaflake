@@ -248,7 +248,7 @@ UI languages: English (development language and fallback) and German, `App/Resou
 are texts too (`data.text`, a failed job's `errorText`, api.md §3, plan B125) and shown in the app's language;
 `APIError.text`, `AppModel.describe`. The CLI stays English (docs/cli.md).
 
-`omaf-runner` is embedded as its own helper app (`Contents/Helpers/omaf-runner.app`, shown as "omaflake VM"; inside
+`omaf-runner` is embedded as its own helper app (`Contents/Helpers/omaflake VM.app`, so the Dock shows "omaflake VM"; inside
 `Contents/MacOS` a runner with a VM window made macOS take it for omaflake.app, plan B65), signed by `bundle-app.sh` with its entitlement
 `com.apple.security.virtualization`; the app finds it next to its own executable (unless `omaf config --runner` is set).
 

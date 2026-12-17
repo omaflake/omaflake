@@ -249,6 +249,7 @@ struct Run: RunnerCommand {
             if Bundle.main.object(forInfoDictionaryKey: "CFBundleIconName") == nil {
                 app.applicationIconImage = Brand.appIcon()
             }
+            RunController.badge(request)
             let controller = RunController(request)
             app.delegate = controller
             withExtendedLifetime(controller) { app.run() }

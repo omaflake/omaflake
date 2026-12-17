@@ -21,6 +21,7 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 ### Fixed
 
 - A macOS VM's window has the VM's name as its title, not "vm".
+- A macOS VM's Dock icon says "omaflake VM", not "omaf-runner", and carries the VM's name as a badge.
 
 ## [0.9.5] – 2026-12-17
 

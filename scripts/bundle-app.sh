@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Builds omaflake.app (release) into <repo>/build/ and signs it ad hoc.
 # No App Sandbox: the app launches QEMU/nix/ssh and works in ~/.omaflake (plan §1.3 item 8).
-# omaf-runner is embedded as its own helper app, Contents/Helpers/omaf-runner.app (found there by
+# omaf-runner is embedded as its own helper app, Contents/Helpers/omaflake VM.app (found there by
 # VZBackend.locateRunner) – a runner with a VM window inside Contents/MacOS made macOS take it for omaflake.app
 # (plan B65). It is signed first, with its own entitlement com.apple.security.virtualization; the app itself needs none.
 # "omaflake Tools.app" for macOS guests (scripts/bundle-tools.sh) lies in Contents/Resources/Guest, signed there.
@@ -33,13 +33,14 @@ fi
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/omaflake"
 cp "$cargo_target/release/omaf" "$app/Contents/MacOS/omaf"
-helper=$app/Contents/Helpers/omaf-runner.app
+# The bundle's file name is what the Dock shows (plan B219) – CFBundleName only names the menu bar
+helper="$app/Contents/Helpers/omaflake VM.app"
 mkdir -p "$helper/Contents/MacOS"
 cp "$bindir/omaf-runner" "$helper/Contents/MacOS/omaf-runner"
 cp "$root/App/omaf-runner-Info.plist" "$helper/Contents/Info.plist"
 plutil -insert CFBundleExecutable -string omaf-runner "$helper/Contents/Info.plist"
 plutil -insert CFBundlePackageType -string APPL "$helper/Contents/Info.plist"
-plutil -replace CFBundleName -string "omaflake VM" "$helper/Contents/Info.plist"   # name in the Dock and menu bar
+plutil -replace CFBundleName -string "omaflake VM" "$helper/Contents/Info.plist"   # name in the menu bar
 plutil -insert CFBundleShortVersionString -string "$(plutil -extract CFBundleShortVersionString raw "$root/App/Info.plist")" "$helper/Contents/Info.plist"
 # The runner's own icon in the Dock: omaflake's, Liquid Glass as the app's (plan B196)
 mkdir -p "$helper/Contents/Resources"

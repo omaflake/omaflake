@@ -1413,6 +1413,15 @@ Not checked: the daemon's own run at boot in an image built after the container 
 the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
 microphone was off; TCC was the question); the camera (the same path).
 
+**B219 (2026-12-17, found by the maintainer): every macOS VM is "omaf-runner" in the Dock.** *Cause:* the Dock
+shows a bundle's file name (`omaf-runner.app`); its `CFBundleName` "omaflake VM" (B65) names only the menu bar
+(`lsappinfo` lists "omaflake VM"). A name per VM is not possible with public API – the Dock name belongs to the bundle
+(the maintainer's choice of 2026-12-17: one name and a badge; not a private LaunchServices call, not a bundle per VM,
+which Developer ID signing could not make on the user's Mac). *Fixed:* the helper is `Contents/Helpers/omaflake VM.app`
+(`bundle-app.sh`, `VzBackend::runner_candidates`), and each runner sets its Dock tile's badge to the VM's name (also
+when a headless or quiet runner becomes a regular app). *Checked:* tests, `swift build`/`swift test`, `bundle-app.sh`
+(the helper signed with its entitlement). *OPEN:* the Dock looked at with two VMs running.
+
 **B218 (2026-12-17, found by the maintainer): a macOS VM's window is titled "vm".** *Cause:* `omaf-runner run` named
 the window after the bundle's folder, which is `vm` for every VM; the VM's name came along only with MIDI
 (`--vm-name`, B161). *Fixed:* `VZBackend` passes `--vm-name <name>` always, the runner titles the window with it (else

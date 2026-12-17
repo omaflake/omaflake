@@ -59,6 +59,12 @@ final class RunController: NSObject, NSApplicationDelegate, NSWindowDelegate, VZ
     private var sound: SoundBridge?
     private var midi: MIDIBridge?
 
+    /// Every runner is "omaflake VM" in the Dock (plan B219): its icon carries the VM's name as a badge – set again
+    /// when a headless or quiet runner becomes a regular app, so its new Dock tile has it
+    static func badge(_ request: Request) {
+        NSApp.dockTile.badgeLabel = request.vmName ?? request.bundle.dir.deletingLastPathComponent().lastPathComponent
+    }
+
     init(_ request: Request) {
         self.request = request
     }
@@ -289,10 +295,12 @@ final class RunController: NSObject, NSApplicationDelegate, NSWindowDelegate, VZ
             // started headless: only now appear as a regular app with a window
             if window == nil {
                 NSApp.setActivationPolicy(.regular)
+                Self.badge(request)
                 showWindow()
             } else if window?.alphaValue == 0 {
                 // the quiet window (plan B184) becomes a normal one
                 NSApp.setActivationPolicy(.regular)
+                Self.badge(request)
                 window?.alphaValue = 1
                 window?.ignoresMouseEvents = false
             }

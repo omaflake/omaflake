@@ -10,7 +10,7 @@
 //! Ephemeral: a fresh clone at every start; the clone of the previous run is deleted (BM27).
 //!
 //! Not 1:1: `locate_runner` looked next to `Bundle.main.executableURL`; here it is `std::env::current_exe()`
-//! (resolved), with the same two candidates (`../Helpers/omaf-runner.app/Contents/MacOS/omaf-runner`, `omaf-runner`)
+//! (resolved), with the same two candidates (`../Helpers/omaflake VM.app/Contents/MacOS/omaf-runner`, `omaf-runner`)
 //! plus the development layout: `omaf` from this repository's `target/{debug,release}` finds the Swift package's
 //! `.build/{debug,release}/omaf-runner`. `start` is split into checks and `run_runner` (spawn and wait) so the latter
 //! can be tested with a stand-in runner.
@@ -79,14 +79,15 @@ impl VzBackend {
 
     /// Where a runner may sit relative to the running executable `exe` (resolved), in this order:
     /// - in omaflake.app: its own helper bundle, so macOS does not take a VM window for the app (plan B65):
-    ///   `Contents/MacOS/omaf` → `Contents/Helpers/omaf-runner.app/Contents/MacOS/omaf-runner` (scripts/bundle-app.sh)
+    ///   `Contents/MacOS/omaf` → `Contents/Helpers/omaflake VM.app/Contents/MacOS/omaf-runner` (scripts/bundle-app.sh; the
+    ///   Dock shows the bundle's file name, plan B219)
     /// - next to omaf (CLI builds): a plain sibling
     /// - development: omaf from `<repo>/target/{debug,release}` (also `…/deps` for tests) uses the Swift package's
     ///   `<repo>/.build/{debug,release}/omaf-runner`, the same profile first
     pub(crate) fn runner_candidates(exe: &Path) -> Vec<PathBuf> {
         let Some(dir) = exe.parent() else { return Vec::new() };
         let mut candidates = vec![
-            standardize(&dir.join("../Helpers/omaf-runner.app/Contents/MacOS/omaf-runner")),
+            standardize(&dir.join("../Helpers/omaflake VM.app/Contents/MacOS/omaf-runner")),
             dir.join("omaf-runner"),
         ];
         let profile_dir = if dir.file_name().is_some_and(|n| n == "deps") { dir.parent() } else { Some(dir) };
@@ -872,7 +873,7 @@ pub(crate) mod tests {
     #[test]
     fn runner_is_found_in_the_app_next_to_omaf_and_in_the_dev_layout() {
         let app = VzBackend::runner_candidates(Path::new("/A/omaflake.app/Contents/MacOS/omaf"));
-        assert_eq!(app[0], Path::new("/A/omaflake.app/Contents/Helpers/omaf-runner.app/Contents/MacOS/omaf-runner"));
+        assert_eq!(app[0], Path::new("/A/omaflake.app/Contents/Helpers/omaflake VM.app/Contents/MacOS/omaf-runner"));
         assert_eq!(app[1], Path::new("/A/omaflake.app/Contents/MacOS/omaf-runner"));
         assert_eq!(app.len(), 2);
 
