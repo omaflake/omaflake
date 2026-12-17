@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::text::tf;
+use crate::recipe_sources::RecipeRef;
 use omaflake_sdk::models::RecipeSourceKind;
 use omaflake_sdk::text::{Arg, Text};
 use omaflake_sdk::types::{SettingsAnswer, SourceDto};
@@ -138,6 +139,7 @@ pub(crate) fn sources_page(ctx: &Ctx, p: &SettingsParams) -> SourcesPage {
         )));
         add = add.ask(token);
     }
+    let (new_catalog, new_catalog_action) = new_catalog(p);
     SourcesPage {
         title: Text::new("Recipe Sources"),
         sources: SourcesSection {
@@ -149,8 +151,61 @@ pub(crate) fn sources_page(ctx: &Ctx, p: &SettingsParams) -> SourcesPage {
                 "omaflake ships no recipes; it reads them from these sources. Recipes from other sources than omaflake/catalog are not reviewed by the omaflake team – their Nix code runs on this Mac when you build them.",
                 "omaflake ships no recipes; it reads them from these sources. Recipes from other sources than omaflake/catalog are not reviewed by the omaflake team – their Nix code runs on this computer when you build them.",
             )),
+            new_catalog: Some(new_catalog),
+            new_catalog_action: Some(new_catalog_action),
         },
     }
+}
+
+/// A catalog of one's own (plan B216): an empty folder, the author's name and the catalog's – `catalog.init` copies
+/// the official catalog's template into it and adds it as the first source
+fn new_catalog(p: &SettingsParams) -> (SettingsSection, Action) {
+    let v = &p.values;
+    let mut folder = Field::new("catalogFolder", FieldKind::Text, Text::new("Folder"), json!(v.catalog_folder))
+        .param("catalogFolder")
+        .value_param("catalogFolder")
+        .help(Text::new("A new or empty folder – later a repository of its own, on GitHub or elsewhere"));
+    folder.ask = Some(
+        Ask::new("catalogFolder", AskKind::Folder, Text::new("Folder …"))
+            .prompt(Text::new("An empty folder for the new catalog"))
+            .button("Use"),
+    );
+    let author = v.catalog_author.trim();
+    let valid = RecipeRef::valid_name(author) && author != "omaflake" && author != "my";
+    let fields = vec![
+        folder,
+        Field::new("catalogAuthor", FieldKind::Text, Text::new("Author"), json!(v.catalog_author))
+            .param("catalogAuthor")
+            .value_param("catalogAuthor")
+            .help(Text::new("Your name in the catalog: lowercase letters, digits and - (recipes/<author>/…)")),
+        Field::new("catalogName", FieldKind::Text, Text::new("Name"), json!(v.catalog_name))
+            .param("catalogName")
+            .value_param("catalogName")
+            .help(Text::new("As omaflake shows the catalog – empty: the author")),
+    ];
+    let reason = if v.catalog_folder.trim().is_empty() {
+        Some(Text::new("Choose a folder"))
+    } else if !valid {
+        Some(Text::new("Enter your author name: lowercase letters, digits and -"))
+    } else {
+        None
+    };
+    let action = Action::call(
+        "newCatalog",
+        Text::new("Create Catalog"),
+        Some("add"),
+        "catalog.init",
+        json!({"folder": v.catalog_folder.trim(), "author": author, "name": v.catalog_name.trim()}),
+    )
+    .enabled_if(reason.is_none(), reason);
+    let section = SettingsSection {
+        title: Text::new("New Catalog"),
+        fields,
+        footer: Some(Text::new(
+            "Your own recipes, to share: omaflake copies the official catalog's template – an example recipe, the check, the signing workflow – into the folder and adds it as your first source. Its README says how to publish and sign it (omaf catalog keygen).",
+        )),
+    };
+    (section, action)
 }
 
 pub(crate) fn page(ctx: &Ctx, answer: &SettingsAnswer) -> SettingsPage {

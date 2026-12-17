@@ -64,6 +64,12 @@ pub struct SourcesSection {
     pub add: SettingsSection,
     pub add_action: Action,
     pub footer: Text,
+    /// A catalog of one's own (plan B216): folder, author and name, and "Create Catalog" – from the official
+    /// catalog's template, then added as the first source
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_catalog: Option<SettingsSection>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_catalog_action: Option<Action>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -107,4 +113,11 @@ pub struct SourceValues {
     pub input: String,
     #[serde(default)]
     pub private: bool,
+    /// The new catalog's folder, author and name (plan B216)
+    #[serde(default, rename = "catalogFolder")]
+    pub catalog_folder: String,
+    #[serde(default, rename = "catalogAuthor")]
+    pub catalog_author: String,
+    #[serde(default, rename = "catalogName")]
+    pub catalog_name: String,
 }

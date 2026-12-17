@@ -948,8 +948,47 @@ struct SourcesView: View {
 
     /// Recipe Sources (spec §11.3, plan B107): in their order (an earlier source wins), and a new one
     var body: some View {
-        Form { section }
-            .omaflakeForm()
+        Form {
+            section
+            if let new = page.sources.newCatalog, let action = page.sources.newCatalogAction {
+                newCatalog(new, action)
+            }
+        }
+        .omaflakeForm()
+    }
+
+    /// A text field with its "Folder …" button, as the new source's input; other kinds as any form's
+    @ViewBuilder private func formField(_ field: Field) -> some View {
+        if field.kind == .text {
+            HStack {
+                TextField(model.t(field.label), text: Binding(
+                    get: { (model.formValue(ref.page, field) ?? field.value).string ?? "" },
+                    set: { model.setFormValue(ref.page, field, .string($0), typing: true) }),
+                          prompt: Text(verbatim: model.t(field.label)))
+                    .textFieldStyle(.roundedBorder).labelsHidden()
+                    .help(field.help.map { model.t($0) } ?? "")
+                if let ask = field.ask { Button(model.t(ask.label)) { model.choose(field, on: ref.page) } }
+            }
+        } else {
+            FormField(field: field, page: ref.page, model: model)
+        }
+    }
+
+    /// A catalog of one's own (plan B216): from the official catalog's template, then the first source
+    private func newCatalog(_ new: SettingsPage.Section, _ action: ViewAction) -> some View {
+        Section {
+            ForEach(new.fields) { field in
+                LabeledContent(model.t(field.label)) { formField(field) }
+            }
+            HStack {
+                Spacer()
+                ActionPlainButton(action: action, model: model, form: ref, isDefault: false)
+            }
+        } header: {
+            Text(verbatim: model.t(new.title))
+        } footer: {
+            if let f = new.footer { HelpNote(f, model: model) }
+        }
     }
 
     private var section: some View {
@@ -979,18 +1018,7 @@ struct SourcesView: View {
             }
             VStack(alignment: .leading, spacing: BrandTokens.Spacing.m) {
                 ForEach(page.sources.add.fields) { field in
-                    if field.kind == .text {
-                        HStack {
-                            TextField(model.t(field.label), text: Binding(
-                                get: { (model.formValue(ref.page, field) ?? field.value).string ?? "" },
-                                set: { model.setFormValue(ref.page, field, .string($0), typing: true) }),
-                                      prompt: Text(verbatim: model.t(field.label)))
-                                .textFieldStyle(.roundedBorder).labelsHidden()
-                            if let ask = field.ask { Button(model.t(ask.label)) { model.choose(field, on: ref.page) } }
-                        }
-                    } else {
-                        FormField(field: field, page: ref.page, model: model)
-                    }
+                    formField(field)
                 }
                 HStack {
                     Spacer()

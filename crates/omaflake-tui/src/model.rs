@@ -1705,6 +1705,23 @@ fn sources(ctx: &Ctx, model: &Value, p: &mut Page) {
     if let Some(f) = src.get("footer") {
         p.items.extend(help_item(ctx, t(f), 2));
     }
+    // A catalog of one's own (plan B216): its fields keep their values as the source's do
+    let new = &src["newCatalog"];
+    if new.is_object() {
+        p.items.push(Item::blank());
+        p.items.push(heading(ctx, t(&new["title"])));
+        for f in arr(new, "fields") {
+            p.items.push(field(ctx, "source", f));
+        }
+        if let Some(bar) = button_bar(ctx, "source:newCatalog", std::slice::from_ref(&src["newCatalogAction"]))
+            && src["newCatalogAction"].is_object()
+        {
+            p.items.push(bar);
+        }
+        if let Some(f) = new.get("footer") {
+            p.items.extend(help_item(ctx, t(f), 2));
+        }
+    }
 }
 
 fn settings(ctx: &Ctx, model: &Value, p: &mut Page) {

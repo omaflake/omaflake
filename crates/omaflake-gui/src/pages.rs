@@ -1946,14 +1946,28 @@ fn sources<'a>(app: &'a App, page: &str, sp: &'a SourcesPage) -> El<'a> {
         add = add.push(field_view(app, page, field, false));
     }
     add = add.push(row![space::horizontal(), button_of(&src.add_action, Some(page), app.pulse)]);
-    column![
+    let mut c = column![
         container(column![rows, divider(), container(add).padding(spacing::CARD_PADDING)])
             .width(Length::Fill)
             .style(style::card),
         widgets::help_note(s(&src.footer)),
     ]
-    .spacing(spacing::M)
-    .into()
+    .spacing(spacing::M);
+    // A catalog of one's own (plan B216)
+    if let (Some(new), Some(action)) = (&src.new_catalog, &src.new_catalog_action) {
+        let mut form = Column::new().spacing(spacing::L);
+        for field in &new.fields {
+            form = form.push(field_view(app, page, field, false));
+        }
+        form = form.push(row![space::horizontal(), button_of(action, Some(page), app.pulse)]);
+        c = c.push(space::vertical().height(spacing::L));
+        c = c.push(section_title(&new.title));
+        c = c.push(container(form).padding(spacing::CARD_PADDING).width(Length::Fill).style(style::card));
+        if let Some(f) = &new.footer {
+            c = c.push(widgets::help_note(s(f)));
+        }
+    }
+    c.into()
 }
 
 fn settings<'a>(app: &'a App, page: &str, st: &'a SettingsPage) -> El<'a> {

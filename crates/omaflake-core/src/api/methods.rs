@@ -540,6 +540,7 @@ impl Server {
             "sources.setEnabled" => self.sources_set_enabled(params(p)?),
             "sources.move" => self.sources_move(params(p)?),
             "sources.check" => self.sources_check(),
+            "catalog.init" => self.catalog_init(params(p)?),
             // Packages
             "packages.inspect" => Answer::of(self.packages_inspect(params(p)?)?),
             "packages.import" => self.packages_import(params(p)?),
@@ -3030,6 +3031,48 @@ impl Server {
         Answer::of(SourceAdded { note: format!("{}: {note}", s.display_name()), source: source_dto(&s) })
     }
 
+    /// `catalog.init` (plan B216): a catalog of one's own from the official catalog's template, added as the first
+    /// source – its example recipe shows at once
+    fn catalog_init(&self, p: CatalogInitParams) -> Reply {
+        let folder = PathBuf::from(crate::platform::expand_tilde(p.folder.trim()));
+        if p.folder.trim().is_empty() || !folder.is_absolute() {
+            return Err(RpcError::invalid_params("folder must be an absolute path"));
+        }
+        let source = crate::catalog_template::TemplateSource::parse(p.from.as_deref()).map_err(err)?;
+        let name = p.name.as_deref().map(str::trim).filter(|n| !n.is_empty());
+        let report = crate::catalog_template::init(&source, &folder, p.author.trim(), name).map_err(err)?;
+        let added = self.sources_add(AddSourceParams {
+            input: folder.to_string_lossy().into_owned(),
+            private: false,
+            token: None,
+            branch: None,
+            first: true,
+        });
+        let value = match added {
+            Ok(Answer::Value(v)) => v,
+            Ok(_) => return Err(RpcError::internal("sources.add answered a job")),
+            Err(e) => {
+                return Err(RpcError::from(crate::vm_err!(
+                    "The catalog is in {} ({} files), but it was not added as a source: {}",
+                    folder.display(),
+                    report.files,
+                    e.message
+                )));
+            }
+        };
+        let added: SourceAdded = serde_json::from_value(value).map_err(|e| RpcError::internal(e.to_string()))?;
+        Answer::of(SourceAdded {
+            note: format!(
+                "{}: {} files from the template of {} – your first source now; its README says how to publish and \
+                 sign it",
+                folder.display(),
+                report.files,
+                source.display()
+            ),
+            source: added.source,
+        })
+    }
+
     fn find_source(&self, id: &str) -> Result<(Vec<RecipeSource>, usize), RpcError> {
         let list = self.source_list();
         let i = list
@@ -4660,6 +4703,17 @@ struct InstallAllParams {
 #[derive(Deserialize)]
 struct LineParams {
     line: String,
+}
+
+#[derive(Deserialize)]
+struct CatalogInitParams {
+    folder: String,
+    author: String,
+    #[serde(default)]
+    name: Option<String>,
+    /// Another catalog's template (owner/repo[@branch] or a checkout); default omaflake/catalog
+    #[serde(default)]
+    from: Option<String>,
 }
 
 #[derive(Deserialize)]

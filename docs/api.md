@@ -484,6 +484,7 @@ values (plan B141). A recipe whose modules or key binding sets are not here is r
 | `recipes.pruneVersions` | – | `{removed: [id]}` |
 | `sources.list` | – | `[Source]` |
 | `sources.add` | `input, private?, token?, branch?, first?` | `{source, note}` – checked before it is kept (`exists` when it is a source already); a private repository needs `token`, which goes to the system keychain, never into a file |
+| `catalog.init` | `folder, author, name?, from?` | `{source, note}` (plan B216) – a catalog of one's own: the official catalog's template (`template/` with its `tools/catalog.py`, `capabilities.toml`, `tags.toml`; `from` another catalog's `owner/repo[@branch]` or a checkout) copied into `folder` (absolute, new or empty – `exists` otherwise) with `author` in it, then added as the first source (as `sources.add {input: folder, first: true}`) |
 | `sources.remove` | `id` | `null` (its token leaves the keychain) |
 | `sources.setEnabled` | `id, enabled` | `[Source]` |
 | `sources.move` | `id, up` | `[Source]` |
@@ -985,7 +986,7 @@ credential's (plan B139); without a credential it is disabled and `newCredential
 name, icon (folder|github|url), badges (official, private with or without token), subtitle, actions: [up, enabled
 (a switch), remove], source}`; `add.fields`: input (with "Folder …"), private (only for a GitHub repository – the core
 decides from `params.values.input`); `addAction` (primary) is `sources.add {input, private}` and asks the token for a
-private one; the two fields keep their values under `values.input` and `values.private`. `general.fields`: notifications, checkForUpdates, keepRecipeVersions, allowUnverifiedAuthors (plan B211: off – recipes without their author's signature carry the badge "unverified"), developerMode, volumesInFinder with volumesFolder (a path) and volumesName (text) while
+private one; the two fields keep their values under `values.input` and `values.private`. `newCatalog` (plan B216): a section `{title, fields, footer}` – catalogFolder (with "Folder …"), catalogAuthor, catalogName, kept under `values.<id>` – and `newCatalogAction`, `catalog.init {folder, author, name}`, disabled with its reason until there is a folder and a valid author name. `general.fields`: notifications, checkForUpdates, keepRecipeVersions, allowUnverifiedAuthors (plan B211: off – recipes without their author's signature carry the badge "unverified"), developerMode, volumesInFinder with volumesFolder (a path) and volumesName (text) while
 it is on (macOS only, plan B200), keepRecipeVersions, developerMode
 (toggles with `set`).
 `guest` ("This Mac" / "This computer", plan B141) – `fields`: hostKeyboard (this computer's own keyboard; "As the Mac

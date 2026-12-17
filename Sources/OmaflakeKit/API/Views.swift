@@ -1440,6 +1440,9 @@ public struct SettingsPage: Decodable, Sendable, Equatable {
         public var add: Section
         public var addAction: ViewAction
         public var footer: ViewText
+        /// A catalog of one's own (plan B216): folder, author, name and "Create Catalog"
+        public var newCatalog: Section?
+        public var newCatalogAction: ViewAction?
     }
 
     public struct DataFolder: Decodable, Sendable, Equatable {

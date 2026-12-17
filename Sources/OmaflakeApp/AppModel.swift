@@ -520,7 +520,7 @@ final class AppModel {
         case .macBase(let p)?: p.fields
         case .build(let p)?: p.fields ?? []
         case .credential(let p)?: p.fields
-        case .sources(let p)?: p.sources.add.fields
+        case .sources(let p)?: p.sources.add.fields + (p.sources.newCatalog?.fields ?? [])
         case .studio(let p)?: p.fields
         case .keymapStudio(let p)?: p.fields
         case .lookStudio(let p)?: p.fields

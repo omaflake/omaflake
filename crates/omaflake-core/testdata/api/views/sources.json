@@ -81,6 +81,101 @@
       "key": "omaflake ships no recipes; it reads them from these sources. Recipes from other sources than omaflake/catalog are not reviewed by the omaflake team – their Nix code runs on this Mac when you build them.",
       "text": "omaflake ships no recipes; it reads them from these sources. Recipes from other sources than omaflake/catalog are not reviewed by the omaflake team – their Nix code runs on this Mac when you build them."
     },
+    "newCatalog": {
+      "fields": [
+        {
+          "ask": {
+            "button": {
+              "key": "Use",
+              "text": "Use"
+            },
+            "kind": "folder",
+            "label": {
+              "key": "Folder …",
+              "text": "Folder …"
+            },
+            "param": "catalogFolder",
+            "prompt": {
+              "key": "An empty folder for the new catalog",
+              "text": "An empty folder for the new catalog"
+            }
+          },
+          "enabled": true,
+          "help": {
+            "key": "A new or empty folder – later a repository of its own, on GitHub or elsewhere",
+            "text": "A new or empty folder – later a repository of its own, on GitHub or elsewhere"
+          },
+          "id": "catalogFolder",
+          "kind": "text",
+          "label": {
+            "key": "Folder",
+            "text": "Folder"
+          },
+          "param": "catalogFolder",
+          "value": "",
+          "valueParam": "catalogFolder"
+        },
+        {
+          "enabled": true,
+          "help": {
+            "key": "Your name in the catalog: lowercase letters, digits and - (recipes/<author>/…)",
+            "text": "Your name in the catalog: lowercase letters, digits and - (recipes/<author>/…)"
+          },
+          "id": "catalogAuthor",
+          "kind": "text",
+          "label": {
+            "key": "Author",
+            "text": "Author"
+          },
+          "param": "catalogAuthor",
+          "value": "",
+          "valueParam": "catalogAuthor"
+        },
+        {
+          "enabled": true,
+          "help": {
+            "key": "As omaflake shows the catalog – empty: the author",
+            "text": "As omaflake shows the catalog – empty: the author"
+          },
+          "id": "catalogName",
+          "kind": "text",
+          "label": {
+            "key": "Name",
+            "text": "Name"
+          },
+          "param": "catalogName",
+          "value": "",
+          "valueParam": "catalogName"
+        }
+      ],
+      "footer": {
+        "key": "Your own recipes, to share: omaflake copies the official catalog's template – an example recipe, the check, the signing workflow – into the folder and adds it as your first source. Its README says how to publish and sign it (omaf catalog keygen).",
+        "text": "Your own recipes, to share: omaflake copies the official catalog's template – an example recipe, the check, the signing workflow – into the folder and adds it as your first source. Its README says how to publish and sign it (omaf catalog keygen)."
+      },
+      "title": {
+        "key": "New Catalog",
+        "text": "New Catalog"
+      }
+    },
+    "newCatalogAction": {
+      "enabled": false,
+      "icon": "add",
+      "id": "newCatalog",
+      "label": {
+        "key": "Create Catalog",
+        "text": "Create Catalog"
+      },
+      "method": "catalog.init",
+      "params": {
+        "author": "",
+        "folder": "",
+        "name": ""
+      },
+      "reason": {
+        "key": "Choose a folder",
+        "text": "Choose a folder"
+      }
+    },
     "rows": [
       {
         "actions": [
