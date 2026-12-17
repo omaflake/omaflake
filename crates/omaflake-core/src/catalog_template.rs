@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! A catalog of one's own from the template (plan B216): `omaf catalog init` writes the files of the template
-//! repository (`omaflake/catalog-template` – the same one GitHub's "Use this template" copies) into a new folder and
-//! puts the author in: the example's folders `<kind>/example/` become `<kind>/<author>/`, their `author = "example"`
-//! the author's name, the sign workflow's `AUTHORS` the author, `source.toml`'s name and homepage the catalog's.
-//! The template is the one home of these files; omaflake carries none of them. `catalog.json` is then out of date –
-//! the template's `tools/catalog.py` writes it (the CLI runs it when it finds a Python 3.11).
+//! A catalog of one's own from the template (plan B216): `omaf catalog init` writes the official catalog's folder
+//! `template/` (omaflake/catalog) and, beside it, the catalog's own `tools/catalog.py`, `capabilities.toml` and
+//! `tags.toml` into a new folder, and puts the author in: the example's folders `<kind>/example/` become
+//! `<kind>/<author>/`, their `author = "example"` the author's name, the sign workflow's `AUTHORS` the author,
+//! `source.toml`'s name and homepage the catalog's. The catalog is the one home of these files – the template carries
+//! no copies of the tool, and omaflake none of either. There is no `catalog.json` yet: the new catalog's
+//! `tools/catalog.py` writes it.
 //!
-//! The template is read from GitHub without a token (the tree API, then raw.githubusercontent.com: two kinds of
-//! request, 30 s each), or from a local folder (for testing a changed template, and the tests here).
+//! The catalog is read from GitHub without a token (the tree API, then raw.githubusercontent.com for the files taken,
+//! 30 s each), or from a local checkout (for testing a changed template, and the tests here).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,8 +21,12 @@ use crate::recipe_sources::{RecipeRef, percent_encode_segment};
 use crate::vm_err;
 use omaflake_sdk::codes;
 
-/// The template repository on GitHub
-pub const TEMPLATE: &str = "omaflake/catalog-template";
+/// The catalog whose template `init` takes by default
+pub const CATALOG: &str = "omaflake/catalog";
+/// The template's folder in a catalog
+const TEMPLATE_DIR: &str = "template/";
+/// The catalog's files a new catalog gets as they are, beside the template
+const SHARED: [&str; 3] = ["tools/catalog.py", "capabilities.toml", "tags.toml"];
 /// The author name in the template, replaced by `init`
 pub const EXAMPLE_AUTHOR: &str = "example";
 /// The folders whose `example/` is the example author's
@@ -31,7 +36,7 @@ const MAX_FILES: usize = 400;
 const MAX_FILE: u64 = 8 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Where the template comes from: `owner/repo` (optionally `@branch`) on GitHub, or a local folder
+/// Which catalog the template comes from: `owner/repo` (optionally `@branch`) on GitHub, or a local checkout
 #[derive(Debug, Clone, PartialEq)]
 pub enum TemplateSource {
     Github { repo: String, branch: String },
@@ -39,9 +44,9 @@ pub enum TemplateSource {
 }
 
 impl TemplateSource {
-    /// `None` = the template repository; an existing folder; else `owner/repo[@branch]`
+    /// `None` = the official catalog; an existing folder; else `owner/repo[@branch]`
     pub fn parse(from: Option<&str>) -> Result<Self> {
-        let s = from.unwrap_or(TEMPLATE).trim();
+        let s = from.unwrap_or(CATALOG).trim();
         if Path::new(s).is_dir() {
             return Ok(TemplateSource::Folder(PathBuf::from(s)));
         }
@@ -63,17 +68,40 @@ impl TemplateSource {
         }
     }
 
-    /// The template's files: (path relative to its root, content); never `.git` or `_to_delete`
+    /// The new catalog's files: (path in it, content) – the template's, then the shared ones; never `.git` or
+    /// `_to_delete`
     pub fn files(&self) -> Result<Vec<(String, Vec<u8>)>> {
-        match self {
+        let mut out = match self {
             TemplateSource::Folder(root) => {
                 let mut out = Vec::new();
-                walk(root, root, &mut out)?;
-                out.sort_by(|a, b| a.0.cmp(&b.0));
-                Ok(out)
+                let template = root.join(TEMPLATE_DIR);
+                if template.is_dir() {
+                    walk(&template, &template, &mut out)?;
+                }
+                for shared in SHARED {
+                    let path = root.join(shared);
+                    if path.is_file() {
+                        out.push((shared.to_string(), fs::read(&path).with_path(&path)?));
+                    }
+                }
+                out
             }
-            TemplateSource::Github { repo, branch } => github_files(repo, branch),
-        }
+            TemplateSource::Github { repo, branch } => github_files(repo, branch)?,
+        };
+        out.sort_by(|a, b| a.0.cmp(&b.0));
+        Ok(out)
+    }
+}
+
+/// Where a file of the catalog goes in the new one, if it is taken
+fn taken(path: &str) -> Option<String> {
+    if skipped(path) {
+        return None;
+    }
+    match path.strip_prefix(TEMPLATE_DIR) {
+        Some(rest) if !rest.is_empty() => Some(rest.to_string()),
+        Some(_) => None,
+        None => SHARED.contains(&path).then(|| path.to_string()),
     }
 }
 
@@ -126,14 +154,14 @@ fn github_files(repo: &str, branch: &str) -> Result<Vec<(String, Vec<u8>)>> {
     if tree.get("truncated").and_then(Value::as_bool) == Some(true) {
         return Err(vm_err!("The template is too large: {repo}"));
     }
-    let blobs: Vec<String> = tree
+    let blobs: Vec<(String, String)> = tree
         .get("tree")
         .and_then(Value::as_array)
         .map(|t| {
             t.iter()
                 .filter(|e| e.get("type").and_then(Value::as_str) == Some("blob"))
-                .filter_map(|e| e.get("path").and_then(Value::as_str).map(str::to_string))
-                .filter(|p| !skipped(p))
+                .filter_map(|e| e.get("path").and_then(Value::as_str))
+                .filter_map(|p| taken(p).map(|to| (p.to_string(), to)))
                 .collect()
         })
         .unwrap_or_default();
@@ -142,10 +170,10 @@ fn github_files(repo: &str, branch: &str) -> Result<Vec<(String, Vec<u8>)>> {
     }
     blobs
         .into_iter()
-        .map(|path| {
+        .map(|(path, to)| {
             let encoded = path.split('/').map(percent_encode_segment).collect::<Vec<_>>().join("/");
             let raw = format!("https://raw.githubusercontent.com/{repo}/{}/{encoded}", percent_encode_segment(branch));
-            get(&raw, None).map(|data| (path, data))
+            get(&raw, None).map(|data| (to, data))
         })
         .collect()
 }
@@ -170,7 +198,10 @@ pub fn init(source: &TemplateSource, folder: &Path, author: &str, name: Option<&
     }
     let files = source.files()?;
     if !files.iter().any(|(p, _)| p == "tools/catalog.py") || !files.iter().any(|(p, _)| p == "source.toml") {
-        return Err(vm_err!("Not a catalog template: {} has no tools/catalog.py or source.toml", source.display()));
+        return Err(vm_err!(
+            "Not a catalog with a template: {} has no template/source.toml or tools/catalog.py",
+            source.display()
+        ));
     }
     let name = name.unwrap_or(author);
     let mut count = 0;
@@ -277,8 +308,16 @@ mod tests {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, s).unwrap();
         };
-        w("source.toml", "# c\nname = \"example\"\ndescription = \"d\"\nhomepage = \"https://github.com/example/x\"\n");
         w("tools/catalog.py", "print()\n");
+        w("capabilities.toml", "[capabilities]\n");
+        w("modules/omaflake/nixos/other/module.toml", "not taken\n");
+        let root = root.join("template");
+        let w = |p: &str, s: &str| {
+            let path = root.join(p);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, s).unwrap();
+        };
+        w("source.toml", "# c\nname = \"example\"\ndescription = \"d\"\nhomepage = \"https://github.com/example/x\"\n");
         w("recipes/example/nixos/hello/recipe.toml", "author = \"example\"\nlicense = \"MIT\"\n");
         w("recipes/example/nixos/hello.sig", "SIG");
         w("modules/example/nixos/thing/module.toml", "author = \"example\"\n");
@@ -294,7 +333,7 @@ mod tests {
         let out = t.path().join("mine");
         let source = TemplateSource::parse(Some(t.path().join("tpl").to_str().unwrap())).unwrap();
         let report = init(&source, &out, "alice", Some("My \"catalog\"")).unwrap();
-        assert_eq!(report.files, 6);
+        assert_eq!(report.files, 7);
         let read = |p: &str| fs::read_to_string(out.join(p)).unwrap();
         assert_eq!(read("recipes/alice/nixos/hello/recipe.toml"), "author = \"alice\"\nlicense = \"MIT\"\n");
         assert_eq!(read("modules/alice/nixos/thing/module.toml"), "author = \"alice\"\n");
@@ -306,6 +345,9 @@ mod tests {
         assert_eq!(read("README.md"), "author = \"example\" stays here\n");
         assert!(!out.join("recipes/example").exists());
         assert!(!out.join(".git").exists());
+        assert!(!out.join("template").exists() && !out.join("modules/omaflake").exists());
+        assert_eq!(read("tools/catalog.py"), "print()\n");
+        assert_eq!(read("capabilities.toml"), "[capabilities]\n");
         // the template's signature is not the author's: not kept
         assert!(!out.join("recipes/alice/nixos/hello.sig").exists());
     }
@@ -329,7 +371,7 @@ mod tests {
     fn sources_parse() {
         assert_eq!(
             TemplateSource::parse(None).unwrap(),
-            TemplateSource::Github { repo: TEMPLATE.into(), branch: "main".into() }
+            TemplateSource::Github { repo: CATALOG.into(), branch: "main".into() }
         );
         assert_eq!(
             TemplateSource::parse(Some("https://github.com/a/b@dev")).unwrap(),

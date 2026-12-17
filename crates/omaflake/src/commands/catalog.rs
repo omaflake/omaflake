@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! `omaf catalog` (plan B216): a catalog of one's own. `init` writes omaflake's template (omaflake/catalog-template)
-//! into a folder with the author's name in it (`omaflake_core::catalog_template`); `keygen` makes an Ed25519 key just
+//! `omaf catalog` (plan B216): a catalog of one's own. `init` writes the official catalog's template (omaflake/catalog:
+//! its folder template/ and its tool) into a folder with the author's name in it (`omaflake_core::catalog_template`); `keygen` makes an Ed25519 key just
 //! for signing with ssh-keygen and says where it goes. Nothing here talks to the service: no VM data is involved.
 
 use std::path::PathBuf;
@@ -16,7 +16,7 @@ use crate::util::Outcome;
 
 pub fn init(a: &CatalogInit) -> Outcome {
     let source = TemplateSource::parse(a.from.as_deref())?;
-    println!("Copying the template {} …", source.display());
+    println!("Copying the template of {} …", source.display());
     let report = catalog_template::init(&source, &a.folder, &a.author, a.name.as_deref())?;
     let folder = report.folder.display();
     let author = &a.author;

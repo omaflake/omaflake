@@ -15,8 +15,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ### Added
 
-- `omaf catalog init` starts a catalog of your own from omaflake's template (omaflake/catalog-template), with
-  your name in it; `omaf catalog keygen` makes a key to sign its entries, so omaflake shows them as verified.
+- `omaf catalog init` starts a catalog of your own from the official catalog's template (its folder `template/`),
+  with your name in it; `omaf catalog keygen` makes a key to sign its entries, so omaflake shows them as verified.
 - Modules can allow their unfree packages with `omaflake.unfree` (a list of package names, merged from every
   module) – a module's own `allowUnfreePredicate` replaced another module's.
 

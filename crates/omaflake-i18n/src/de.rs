@@ -1114,7 +1114,7 @@ pub static DE: &[(&str, &str)] = &[
     ("Not a GitHub organisation: %@", "Keine GitHub-Organisation: %@"),
     ("Not a VM package (.omaflake-vm)", "Kein VM-Paket (.omaflake-vm)"),
     ("Not a VM package: %@", "Kein VM-Paket: %@"),
-    ("Not a catalog template: %@ has no tools/catalog.py or source.toml", "Keine Katalog-Vorlage: %@ hat keine tools/catalog.py oder source.toml"),
+    ("Not a catalog with a template: %@ has no template/source.toml or tools/catalog.py", "Kein Katalog mit Vorlage: %@ hat keine template/source.toml oder tools/catalog.py"),
     ("Not a command: %@", "Kein Befehl: %@"),
     ("Not a directory", "Ist kein Ordner"),
     ("Not a macOS VM (config.json missing): %@", "Keine macOS-VM (config.json fehlt): %@"),

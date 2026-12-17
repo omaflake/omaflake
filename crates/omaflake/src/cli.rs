@@ -757,7 +757,8 @@ pub struct Catalog {
 #[derive(Debug, Subcommand)]
 pub enum CatalogCommand {
     #[command(
-        about = "A new catalog in a folder, from omaflake's template (omaflake/catalog-template) with your name in it."
+        about = "A new catalog in a folder, from the official catalog's template (omaflake/catalog, template/) with your \
+                 name in it."
     )]
     Init(CatalogInit),
     #[command(about = "An Ed25519 key just for signing your entries (ssh-keygen), and what to do with it.")]
@@ -772,7 +773,11 @@ pub struct CatalogInit {
     pub author: String,
     #[arg(long, value_name = "name", help = "The catalog's name, as omaflake shows it (default: the author)")]
     pub name: Option<String>,
-    #[arg(long, value_name = "template", help = "Another template: owner/repository[@branch] on GitHub, or a folder")]
+    #[arg(
+        long,
+        value_name = "catalog",
+        help = "The template of another catalog: owner/repository[@branch] on GitHub, or a checkout"
+    )]
     pub from: Option<String>,
 }
 

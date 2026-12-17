@@ -538,8 +538,8 @@ OPEN where it is described:
    and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
    script against a stub); the app, its client ID and a real run OPEN – B212.*
 
-**B216 (branch `b216-catalog-template`):** a catalog of one's own – the template repository
-`omaflake/catalog-template` (to be made on GitHub) and `omaf catalog init` / `keygen`.
+**B216 (branch `b216-catalog-template` in omaflake and catalog):** a catalog of one's own – the template in
+the catalog's folder `template/`, `omaf catalog init` / `keygen`.
 
 **B214, B215 (in main since 2026-12-17):** B215 – `omaflake.unfree`, one list of
 unfree packages for every module. B214: a Microsoft 365 recipe for macOS guests – stage 1
@@ -1392,18 +1392,22 @@ microphone was off; TCC was the question); the camera (the same path).
 catalog (two recipes on the official modules, signed with the author's own key) took a copy of `tools/catalog.py`,
 hand-written `source.toml` and `tags.toml`, a sign workflow adapted from the official one, a key made by hand – and
 found two snags: GitHub may make a repository with SHA-256 objects, which a SHA-1 clone cannot push to, and workflows
-need a token that may change them. *Built:* the template repository `omaflake/catalog-template` (made by the
-maintainer – the token cannot create repositories; its files written in the workspace): `source.toml`, the official
-`tags.toml` and `capabilities.toml`, `tools/catalog.py`, an example recipe `recipes/example/nixos/hello` on the official
-modules, a README (start, signatures, the snags) and three workflows – `check`, `sign` (the secret `SIGNING_KEY` of the
-environment `catalog-signing`, the authors in `AUTHORS`; nothing without the secret) and `update-tools` (weekly: the
-official `tools/catalog.py` and `capabilities.toml`, committed only when they changed and the catalog passes with
-them). In omaflake: `omaf catalog init <folder> --author <you>` copies the template (GitHub's tree API and
-raw.githubusercontent.com, no token; `--from` a folder or another repository) and puts the author in
-(`catalog_template`), `omaf catalog keygen <author>` makes the key and says where it goes. The template is the only
-home of its files. *Checked:* `init` from the template's folder, then `tools/catalog.py`, `keygen`, `sign` – the
-catalog as a local source in a scratch data folder shows its recipe "signed by its author, verified". OPEN: `init`
-from GitHub once the repository exists; the app (a "New catalog" in Settings → Sources, "Publish" of My Recipes).
+need a token that may change them. *Decided:* the template is a folder of the official catalog, `template/`, not a
+repository of its own (first built as `omaflake/catalog-template`, changed the same day): no copies of the tool – a
+new catalog gets the catalog's own `tools/catalog.py`, `capabilities.toml` and `tags.toml` beside the template – the
+catalog's CI checks the template with them, and nothing has to be made on GitHub; only GitHub's "Use this template"
+is lost (it copies a whole repository: the official recipes too – that is a fork). *Built:* in the catalog,
+`template/`: `source.toml`, an example recipe `recipes/example/nixos/hello` on the official modules, a README (start,
+also by hand without omaf; signatures; the snags) and three workflows for the new catalog – `check`, `sign` (the
+secret `SIGNING_KEY` of the environment `catalog-signing`, the authors in `AUTHORS`; nothing without the secret) and
+`update-tools` (weekly: the official `tools/catalog.py` and `capabilities.toml`, committed only when they changed and
+the catalog passes with them) – not run in the catalog itself (GitHub runs only the root's `.github/`); the catalog's
+workflow `check` puts the template together and runs the tool on it. In omaflake: `omaf catalog init <folder>
+--author <you>` reads them from omaflake/catalog (GitHub's tree API and raw.githubusercontent.com, no token; `--from`
+another catalog or a checkout) and puts the author in (`catalog_template`); `omaf catalog keygen <author>` makes the
+key and says where it goes. *Checked:* `init` from the catalog's checkout, then
+`tools/catalog.py`, `keygen`, `sign` – the new catalog as a local source in a scratch data folder shows its recipe
+"signed by its author, verified". OPEN: `init` from GitHub (once `template/` is in the catalog's main); the app (a "New catalog" in Settings → Sources, "Publish" of My Recipes).
 
 **B215 (2026-12-17): unfree packages through one option.** *Why:* the catalog's `vscode` module allows its package
 with its own `nixpkgs.config.allowUnfreePredicate`; nixpkgs.config is merged with recursiveUpdate, so a second module
