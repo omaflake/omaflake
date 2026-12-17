@@ -538,7 +538,10 @@ OPEN where it is described:
    and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
    script against a stub); the app, its client ID and a real run OPEN – B212.*
 
-**B214, B215 (branch `b214-microsoft-365` in omaflake and catalog):** B215 – `omaflake.unfree`, one list of
+**B216 (branch `b216-catalog-template`):** a catalog of one's own – the template repository
+`omaflake/catalog-template` (to be made on GitHub) and `omaf catalog init` / `keygen`.
+
+**B214, B215 (in main since 2026-12-17):** B215 – `omaflake.unfree`, one list of
 unfree packages for every module. B214: a Microsoft 365 recipe for macOS guests – stage 1
 (the software) and 2 (optional fields); stage 3 (Intune, Platform SSO) a test with a test tenant.
 
@@ -1385,6 +1388,23 @@ Not checked: the daemon's own run at boot in an image built after the container 
 the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
 microphone was off; TCC was the question); the camera (the same path).
 
+**B216 (2026-12-17, the maintainer's decision): a catalog of one's own in a few steps.** *Why:* the first community
+catalog (two recipes on the official modules, signed with the author's own key) took a copy of `tools/catalog.py`,
+hand-written `source.toml` and `tags.toml`, a sign workflow adapted from the official one, a key made by hand – and
+found two snags: GitHub may make a repository with SHA-256 objects, which a SHA-1 clone cannot push to, and workflows
+need a token that may change them. *Built:* the template repository `omaflake/catalog-template` (made by the
+maintainer – the token cannot create repositories; its files written in the workspace): `source.toml`, the official
+`tags.toml` and `capabilities.toml`, `tools/catalog.py`, an example recipe `recipes/example/nixos/hello` on the official
+modules, a README (start, signatures, the snags) and three workflows – `check`, `sign` (the secret `SIGNING_KEY` of the
+environment `catalog-signing`, the authors in `AUTHORS`; nothing without the secret) and `update-tools` (weekly: the
+official `tools/catalog.py` and `capabilities.toml`, committed only when they changed and the catalog passes with
+them). In omaflake: `omaf catalog init <folder> --author <you>` copies the template (GitHub's tree API and
+raw.githubusercontent.com, no token; `--from` a folder or another repository) and puts the author in
+(`catalog_template`), `omaf catalog keygen <author>` makes the key and says where it goes. The template is the only
+home of its files. *Checked:* `init` from the template's folder, then `tools/catalog.py`, `keygen`, `sign` – the
+catalog as a local source in a scratch data folder shows its recipe "signed by its author, verified". OPEN: `init`
+from GitHub once the repository exists; the app (a "New catalog" in Settings → Sources, "Publish" of My Recipes).
+
 **B215 (2026-12-17): unfree packages through one option.** *Why:* the catalog's `vscode` module allows its package
 with its own `nixpkgs.config.allowUnfreePredicate`; nixpkgs.config is merged with recursiveUpdate, so a second module
 with its own predicate silently replaces the first and the first module's package is refused – `xcode` and
@@ -1440,7 +1460,7 @@ a NixOS image with google-drive. *Found on the way:* the catalog's `tools/catalo
 reads – fixed. The first community catalog (a maintainer's own, two recipes on the official modules, signed with its
 own key) showed two snags for FORKING.md: GitHub may create a repository with SHA-256 objects (a SHA-1 clone cannot
 push: "does not support this repository's hash algorithm"), and an empty one takes no first push – OPEN: document,
-or have a template repository and `omaf catalog init` (proposed as B216, not decided).
+or have a template repository and `omaf catalog init` – B216.
 
 **B213 (2026-12-17, found by the maintainer after installing 0.9.4): recipes installed before 0.9.4 show as
 "unverified".** *Why:* installing writes an author's signature beside the installed folder only when it downloads

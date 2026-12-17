@@ -3,6 +3,7 @@
 //! instances.rs), and `serve` / `call` (docs/api.md).
 
 pub mod authors;
+pub mod catalog;
 pub mod credentials;
 pub mod files;
 pub mod github;
@@ -79,6 +80,10 @@ pub fn run(command: Command) -> Outcome {
         Command::Authors(a) => match a.command {
             None | Some(AuthorsCommand::List) => authors::list(),
             Some(AuthorsCommand::Forget(a)) => authors::forget(&a.author),
+        },
+        Command::Catalog(c) => match c.command {
+            CatalogCommand::Init(a) => catalog::init(&a),
+            CatalogCommand::Keygen(a) => catalog::keygen(&a),
         },
         Command::Modules(m) => match m.command {
             None | Some(ModulesCommand::List) => modules::list(),

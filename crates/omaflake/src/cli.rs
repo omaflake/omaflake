@@ -60,6 +60,11 @@ pub enum Command {
     )]
     Authors(Authors),
     #[command(
+        about = "Your own catalog: start one from omaflake's template, make a key to sign its entries (plan B216).",
+        arg_required_else_help = true
+    )]
+    Catalog(Catalog),
+    #[command(
         about = "GitHub: sign in with omaflake's GitHub App, for runner VMs – omaflake makes their registration tokens.",
         args_conflicts_with_subcommands = true
     )]
@@ -741,6 +746,42 @@ pub enum AuthorsCommand {
                  theirs."
     )]
     Forget(AuthorName),
+}
+
+#[derive(Debug, Args)]
+pub struct Catalog {
+    #[command(subcommand)]
+    pub command: CatalogCommand,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum CatalogCommand {
+    #[command(
+        about = "A new catalog in a folder, from omaflake's template (omaflake/catalog-template) with your name in it."
+    )]
+    Init(CatalogInit),
+    #[command(about = "An Ed25519 key just for signing your entries (ssh-keygen), and what to do with it.")]
+    Keygen(CatalogKeygen),
+}
+
+#[derive(Debug, Args)]
+pub struct CatalogInit {
+    #[arg(value_name = "folder", help = "The new catalog's folder (new or empty)")]
+    pub folder: std::path::PathBuf,
+    #[arg(long, value_name = "author", help = "Your author name: lowercase letters, digits and -")]
+    pub author: String,
+    #[arg(long, value_name = "name", help = "The catalog's name, as omaflake shows it (default: the author)")]
+    pub name: Option<String>,
+    #[arg(long, value_name = "template", help = "Another template: owner/repository[@branch] on GitHub, or a folder")]
+    pub from: Option<String>,
+}
+
+#[derive(Debug, Args)]
+pub struct CatalogKeygen {
+    #[arg(value_name = "author", help = "Your author name, as in your catalog")]
+    pub author: String,
+    #[arg(long, value_name = "file", help = "Where the private key goes (default: ~/.ssh/omaflake-signing-<author>)")]
+    pub file: Option<std::path::PathBuf>,
 }
 
 #[derive(Debug, Args)]

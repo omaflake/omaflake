@@ -283,7 +283,7 @@ fn percent_decode(s: &str) -> String {
 }
 
 /// Swift `addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)` for one path segment
-fn percent_encode_segment(s: &str) -> String {
+pub(crate) fn percent_encode_segment(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
         let c = b as char;

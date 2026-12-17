@@ -16,6 +16,7 @@ pub mod build_progress;
 pub mod builder_health;
 pub mod builder_maintenance;
 pub mod cancellation;
+pub mod catalog_template;
 pub mod cli_link;
 pub mod composition;
 pub mod credentials;

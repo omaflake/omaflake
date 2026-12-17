@@ -2121,3 +2121,11 @@
 "omaflake's GitHub App is no longer installed there – its runners can only go" = "Die GitHub-App von omaflake ist dort nicht mehr installiert – ihre Runner können nur noch entfernt werden";
 "Which repositories may use the runners – set on GitHub (the organisation → Settings → Actions → Runner groups)" = "Welche Repositories die Runner nutzen dürfen – auf GitHub festgelegt (die Organisation → Settings → Actions → Runner groups)";
 "Runners on GitHub" = "Runner auf GitHub";
+"%@ is not empty" = "%@ ist nicht leer";
+"%@: HTTP %@" = "%@: HTTP %@";
+"%@: not found (is the template public, and its branch there?)" = "%@: nicht gefunden (ist die Vorlage öffentlich und ihr Branch dort?)";
+"Not a catalog template: %@ has no tools/catalog.py or source.toml" = "Keine Katalog-Vorlage: %@ hat keine tools/catalog.py oder source.toml";
+"Not a template: %@ – give owner/repository on GitHub, or a folder" = "Keine Vorlage: %@ – gib Besitzer/Repository auf GitHub an oder einen Ordner";
+"Not a valid author name: %@ – lowercase letters, digits and -" = "Kein gültiger Autorenname: %@ – Kleinbuchstaben, Ziffern und -";
+"The author name %@ is taken – choose your own" = "Der Autorenname %@ ist vergeben – wähle deinen eigenen";
+"The template is too large: %@" = "Die Vorlage ist zu groß: %@";
