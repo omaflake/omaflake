@@ -200,7 +200,8 @@ final class RunController: NSObject, NSApplicationDelegate, NSWindowDelegate, VZ
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: CGFloat(cfg.width) / scale, height: CGFloat(cfg.height) / scale),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        w.title = request.bundle.dir.lastPathComponent
+        // The VM's name (plan B218): the bundle's own folder is "vm" for every VM – from omaflake, else the instance's folder
+        w.title = request.vmName ?? request.bundle.dir.deletingLastPathComponent().lastPathComponent
         w.contentView = view
         w.delegate = self
         w.center()

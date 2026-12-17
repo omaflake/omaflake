@@ -1413,6 +1413,12 @@ Not checked: the daemon's own run at boot in an image built after the container 
 the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
 microphone was off; TCC was the question); the camera (the same path).
 
+**B218 (2026-12-17, found by the maintainer): a macOS VM's window is titled "vm".** *Cause:* `omaf-runner run` named
+the window after the bundle's folder, which is `vm` for every VM; the VM's name came along only with MIDI
+(`--vm-name`, B161). *Fixed:* `VZBackend` passes `--vm-name <name>` always, the runner titles the window with it (else
+the instance's folder, as MIDI did). Runners from before take `--vm-name` without `--midi` too. *Checked:*
+`runner_arguments` tests, `swift build`/`swift test`. *OPEN:* the window looked at on the Mac.
+
 **B217 (2026-12-17, found by the maintainer creating a Microsoft 365 VM): a macOS VM's disk size when it is
 created.** *Why:* the New VM form showed "as the image" for a macOS VM's disk, while its settings could make the disk
 larger right after (B164, B205) – a step for nothing. *Built:* the form's disk field for macOS VMs is a number from the

@@ -140,7 +140,7 @@ struct Run: RunnerCommand {
         .value("agent-state", "Attach the omaflake agent's port and keep what it reports in this file (spec §11.9)"),
         .flag("camera-test-pattern", "With --camera: a test pattern instead of the camera"),
         .flag("midi", "With --agent-state: the Mac's MIDI devices in the VM, both ways (plan B161)"),
-        .value("vm-name", "The VM's name: its own MIDI pair on the Mac is \"omaflake <name>\" (default: the bundle's folder)"),
+        .value("vm-name", "The VM's name: its window's title and its own MIDI pair on the Mac, \"omaflake <name>\" (default: the instance's folder)"),
         .value("lan-mac", "A card on one of omaflake's networks: its MAC (with --lan-socket and --lan-switch, once per network)"),
         .value("lan-socket", "The card's own datagram socket (the switch answers to it)"),
         .value("lan-switch", "The network switch's datagram socket (vz.sock)"),

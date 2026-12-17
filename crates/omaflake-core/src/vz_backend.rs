@@ -210,9 +210,11 @@ impl VzBackend {
         }
         // The omaflake agent's port, always (spec §11.9); in macOS guests the agent carries MIDI (plan B161)
         args.extend(["--agent-state".into(), path_string(&ip.agent_state())]);
+        // Its name, always: the bundle's folder is "vm" for every VM – the window's title (plan B218) and, with MIDI,
+        // its own pair on the Mac, "omaflake <name>" (plan B161)
+        args.extend(["--vm-name".into(), c.name.clone()]);
         if c.midi_on() {
-            // The VM's own pair on the Mac is "omaflake <name>" – the bundle's folder is "vm" for every VM
-            args.extend(["--midi".into(), "--vm-name".into(), c.name.clone()]);
+            args.push("--midi".into());
         }
         // Ports of other VMs on its localhost, over the agent (plan B180)
         for f in crate::networks::Networks::new(self.paths.clone()).forward_targets(c) {
@@ -967,6 +969,7 @@ pub(crate) mod tests {
         let mut expected = vec!["run".to_string(), s(&ip.vm()), "--socket".into(), s(&ip.runner_socket())];
         expected.extend(["--pid-file".into(), s(&ip.runner_pid()), "--window".into(), "--no-network".into()]);
         expected.extend(["--audio".into(), "--microphone".into(), "--agent-state".into(), s(&ip.agent_state())]);
+        expected.extend(["--vm-name".into(), "m1".into()]);
         expected.extend(["--volume".into(), format!("m1={}", s(&p.share("m1")))]);
         assert_eq!(a, expected);
         assert!(p.share("m1").is_dir());
@@ -975,6 +978,9 @@ pub(crate) mod tests {
         let headless = headless.unwrap();
         assert!(!headless.contains(&"--window".to_string()) && headless.contains(&"--clipboard".to_string()));
         assert!(!headless.contains(&"--midi".to_string()));
+        // The window's title (plan B218): the VM's name, not its bundle's folder "vm"
+        let at = headless.iter().position(|x| x == "--vm-name").unwrap();
+        assert_eq!(headless[at + 1], "m1");
         // Recovery (plan B184): in a window, whatever the display says
         let recovery = StartOptions { recovery: true, ..StartOptions::new(DisplayMode::None) };
         let a = vz.runner_arguments(&mac_config("m1", NetworkMode::Shared), recovery, &[]).unwrap();
@@ -983,7 +989,7 @@ pub(crate) mod tests {
         c.midi = Some(true);
         let a = vz.runner_arguments(&c, StartOptions::new(DisplayMode::None), &[]).unwrap();
         let at = a.iter().position(|x| x == "--agent-state").unwrap();
-        assert_eq!(a[at + 2..at + 5], ["--midi", "--vm-name", "m1"]);
+        assert_eq!(a[at + 2..at + 5], ["--vm-name", "m1", "--midi"]);
         // A card per network, last
         let networks = crate::networks::Networks::new(p.clone());
         networks.create("dev").unwrap();
