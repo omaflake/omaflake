@@ -229,6 +229,7 @@
           ./modules/base.nix
           ./modules/look.nix
           ./modules/platform.nix
+          ./modules/unfree.nix
           { nixpkgs.hostPlatform = system; nixpkgs.overlays = [ omaflakeOverlay ]; }
         ] ++ recipeModules id ++ optionalLocal "nixos.nix" ++ homeManager;
       };
@@ -300,7 +301,8 @@
         # (spec §6.5, M9)
         // lib.genAttrs macRecipes (id: nix-darwin.lib.darwinSystem {
           specialArgs = { inherit settings nix-homebrew; inherit (recipes.${id}) recipe; };
-          modules = [ ./modules/darwin-guest.nix ./modules/look.nix ./modules/darwin-platform.nix ] ++ recipeModules id
+          modules = [ ./modules/darwin-guest.nix ./modules/look.nix ./modules/darwin-platform.nix ./modules/unfree.nix ]
+            ++ recipeModules id
             ++ optionalLocal "darwin-guest.nix";
         });
     };

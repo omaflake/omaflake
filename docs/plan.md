@@ -538,8 +538,12 @@ OPEN where it is described:
    and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
    script against a stub); the app, its client ID and a real run OPEN – B212.*
 
-**After 0.9.4 (branch `b213-adopt-signatures`, not merged):** B213 – recipes and parts installed before 0.9.4
-take the signed catalog's signatures when the catalogs are fetched, so they show as "verified".
+**B214, B215 (branch `b214-microsoft-365` in omaflake and catalog):** B215 – `omaflake.unfree`, one list of
+unfree packages for every module. B214: a Microsoft 365 recipe for macOS guests – stage 1
+(the software) and 2 (optional fields); stage 3 (Intune, Platform SSO) a test with a test tenant.
+
+**After 0.9.4 (in main):** B213 – recipes and parts installed before 0.9.4 take the signed catalog's signatures when
+the catalogs are fetched, so they show as "verified".
 
 **Release 0.9.4 (2026-12-16):** B186 (SSH trust within a network), B188 (vaults), B193 (ports of other VMs in macOS
 VMs through a root service), B210 (microphone and camera in unchained macOS VMs: TCC entries), B211 (signatures of
@@ -1380,6 +1384,63 @@ first use); the module's script itself (as built, run in the guest) wrote both r
 Not checked: the daemon's own run at boot in an image built after the container finding (the image of the check had
 the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
 microphone was off; TCC was the question); the camera (the same path).
+
+**B215 (2026-12-17): unfree packages through one option.** *Why:* the catalog's `vscode` module allows its package
+with its own `nixpkgs.config.allowUnfreePredicate`; nixpkgs.config is merged with recursiveUpdate, so a second module
+with its own predicate silently replaces the first and the first module's package is refused – `xcode` and
+`claude-code` (B214) work around it by taking the licence out of the package's meta. *Built:* `nix/modules/unfree.nix`
+on NixOS and macOS guests: `omaflake.unfree`, a list of package names (`lib.getName`) every module adds to, allowed by
+one predicate. *Checked:* a NixOS configuration of the flake with `claude-code` evaluates with `omaflake.unfree =
+[ "claude-code" ]` and is refused ("unfree license") without it. *After the release that has it* (0.9.5): the
+catalog's `vscode`, `xcode` and `claude-code` use `omaflake.unfree` – not before, an older image flake has no such
+option.
+
+**B214 (2026-12-17, the maintainer's decision): a Microsoft 365 recipe for macOS guests.** *Why:* the maintainer
+wants VMs with Office, Teams and OneDrive – Teams calls are what omaflake Sound (B209) and the camera (B183, B184)
+were made for. *Talked through (2026-12-17):* a sign-in in omaflake as for GitHub (B212) does not carry over: Office,
+Teams and OneDrive sign in themselves (Microsoft's own library, the guest's Keychain); handing them a token from the
+host is not supported, a silent sign-in needs Platform SSO or the Enterprise SSO plug-in, both from an MDM. So the
+sign-in stays once per VM, in the guest. *The maintainer's decisions:* the recipe installs only the software by
+default; e-mail, tenant ID and the like are optional fields for hints; Microsoft AutoUpdate stays on (better
+nagging than no updates), with an optional switch to turn it off; the recipe is ephemeral all the same.
+
+*Stages:*
+1. **The software** (catalog module `omaflake/macos/microsoft-365`, recipe `microsoft-365`): Microsoft's suite
+   installer "with Teams" (Word, Excel, PowerPoint, Outlook, OneNote, Teams, OneDrive, Microsoft AutoUpdate; the
+   Defender and Copilot shims come with it – leaving them out works only through a configuration profile, Microsoft's
+   preferences page) installed when the image is built. The package is fetched by URL and SHA-256 (the URL of
+   Microsoft's update history, the same as Homebrew's cask `microsoft-office-businesspro`) into the Nix store of the
+   Mac – 3.3 GB, unfree, so no cache has it; a new release of the module pins the next version. In the VM AutoUpdate
+   updates from there.
+2. **Optional fields** (`when = "always"`, handed to the module's setup command): an e-mail address for Office's
+   sign-in sheet (`com.microsoft.office` `OfficeActivationEmailAddress`, `OfficeAutoSignIn`), a tenant ID for OneDrive
+   (only this tenant's accounts – `AllowTenantList`; and, with a switch, Desktop and Documents into OneDrive –
+   `KFMSilentOptIn`), a switch for AutoUpdate (`com.microsoft.autoupdate2` `HowToCheck`: `AutomaticDownload`, or
+   `Manual` when off). Written as the guest user's preferences – Office's keys are "CFPreferences-compatible"
+   (Microsoft); whether OneDrive and AutoUpdate read them from the user's domain and not only from a profile: OPEN.
+3. **An enterprise VM with Intune and SSO** (an option, a test first): enrollment through the Company Portal (no
+   automated enrollment – a VM is not in Apple Business Manager; the user approves the profile), Platform SSO from the
+   tenant. OPEN, to be tried with a test tenant: a Secure Enclave key in a Virtualization.framework guest (else the
+   password method), compliance (FileVault, Defender) in a VM, stale device records of ephemeral VMs.
+
+*Also built (the maintainer's wishes, same branch):* modules `macos/claude-desktop` (Anthropic's app, zip by URL and
+SHA-256), `claude-code` (macOS and NixOS, from nixpkgs), `keepassxc` (macOS and NixOS), `vlc` (macOS: VideoLAN's dmg by
+URL and SHA-256 – nixpkgs' vlc has no aarch64-darwin; NixOS: nixpkgs), `macos/steinberg` (the Download Assistant, an
+InstallBuilder setup run unattended), `google-drive` (macOS: Google's unversioned dmg downloaded at the build and
+installed only when its package is signed by Google and notarized; NixOS: rclone mount at ~/GoogleDrive, Google has no
+Linux app). A generic Homebrew-cask module was turned down: casks are unpinned and would undercut the catalog's
+pinned, hashed downloads. *Checked (2026-12-17, macOS 27.2.1 guests from images built on the Mac):* the recipe
+`microsoft-365` – every app installed and in the Dock, the fields written (the switch's `false` was lost first –
+jq's `//` – fixed, then `HowToCheck = Manual` checked); an image of desktop, shell, microsoft-365, claude-desktop,
+claude-code, keepassxc and xcode – every app there and in the Dock, `claude` 2.1.296 on the PATH; an image of
+steinberg, vlc and google-drive – all three installed (the Download Assistant in `/Applications/Steinberg Download
+Assistant/`, signed by Steinberg's team 5PMY476BJ6), VLC's signature valid. The NixOS modules evaluate. OPEN: signing
+in to Office, Teams, Google Drive and Steinberg; a Teams call; whether AutoUpdate and OneDrive honour the user's domain;
+a NixOS image with google-drive. *Found on the way:* the catalog's `tools/catalog.py` refused `vm.midi`, which omaflake
+reads – fixed. The first community catalog (a maintainer's own, two recipes on the official modules, signed with its
+own key) showed two snags for FORKING.md: GitHub may create a repository with SHA-256 objects (a SHA-1 clone cannot
+push: "does not support this repository's hash algorithm"), and an empty one takes no first push – OPEN: document,
+or have a template repository and `omaf catalog init` (proposed as B216, not decided).
 
 **B213 (2026-12-17, found by the maintainer after installing 0.9.4): recipes installed before 0.9.4 show as
 "unverified".** *Why:* installing writes an author's signature beside the installed folder only when it downloads

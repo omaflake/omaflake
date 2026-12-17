@@ -13,6 +13,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Added
+
+- Modules can allow their unfree packages with `omaflake.unfree` (a list of package names, merged from every
+  module) – a module's own `allowUnfreePredicate` replaced another module's.
+
 ### Fixed
 
 - Recipes, modules, key bindings and looks installed before 0.9.4 showed as "unverified" although the catalog signs
