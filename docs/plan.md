@@ -538,6 +538,14 @@ OPEN where it is described:
    and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
    script against a stub); the app, its client ID and a real run OPEN – B212.*
 
+**Release 0.9.5 (prepared 2026-12-17, branch `v095` – not tagged, the maintainer decides):** B213 (what was
+installed before 0.9.4 takes the catalog's signatures), B215 (`omaflake.unfree`), B216 (`omaf catalog init` /
+`keygen`, the template in the catalog). The catalog's B214 modules need no new omaflake (checked: the catalog against
+0.9.4's image flake). *To do, in order:* 1. merge `v095`, push; 2. lock the image flake's input `omaflake` at that
+commit (`nix flake lock --update-input omaflake` in `nix/`), commit, push; 3. tag `v0.9.5` on it – `release.yml`
+publishes the crates (environment `crates-io`) and drafts the release with CI's app; 4. after the release: the
+catalog's `vscode`, `xcode` and `claude-code` use `omaflake.unfree` (B215), new versions.
+
 **B216 (in main since 2026-12-17):** a catalog of one's own – the template in
 the catalog's folder `template/`, `omaf catalog init` / `keygen`.
 

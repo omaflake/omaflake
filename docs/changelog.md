@@ -13,6 +13,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.9.5] – 2026-12-17
+
 ### Added
 
 - `omaf catalog init` starts a catalog of your own from the official catalog's template (its folder `template/`),
