@@ -559,8 +559,9 @@ OPEN where it is described:
 installed before 0.9.4 takes the catalog's signatures), B215 (`omaflake.unfree`), B216 (`omaf catalog init` /
 `keygen`, the template in the catalog; "New Catalog" in the apps and `catalog.init`), B178 checked, B209's growing
 buffer and the microphone's drift correction. The catalog's B214 modules need no new omaflake (checked: the catalog against
-0.9.4's image flake). *Released* as 0.9.4 was (merge, the image flake's `omaflake` locked at it, tag). *Next:* the catalog's `vscode`,
-`xcode` and `claude-code` use `omaflake.unfree` (B215), new versions.
+0.9.4's image flake). *Released* (2026-12-17) as 0.9.4 was (merge, the image flake's `omaflake` locked at it, tag; the
+crates on crates.io, the release published). *Done after it:* the catalog's `vscode`, `xcode` and `claude-code` use
+`omaflake.unfree` (B215), new versions.
 
 **B216 (in main since 2026-12-17):** a catalog of one's own – the template in
 the catalog's folder `template/`, `omaf catalog init` / `keygen`.
@@ -1441,7 +1442,11 @@ on NixOS and macOS guests: `omaflake.unfree`, a list of package names (`lib.getN
 one predicate. *Checked:* a NixOS configuration of the flake with `claude-code` evaluates with `omaflake.unfree =
 [ "claude-code" ]` and is refused ("unfree license") without it. *After the release that has it* (0.9.5): the
 catalog's `vscode`, `xcode` and `claude-code` use `omaflake.unfree` – not before, an older image flake has no such
-option.
+option. *Done (2026-12-17):* catalog `vscode` 1.1.0, `xcode` 1.2.0 and `claude-code` 1.1.0 (macOS and NixOS) add
+"vscode", "Xcode.app" and "claude-code" to `omaflake.unfree`; their predicate and the licence taken out of the meta are
+gone. *Checked* against the 0.9.5 image flake with the local catalog: the recipes research, xcode and github-runner
+and claude-code on minimal (macOS) and lab (NixOS) evaluate, the three modules together give one list of three names.
+0.9.4's image flake refuses these module versions (no such option) – its users update omaflake (B141).
 
 **B214 (2026-12-17, the maintainer's decision): a Microsoft 365 recipe for macOS guests.** *Why:* the maintainer
 wants VMs with Office, Teams and OneDrive – Teams calls are what omaflake Sound (B209) and the camera (B183, B184)
