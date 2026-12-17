@@ -510,7 +510,14 @@ OPEN where it is described:
 2. *B209's follow-ups:* an image with SIP on built with omaflake Sound, a long run for drift (both directions), two
    apps playing at once, the guest's user picking other devices. *SIP on: works. The hour: no frame lost, gaps under
    the Mac's load – the drift correction fixed (it reacted to bursts), gaps from guest pauses longer than the buffer
-   remain (OPEN: a growing buffer). Two apps: fine. The microphone's drift and other devices: OPEN (B209).*
+   remain – *a growing buffer since 0.9.5:* after running empty, if frames come again within 0.5 s (the end of a sound
+   is no gap), the target grows by 10 ms up to 3× (60 ms), and shrinks by 5 ms after 30 s of play without. Measured
+   2026-12-17 (`music`, runner from the branch): a tone with six busy processes in the guest – 12 gaps, the target at
+   60 ms; the same tone without load – 1 gap, back to 20 ms, drift +18 ppm; 108 short sounds 2 s apart – the target
+   grew twice (30 ms). Two apps: fine. *The microphone:* the guest's plug-in now skips or holds a frame per IO cycle
+   while the input ring's fill, averaged over a second, is off (as the runner's player) – built and compiled; OPEN: the
+   run, since over SSH an unchained guest records silence (B210) – it needs an app recording in the VM's window. Other
+   devices: OPEN (B209).*
 3. *B193:* the agent's forwards in macOS VMs – retries first, then whether the local-network rule is the cause. *Retries built;
    the cause found (local network privacy refuses the agent started from an ended SSH session); fixed – a root
    launch daemon makes the connections (the maintainer's choice), checked in a VM of a built image (B193).*
@@ -524,8 +531,11 @@ OPEN where it is described:
 7. *Never tried on the Mac:* the OPEN items of B164, B178–B185 and docs/linux.md that a Mac can check. *B179's names
    from macOS guests checked; B180's forwards in macOS guests work since B193's fix. B178 tried on a throwaway VM
    from an older image (2026-12-16): the in-place upgrade waited for the Keychain – macOS asked whether the
-   development `omaf` may read the credential's password, which only the maintainer may allow – OPEN (with the
-   installed app's core, or after allowing it). OPEN: B181/B185 (clicking in the app), B183/B184, NixOS guests (the
+   development `omaf` may read the credential's password, which only the maintainer may allow. *Checked 2026-12-17
+   with the installed 0.9.4 (its own core):* a macOS VM of `music` (credential with a stored password) from an older
+   image, a file in the home folder, `omaf upgrade --keep` – no Keychain prompt, the new system active
+   (`/run/current-system` changed), the file and the apps there. NixOS: OPEN (a VM of the older github-runner image
+   refused SSH's key – not followed). OPEN: B181/B185 (clicking in the app), B183/B184, NixOS guests (the
    only NixOS VM is a registered runner).*
 8. *B210:* why TCC gives no microphone to ad hoc signed programs in unchained guests. *Cause found: with AMFI out
    of the way every process is a platform binary, tccd lets only Apple-signed ones prompt; fixed – the maintainer's
@@ -540,7 +550,8 @@ OPEN where it is described:
 
 **Release 0.9.5 (prepared 2026-12-17, branch `v095` – not tagged, the maintainer decides):** B213 (what was
 installed before 0.9.4 takes the catalog's signatures), B215 (`omaflake.unfree`), B216 (`omaf catalog init` /
-`keygen`, the template in the catalog). The catalog's B214 modules need no new omaflake (checked: the catalog against
+`keygen`, the template in the catalog; "New Catalog" in the apps and `catalog.init`), B178 checked, B209's growing
+buffer and the microphone's drift correction. The catalog's B214 modules need no new omaflake (checked: the catalog against
 0.9.4's image flake). *To do, in order:* 1. merge `v095`, push; 2. lock the image flake's input `omaflake` at that
 commit (`nix flake lock --update-input omaflake` in `nix/`), commit, push; 3. tag `v0.9.5` on it – `release.yml`
 publishes the crates (environment `crates-io`) and drafts the release with CI's app; 4. after the release: the
@@ -1415,7 +1426,7 @@ workflow `check` puts the template together and runs the tool on it. In omaflake
 another catalog or a checkout) and puts the author in (`catalog_template`); `omaf catalog keygen <author>` makes the
 key and says where it goes. *Checked:* `init` from the catalog's checkout and from GitHub (main, the same 10 files), then
 `tools/catalog.py`, `keygen`, `sign` – the new catalog as a local source in a scratch data folder shows its recipe
-"signed by its author, verified". OPEN: the app (a "New catalog" in Settings → Sources, "Publish" of My Recipes).
+"signed by its author, verified". *The apps (0.9.5):* "New Catalog" under Catalog → Sources (`catalog.init`: init, then the folder as first source) in the macOS app, the Linux app and `omaf ui` – checked over the API (a catalog of 10 files, added first; the action disabled for "Alice"); OPEN: looked at in the apps, "Publish" of My Recipes.
 
 **B215 (2026-12-17): unfree packages through one option.** *Why:* the catalog's `vscode` module allows its package
 with its own `nixpkgs.config.allowUnfreePredicate`; nixpkgs.config is merged with recursiveUpdate, so a second module

@@ -19,8 +19,15 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 - `omaf catalog init` starts a catalog of your own from the official catalog's template (its folder `template/`),
   with your name in it; `omaf catalog keygen` makes a key to sign its entries, so omaflake shows them as verified.
+  In the app, the Linux app and `omaf ui`: "New Catalog" under Catalog → Sources (API: `catalog.init`).
 - Modules can allow their unfree packages with `omaflake.unfree` (a list of package names, merged from every
   module) – a module's own `allowUnfreePredicate` replaced another module's.
+
+### Changed
+
+- omaflake Sound: when a macOS guest's sound stalls longer than the buffer (a busy guest), the Mac's buffer grows by
+  10 ms up to 60 ms and shrinks back after 30 s without a gap – fewer dropouts at a little more latency. The guest's
+  microphone follows the drift between the Mac's and the guest's clocks frame by frame instead of jumping.
 
 ### Fixed
 

@@ -130,7 +130,16 @@ final class SoundBridge: NSObject, VZVirtioSocketListenerDelegate, @unchecked Se
 final class SoundPlayer: @unchecked Sendable {
     private let capacity = 48000 * 2          // 2 s of frames
     private let channels = SoundBridge.channels
-    private let target: Int
+    /// The buffer's target: `base`, grown by 10 ms after each time it ran empty (the guest paused longer than the
+    /// buffer – no drift correction helps there), up to 3× `base`, and back by 5 ms after 30 s without (plan B209)
+    private let base: Int
+    private var target: Int
+    private var maxTarget: Int { base * 3 }
+    /// Frames played since the target last grew or shrank
+    private var calm = 0
+    /// Frames of silence since the buffer ran empty while playing, nil when it did not: only a stream that goes on
+    /// within half a second grows the target – the end of a sound is no underrun
+    private var emptyFor: Int?
     private let data: UnsafeMutablePointer<Float>
     private var written = 0, played = 0       // frames, only grow
     private var playing = false
@@ -140,6 +149,7 @@ final class SoundPlayer: @unchecked Sendable {
     private(set) var latencyFrames = 0
 
     init(targetFrames: Int) throws {
+        base = targetFrames
         target = targetFrames
         data = .allocate(capacity: capacity * channels)
         data.initialize(repeating: 0, count: capacity * channels)
@@ -182,9 +192,9 @@ final class SoundPlayer: @unchecked Sendable {
         guard s.received > 0 else { return nil }
         let averaged = smoothed / SoundBridge.rate * 1000
         let drift = s.played > 0 ? Double(s.skipped - s.held) / Double(s.played) * 1e6 : 0
-        return String(format: "%.0f s: %d frames in (%.1f Hz), buffer %.1f ms (averaged %.1f), drift %+.0f ppm (%d skipped, %d held), %d dropped, ran empty %d times",
-                      span, s.received, Double(s.received) / span, Double(fill) / SoundBridge.rate * 1000, averaged, drift,
-                      s.skipped, s.held, s.dropped, s.silent)
+        return String(format: "%.0f s: %d frames in (%.1f Hz), buffer %.1f ms (averaged %.1f, target %.0f), drift %+.0f ppm (%d skipped, %d held), %d dropped, ran empty %d times",
+                      span, s.received, Double(s.received) / span, Double(fill) / SoundBridge.rate * 1000, averaged,
+                      Double(target) / SoundBridge.rate * 1000, drift, s.skipped, s.held, s.dropped, s.silent)
     }
 
     func push(_ samples: [Int16], frames: Int) {
@@ -204,6 +214,20 @@ final class SoundPlayer: @unchecked Sendable {
     private func render(_ buffers: UnsafeMutableAudioBufferListPointer, _ count: Int) {
         lock.lock(); defer { lock.unlock() }
         if !playing && fill >= target { playing = true; smoothed = Double(fill) }
+        // ran empty and frames came again soon after: a larger buffer from now on, refilled before it plays again
+        if !playing, let silent = emptyFor {
+            if fill > 0 {
+                if target < maxTarget { target = min(maxTarget, target + 480); calm = 0 }
+                emptyFor = nil
+            } else if silent + count >= 24000 {
+                emptyFor = nil
+            } else {
+                emptyFor = silent + count
+            }
+        }
+        // 30 s without running empty: 5 ms smaller again (the drift correction then plays the surplus away)
+        if playing { calm += count }
+        if target > base && calm >= 48000 * 30 { target = max(base, target - 240); calm = 0 }
         // ~1 s time constant at the usual 512-frame render calls (about 94 a second)
         smoothed += (Double(fill) - smoothed) * min(1, Double(count) / 48000)
         // drift: one frame more or less per render call while the averaged buffer is 10 ms off its target
@@ -216,7 +240,7 @@ final class SoundPlayer: @unchecked Sendable {
                 for c in 0..<channels { buffers[c].mData!.assumingMemoryBound(to: Float.self)[i] = data[at + c] }
                 if hold > 0 { hold -= 1; stats.held += 1 } else { played += 1; stats.played += 1 }
             } else {
-                if playing { stats.silent += 1 }
+                if playing { stats.silent += 1; emptyFor = 0 }
                 playing = false
                 for c in 0..<channels { buffers[c].mData!.assumingMemoryBound(to: Float.self)[i] = 0 }
             }
