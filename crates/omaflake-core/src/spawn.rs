@@ -105,7 +105,28 @@ pub fn executable_path(pid: Pid) -> Option<String> {
     }
 }
 
-/// PID from a pid file if that process is alive and its executable path contains `executable`.
+/// A process's name (macOS: its `p_comm`, at most 16 bytes) – kept when its executable is gone, which `executable_path`
+/// is not: an update of omaflake.app replaces the bundle under a VM's running runner (plan B221)
+pub fn process_name(pid: Pid) -> Option<String> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut buf = vec![0u8; 64];
+        // SAFETY: buf is valid for its length
+        let n = unsafe { libc::proc_name(pid, buf.as_mut_ptr().cast(), buf.len() as u32) };
+        if n <= 0 {
+            return None;
+        }
+        buf.truncate(n as usize);
+        Some(String::from_utf8_lossy(&buf).into_owned())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        std::fs::read_to_string(format!("/proc/{pid}/comm")).ok().map(|s| s.trim().to_string())
+    }
+}
+
+/// PID from a pid file if that process is alive and its executable path contains `executable` – or, when its
+/// executable is gone (replaced by an update, plan B221), its name does.
 pub fn live_pid(file: &Path, executable: &str) -> Option<Pid> {
     let text = std::fs::read_to_string(file).ok()?;
     let pid: Pid = text.trim().parse().ok()?;
@@ -118,12 +139,31 @@ pub fn live_pid(file: &Path, executable: &str) -> Option<Pid> {
     if !alive {
         return None;
     }
-    executable_path(pid).filter(|p| p.contains(executable)).map(|_| pid)
+    executable_path(pid).or_else(|| process_name(pid)).filter(|p| p.contains(executable)).map(|_| pid)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A process whose executable was removed while it runs (an update of omaflake.app, plan B221) is still found by its
+    /// name
+    #[test]
+    fn a_process_whose_executable_is_gone_is_found_by_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("omaf-runner");
+        std::fs::copy("/bin/sleep", &exe).unwrap();
+        let mut child = std::process::Command::new(&exe).arg("30").spawn().unwrap();
+        let pid = child.id() as Pid;
+        let file = dir.path().join("runner.pid");
+        std::fs::write(&file, pid.to_string()).unwrap();
+        assert_eq!(live_pid(&file, "omaf-runner"), Some(pid));
+        std::fs::remove_file(&exe).unwrap();
+        assert_eq!(live_pid(&file, "omaf-runner"), Some(pid), "path: {:?}", executable_path(pid));
+        assert_eq!(live_pid(&file, "qemu"), None);
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
 
     #[test]
     fn detached_child_gets_its_own_session_and_log() {

@@ -556,6 +556,16 @@ OPEN where it is described:
    script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
    end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
+**B221 (2026-12-18, found by the maintainer right after installing 0.9.6): a running macOS VM looked stopped after
+the update.** *Cause:* `spawn::live_pid` takes a VM's runner as alive only when `proc_pidpath` names a path with
+`omaf-runner` in it; the update replaced omaflake.app, the running runner's executable was gone and `proc_pidpath`
+returned nothing (0) – `omaf list` said "stopped" for the VM `office` (PID 86444 alive). Not B219's renamed helper:
+any update that replaces the bundle under a running VM does it (QEMU's VMs only when QEMU's file goes). A stopped
+look invites a second start on the same disk. *Fixed:* when the path is gone, `live_pid` checks the process's name
+(`proc_name`, `p_comm`; Linux `/proc/<pid>/comm`). *Checked:* a test (a copy of `sleep` named `omaf-runner`, its file
+removed while it runs: the path `None`, the name found), the development `omaf list` against the maintainer's data
+folder: `office` running again.
+
 **Release 0.9.6 (2026-12-18):** B217 (a macOS VM's disk size when it is created), B218 (its window titled with its
 name), B219 ("omaflake VM" in the Dock, the VM's name as a badge), B220 (unchained images keep AMFI on when a module
 asks – catalog `microsoft-365` 1.1.0 does, so Teams starts). Released as 0.9.5 was (version, the image flake's

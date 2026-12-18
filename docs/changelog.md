@@ -13,6 +13,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Fixed
+
+- After an update of omaflake, a macOS VM that was running looked stopped (its runner's file was gone with the old
+  app) – and could be started a second time. omaflake now recognizes it by its process name.
+
 ## [0.9.6] – 2026-12-18
 
 ### Changed
