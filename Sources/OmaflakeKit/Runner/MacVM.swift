@@ -164,9 +164,10 @@ public enum DHCPLeases {
 /// Controls a running omaf-runner via its Unix socket (one JSON line out, one back; `ControlServer`).
 public enum RunnerClient {
     /// What `omaf-runner run`'s control socket answers
-    public static let commands = ["status", "stop", "kill", "show", "midi", "diagnose", "type", "key", "click", "screen"]
+    public static let commands = ["status", "stop", "kill", "show", "midi", "diagnose", "tunnels", "type", "key", "click",
+                                  "screen"]
     /// What `omaf-runner bridge --control` answers
-    public static let bridgeCommands = ["status", "diagnose", "midi"]
+    public static let bridgeCommands = ["status", "diagnose", "midi", "tunnels"]
 
     /// A command without fields; the answer's values as text (a value that is not a string: its JSON)
     @discardableResult

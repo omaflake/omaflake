@@ -64,6 +64,14 @@ fn running(
     (running, published)
 }
 
+/// The forwards `c` opens from its first welcome (its tunnels to other VMs; the core sends relays and changes later)
+pub fn forwards_at_start(paths: &Paths, c: &InstanceConfig) -> Vec<crate::agent_protocol::AgentForward> {
+    let networks = Networks::new(paths.clone());
+    let _ = adopt_forwards(&InstanceStore::new(paths.clone(), "qemu-img"), &networks);
+    let Ok(resolved) = networks.resolve(&published(paths)) else { return vec![] };
+    networks.plan(&resolved, &c.name, None).map(|p| p.forwards).unwrap_or_default()
+}
+
 /// The published ports of the running Docker VMs (for the pages)
 pub fn published(paths: &Paths) -> BTreeMap<String, Vec<crate::agent_protocol::AgentPort>> {
     Backends::new(paths.clone()).map(|b| running(paths, &b).1).unwrap_or_default()

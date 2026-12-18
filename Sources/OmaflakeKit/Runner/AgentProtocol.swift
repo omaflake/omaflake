@@ -37,6 +37,7 @@ public enum AgentProtocol {
         case cameraCredit = 0x0201    // guest → Mac: {"credits": n}
         case cameraFrame = 0x0202     // Mac → guest: one NV12 frame, or one H.264 access unit with camera-h264
         case cameraStatus = 0x0203    // Mac → guest: {"status", "detail"}
+        case ports = 0x0300           // guest → Mac: {"ports": [{"port", "address", "container"}]}, a Docker VM's published TCP ports (plan B224)
         case midiEndpoints = 0x0500   // Mac → guest: {"endpoints": [...]}, the whole list after each change
         case midiData = 0x0501        // both: MIDI records (`MIDIRecord`)
         case midiStatus = 0x0502      // guest → Mac: {"endpoints": n, "failed": [names]}
@@ -54,6 +55,8 @@ public enum AgentProtocol {
 
     /// MIDI: one data message at most (never chunked), a ping's payload at most
     public static let maxMIDIMessage = 64 * 1024
+    /// Published ports a Docker VM reports at most (plan B224)
+    public static let maxPorts = 256
     public static let maxMIDIPing = 64
     /// MIDI from the guest: bytes a second it may send on average, and the burst above that (a SysEx dump is fine,
     /// a guest flooding the Mac's devices is cut off)
@@ -492,6 +495,31 @@ public struct AgentWelcome: Codable, Sendable, Equatable {
     public var host: String
     /// Ports of other VMs on the guest's localhost (feature "forward", plan B180); left out when there are none
     public var forwards: [AgentForward]?
+    /// Ports of the guest passed on to its localhost (feature "relay", plan B224); left out when there are none
+    public var relays: [AgentRelay]?
+}
+
+/// A relay in the guest (feature "relay", plan B224): it listens on `<address>:<port>` – its own address on a network
+/// or its NAT – and passes each connection on to `127.0.0.1:<port>`; where the address is taken it leaves it
+public struct AgentRelay: Codable, Sendable, Equatable {
+    public var address: String
+    public var port: Int
+    public init(address: String, port: Int) { self.address = address; self.port = port }
+}
+
+/// A TCP port a Docker VM publishes (feature "docker", plan B224)
+public struct AgentPort: Codable, Sendable, Equatable, Comparable {
+    public var port: Int
+    /// Where it is bound in the Docker VM: "0.0.0.0", "127.0.0.1", …
+    public var address: String
+    /// The container's name
+    public var container: String
+    public init(port: Int, address: String, container: String) {
+        self.port = port; self.address = address; self.container = container
+    }
+    public static func < (a: AgentPort, b: AgentPort) -> Bool {
+        (a.port, a.address, a.container) < (b.port, b.address, b.container)
+    }
 }
 
 /// A port of another VM on the guest's localhost: 127.0.0.1:<port> → <to> ("10.231.1.10:5432", plan B180)
@@ -588,6 +616,8 @@ public struct AgentState: Codable, Sendable, Equatable {
     public var features: [String]?
     /// MIDI, when the welcome enabled it: the guest's endpoints and the measured round trip
     public var midi: AgentMIDIState?
+    /// A Docker VM's published TCP ports (feature "docker", plan B224): the core makes them tunnels
+    public var published: [AgentPort]?
 
     public init() {}
 
@@ -666,8 +696,17 @@ public final class AgentLink: @unchecked Sendable {
 
     /// Features the Mac side allows for this VM (its switches); the welcome enables those the agent offers too
     let allowed: Set<String>
-    /// Ports of other VMs on the guest's localhost (plan B180): with any, the feature "forward" is allowed
-    public var forwards: [AgentForward] = []
+    /// The tunnels (plan B180, B224): ports of other VMs on the guest's localhost, and ports of the guest passed on to
+    /// its localhost; set before `run`, or later with `setTunnels`
+    public var forwards: [AgentForward] {
+        get { tunnelLock.withLock { tunnelForwards } }
+        set { tunnelLock.withLock { tunnelForwards = newValue } }
+    }
+    private let tunnelLock = NSLock()
+    private var tunnelForwards: [AgentForward] = []
+    private var tunnelRelays: [AgentRelay] = []
+    /// The welcome that went out last, without the lists; nil before the first
+    private var lastWelcome: AgentWelcome?
     /// What the welcome enabled – messages of other features are dropped
     public private(set) var enabled: Set<String> = []
 
@@ -757,7 +796,7 @@ public final class AgentLink: @unchecked Sendable {
             errors += 1   // unknown to this version; a newer agent only sends what the welcome enabled
             return
         }
-        if [.hello, .status, .goodbye, .midiStatus].contains(message),
+        if [.hello, .status, .goodbye, .midiStatus, .ports].contains(message),
            let last = lastAccepted[frame.type], now.timeIntervalSince(last) < Self.minInterval { return }
         switch message {
         case .hello:
@@ -858,6 +897,18 @@ public final class AgentLink: @unchecked Sendable {
             guard let payload = parts.push(frame, limit: AgentProtocol.maxDiagnoseMessage) else { return }
             guard let answer = Self.diagnosis(payload), complete(answer) else { errors += 1; return }
             return   // no state change to keep
+        case .ports:
+            guard enabled.contains("docker") else { return }
+            struct Ports: Decodable { var ports: [AgentPort] }
+            guard let p = try? JSONDecoder().decode(Ports.self, from: frame.payload) else { errors += 1; return }
+            var seen = Set<Int>()
+            let ports = p.ports.filter { (1...65535).contains($0.port) }.prefix(AgentProtocol.maxPorts)
+                .map { AgentPort(port: $0.port, address: Untrusted.text($0.address), container: Untrusted.text($0.container)) }
+                .sorted().filter { seen.insert($0.port).inserted }
+            guard state.published != ports else { return }
+            log("agent: published ports \(ports.map(\.port))")
+            state.published = ports
+            onPorts?(ports)
         case .welcome, .cameraFrame, .cameraStatus, .midiEndpoints, .midiPing, .diagnoseRequest:
             errors += 1   // the Mac's messages, never the guest's
             return
@@ -867,18 +918,43 @@ public final class AgentLink: @unchecked Sendable {
     }
 
     func welcome(_ version: Int) {
-        // What the agent offers and this VM allows
+        // What the agent offers and this VM allows. Tunnels (plan B224) change while the VM runs, so their features
+        // are always allowed; "docker" is offered only by an agent that sees Docker
         let offered = Set(state.hello?.features ?? ["status"])
-        let allows = forwards.isEmpty ? allowed : allowed.union(["forward"])
-        enabled = allows.intersection(offered).union(["status"])
+        enabled = allowed.union(["forward", "relay", "docker"]).intersection(offered).union(["status"])
         state.features = enabled.sorted()
         sharedLock.withLock { welcomed = enabled }
-        let w = AgentWelcome(protocol: version, features: enabled.sorted(), statusInterval: statusInterval, host: host,
-                             forwards: enabled.contains("forward") ? forwards : nil)
-        guard let json = try? JSONEncoder().encode(w) else { return }
-        send(.welcome, payload: json)
+        tunnelLock.withLock {
+            lastWelcome = AgentWelcome(protocol: version, features: enabled.sorted(), statusInterval: statusInterval,
+                                       host: host)
+            sendWelcome()
+        }
         onWelcome?(enabled)
     }
+
+    /// The last welcome again with the lists its features allow (under `tunnelLock`)
+    private func sendWelcome() {
+        guard var w = lastWelcome else { return }
+        if w.features.contains("forward"), !tunnelForwards.isEmpty { w.forwards = tunnelForwards }
+        if w.features.contains("relay"), !tunnelRelays.isEmpty { w.relays = tunnelRelays }
+        guard let json = try? JSONEncoder().encode(w) else { return }
+        send(.welcome, payload: json)
+    }
+
+    /// Changes the tunnels of a running link (plan B224): the agent is welcomed again with the new lists. True when
+    /// they went out now (false: no welcome yet – they go with the first); thread-safe
+    @discardableResult
+    public func setTunnels(forwards: [AgentForward], relays: [AgentRelay]) -> Bool {
+        tunnelLock.withLock {
+            tunnelForwards = forwards
+            tunnelRelays = relays
+            sendWelcome()
+            return lastWelcome != nil
+        }
+    }
+
+    /// Called on the link's thread with a Docker VM's published ports, when they change
+    public var onPorts: (@Sendable ([AgentPort]) -> Void)?
 
     /// (mime, data) of a clipboard message if it is text or PNG within the size limit
     static func clipboard(_ payload: Data) -> (String, Data)? {

@@ -68,7 +68,7 @@ use omaflake_sdk::views::activity::ActivityEntry;
 use omaflake_sdk::views::{HostOs, PageRef};
 
 /// Every page `views.get` knows
-pub const PAGES: [&str; 38] = [
+pub const PAGES: [&str; 39] = [
     "home",
     "welcome",
     "vms",
@@ -103,6 +103,7 @@ pub const PAGES: [&str; 38] = [
     "networks",
     "network",
     "networkMember",
+    "tunnel",
     "volumes",
     "volume",
     "volumeMount",
@@ -145,6 +146,8 @@ pub(crate) struct Ctx {
     pub profiles: Vec<omaflake_sdk::types::ProfileDto>,
     /// The networks between VMs, each with its running switch's status (plan B170)
     pub networks: Vec<omaflake_sdk::views::networks::NetworkInfo>,
+    /// The tunnels with their states (plan B224)
+    pub tunnels: Vec<omaflake_sdk::types::TunnelDto>,
     /// The volumes (plan B187)
     pub volumes: Vec<omaflake_sdk::types::VolumeDto>,
     /// The looks here and what the catalogs fetched last offer (plan B141)
@@ -317,6 +320,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "profiles" => to_value(profiles::page(ctx)),
         "networks" => to_value(networks::page(ctx)),
         "network" => to_value(networks::network_page(ctx, &page_params(p)?)),
+        "tunnel" => to_value(networks::tunnel_page(ctx, &page_params(p)?)),
         "volumes" => to_value(volumes::page(ctx)),
         "volume" => to_value(volumes::volume_page(ctx, &page_params(p)?)),
         "volumeMount" => {
@@ -478,6 +482,7 @@ impl Server {
             locales: super::methods::locale_dtos(&state.paths),
             profiles: super::methods::profile_dtos(&state.paths),
             networks: network_infos(&state.paths),
+            tunnels: super::methods::tunnel_dtos(&state.paths).unwrap_or_default(),
             volumes: crate::volumes::Volumes::new(state.paths.clone()).dtos(&state.snap.instances()),
             bases: super::methods::base_dtos(&state.paths, &self.bases_in_use()),
             settings: super::methods::settings_dto(&state.paths),

@@ -114,6 +114,8 @@ struct Bridge: RunnerCommand {
                     ControlServer.diagnose(link, request, reply: reply)
                 case "midi":
                     reply(midiState?.describe() ?? ["error": "this VM runs without MIDI (omaf set <name> --midi, then restart)"])
+                case "tunnels":
+                    reply(ControlServer.tunnels(link, request, host: nil))
                 default:
                     reply(ControlServer.unknown(command, available: RunnerClient.bridgeCommands))
                 }

@@ -125,7 +125,7 @@ pub fn decode(page: &str, v: Value) -> Model {
         "profile" => de(v, Model::Credential),
         // Networks between VMs (plan B170): the list with its graph; the forms in the credential form's shape
         "networks" => de(v, Model::Networks),
-        "network" | "networkMember" => de(v, Model::Credential),
+        "network" | "networkMember" | "tunnel" => de(v, Model::Credential),
         // Volumes (plan B187): the credentials' list and form
         "volumes" => de(v, Model::Credentials),
         "volume" | "volumeMount" | "vmSettings" => de(v, Model::Credential),

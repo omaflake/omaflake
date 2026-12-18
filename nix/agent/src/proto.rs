@@ -54,6 +54,9 @@ pub const MSG_MIDI_PONG: u16 = 0x0504; // guest → Mac, the ping's payload unch
 pub const MAX_MIDI_MESSAGE: usize = 64 * 1024;
 pub const MAX_MIDI_PING: usize = 64;
 
+// Tunnels (0x03xx, plan B224)
+pub const MSG_PORTS: u16 = 0x0300; // guest → Mac, JSON {"ports": [{"port", "address", "container"}]}: a Docker VM's published TCP ports, after each change
+
 // Diagnosis (0x06xx, plan B162): one check per request, one answer of the same id within 15 s (diagnose.rs)
 pub const MSG_DIAGNOSE_REQUEST: u16 = 0x0600; // Mac → guest, JSON {"id": u32, "check", "args"?}
 pub const MSG_DIAGNOSE_ANSWER: u16 = 0x0601; // guest → Mac, JSON {"id", "check", "status", "detail", "data"?}

@@ -608,6 +608,7 @@ pub fn page(ctx: &Ctx, name: &str, model: &Value) -> Page {
         // A VM's module settings (plan B206): a credential form's shape
         "vmSettings" => credential(ctx, "vmSettings", model, &mut p),
         "networkMember" => credential(ctx, "networkMember", model, &mut p),
+        "tunnel" => credential(ctx, "tunnel", model, &mut p),
         "locale" => credential(ctx, "locale", model, &mut p),
         "profile" => credential(ctx, "profile", model, &mut p),
         // The first start's questions (plan B144): a credential form's shape

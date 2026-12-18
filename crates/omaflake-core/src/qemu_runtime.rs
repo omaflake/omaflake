@@ -287,8 +287,8 @@ impl QemuRuntime {
                 && qmp.status().is_ok()
             {
                 let midi = config.midi_on().then_some(config.name.as_str());
-                // Ports of other VMs on its localhost (plan B180): each target's address in a network both are in
-                let forwards = crate::networks::Networks::new(self.paths.clone()).forward_targets(config);
+                // Its tunnels to other VMs from the first welcome (plan B224); the core sends the rest once it runs
+                let forwards = crate::tunnel_runtime::forwards_at_start(&self.paths, config);
                 self.start_bridge(&ip, config.clipboard_on(), config.camera_on(), midi, &forwards);
                 return Ok(self.pid(&config.name).unwrap_or(child));
             }

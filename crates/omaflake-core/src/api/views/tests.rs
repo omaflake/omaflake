@@ -180,6 +180,7 @@ pub(crate) fn ctx() -> Ctx {
         looks: looks_fixture(),
         modules: modules_fixture(),
         networks: vec![],
+        tunnels: vec![],
         volumes: vec![],
         profiles: vec![omaflake_sdk::types::ProfileDto {
             id: "p-1".into(),
@@ -324,7 +325,55 @@ pub(crate) fn networks_ctx() -> Ctx {
         omaflake_sdk::views::networks::NetworkInfo { network: dev, status: Some(status) },
         omaflake_sdk::views::networks::NetworkInfo { network: lab, status: None },
     ];
+    // A tunnel made by hand from the Mac, and a Docker port switched off (plan B224)
+    let tunnel = |id: &str, from: &str, port: u16, state: &str, auto: bool| omaflake_sdk::types::TunnelDto {
+        id: id.into(),
+        from: from.into(),
+        to: "research".into(),
+        port,
+        to_port: port,
+        on: state != "off",
+        state: state.into(),
+        auto,
+        container: auto.then(|| "db".to_string()),
+        network: (from != "mac").then(|| "dev".to_string()),
+    };
+    c.tunnels =
+        vec![tunnel("t1", "mac", 8080, "open", false), tunnel("auto:research:5432:work", "work", 5432, "off", true)];
     c
+}
+
+#[test]
+fn tunnels_on_the_networks_tab() {
+    let c = networks_ctx();
+    let page = get(&c, "networks", json!({}));
+    let row = &page["rows"][2];
+    assert_eq!((row["id"].clone(), row["subtitle"]["text"].clone()), (json!("tunnels"), json!("1 open of 2")));
+    let items = row["detail"]["items"].as_array().unwrap();
+    assert_eq!(items[0]["name"], "research:8080");
+    assert_eq!(items[0]["subtitle"]["text"], "on localhost:8080 of this Mac");
+    assert_eq!(items[1]["subtitle"]["text"], "on localhost:5432 of work");
+    assert_eq!(items[0]["actions"][0]["params"], json!({"id": "t1", "on": false}));
+    assert_eq!(items[0]["actions"][1]["method"], "tunnels.remove");
+    // An automatic one: its container, switched on again, never removed
+    assert_eq!(items[1]["name"], "research:5432 (db)");
+    assert_eq!(items[1]["lamp"]["state"], "off");
+    assert_eq!(items[1]["badges"][0]["id"], "automatic");
+    assert_eq!(items[1]["actions"].as_array().unwrap().len(), 1);
+    assert_eq!(items[1]["actions"][0]["params"], json!({"id": "auto:research:5432:work", "on": true}));
+    assert_eq!(row["detail"]["actions"][0]["id"], "new-tunnel");
+    // The form: this Mac by default, the same port there; a port taken; VMs without a shared network
+    let form = get(&c, "tunnel", json!({"values": {"to": "work", "toPort": 5432}}));
+    assert_eq!(form["fields"][2]["value"], "mac");
+    assert_eq!(form["actions"][1]["params"], json!({"from": "mac", "to": "work", "port": 5432, "toPort": 5432}));
+    assert_eq!(form["actions"][1]["enabled"], true);
+    let taken = get(&c, "tunnel", json!({"values": {"to": "work", "toPort": 80, "port": 8080}}));
+    assert_eq!(taken["fields"][3]["error"]["text"], "Port 8080 is taken by tunnel t1 already");
+    let lab = get(&c, "tunnel", json!({"values": {"to": "work", "from": "research", "toPort": "22"}}));
+    assert!(lab["fields"][2]["error"].is_null(), "both are in dev");
+    let none = get(&c, "tunnel", json!({"values": {"to": "work"}}));
+    assert_eq!(none["fields"][1]["error"]["text"], "A port from 1 to 65535");
+    assert_eq!(none["actions"][1]["enabled"], false);
 }
 
 #[test]

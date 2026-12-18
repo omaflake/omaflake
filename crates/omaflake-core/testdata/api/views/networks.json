@@ -430,6 +430,156 @@
         "text": "10.231.2.0/24 · no VMs"
       },
       "usedBy": []
+    },
+    {
+      "actions": [],
+      "badges": [],
+      "detail": {
+        "actions": [
+          {
+            "enabled": true,
+            "icon": "add",
+            "id": "new-tunnel",
+            "label": {
+              "key": "New Tunnel …",
+              "text": "New Tunnel …"
+            },
+            "method": "ui.show",
+            "params": {
+              "page": "tunnel",
+              "params": {}
+            }
+          }
+        ],
+        "info": [
+          {
+            "label": {
+              "key": "How",
+              "text": "How"
+            },
+            "value": {
+              "key": "A tunnel puts a VM's port on the localhost of another VM in a network with it, or of this computer. A Docker VM's published ports become tunnels for every other VM in its networks by themselves – switch off those you do not want. Changes count at once, also while the VMs run.",
+              "text": "A tunnel puts a VM's port on the localhost of another VM in a network with it, or of this computer. A Docker VM's published ports become tunnels for every other VM in its networks by themselves – switch off those you do not want. Changes count at once, also while the VMs run."
+            }
+          }
+        ],
+        "items": [
+          {
+            "actions": [
+              {
+                "enabled": true,
+                "icon": "pause",
+                "id": "off",
+                "label": {
+                  "key": "Switch Off",
+                  "text": "Switch Off"
+                },
+                "method": "tunnels.set",
+                "params": {
+                  "id": "t1",
+                  "on": false
+                }
+              },
+              {
+                "destructive": true,
+                "enabled": true,
+                "icon": "minus",
+                "id": "remove",
+                "label": {
+                  "key": "Remove",
+                  "text": "Remove"
+                },
+                "method": "tunnels.remove",
+                "params": {
+                  "id": "t1"
+                }
+              }
+            ],
+            "icon": "globe",
+            "id": "t1",
+            "lamp": {
+              "help": {
+                "key": "Open",
+                "text": "Open"
+              },
+              "state": "on"
+            },
+            "name": "research:8080",
+            "subtitle": {
+              "args": [
+                8080
+              ],
+              "key": "on localhost:%lld of this Mac",
+              "text": "on localhost:8080 of this Mac"
+            }
+          },
+          {
+            "actions": [
+              {
+                "enabled": true,
+                "icon": "apply",
+                "id": "on",
+                "label": {
+                  "key": "Switch On",
+                  "text": "Switch On"
+                },
+                "method": "tunnels.set",
+                "params": {
+                  "id": "auto:research:5432:work",
+                  "on": true
+                }
+              }
+            ],
+            "badges": [
+              {
+                "help": {
+                  "key": "Automatic: a port the Docker VM publishes",
+                  "text": "Automatic: a port the Docker VM publishes"
+                },
+                "icon": "refresh",
+                "id": "automatic",
+                "tone": "normal"
+              }
+            ],
+            "icon": "network",
+            "id": "auto:research:5432:work",
+            "lamp": {
+              "help": {
+                "key": "Switched off",
+                "text": "Switched off"
+              },
+              "state": "off"
+            },
+            "name": "research:5432 (db)",
+            "subtitle": {
+              "args": [
+                5432,
+                "work"
+              ],
+              "key": "on localhost:%lld of %@",
+              "text": "on localhost:5432 of work"
+            }
+          }
+        ]
+      },
+      "id": "tunnels",
+      "lamp": {
+        "help": {
+          "key": "A tunnel is open",
+          "text": "A tunnel is open"
+        },
+        "state": "on"
+      },
+      "name": "Tunnels",
+      "subtitle": {
+        "args": [
+          1,
+          2
+        ],
+        "key": "%lld open of %lld",
+        "text": "1 open of 2"
+      },
+      "usedBy": []
     }
   ],
   "title": {

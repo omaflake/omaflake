@@ -28,6 +28,7 @@ mod camera;
 mod clip;
 mod connector;
 mod diagnose;
+mod docker;
 mod forward;
 mod h264;
 mod midi;
@@ -145,6 +146,9 @@ struct Welcome {
     /// Ports of other VMs on this VM's localhost (feature "forward", plan B180)
     #[serde(default)]
     forwards: Vec<forward::Forward>,
+    /// Ports of this VM passed on to its localhost (feature "relay", plan B224)
+    #[serde(default)]
+    relays: Vec<forward::Relay>,
 }
 
 /// What this agent offers in its hello; the Mac enables a subset in its welcome. macOS guests keep their clipboard
@@ -152,7 +156,12 @@ struct Welcome {
 /// camera (plan B169), MIDI and the diagnosis. The diagnosis is offered always, on every guest kind (plan B162)
 fn offered(midi: bool) -> Vec<&'static str> {
     // Ports of other VMs on localhost (plan B180) – every guest kind
-    let mut f = vec!["status", "diagnose", "forward"];
+    // Tunnels into this VM (plan B224): services on localhost reached from the network or the Mac
+    let mut f = vec!["status", "diagnose", "forward", "relay"];
+    // A Docker VM reports its published ports (plan B224)
+    if docker::available() {
+        f.push("docker");
+    }
     if cfg!(target_os = "linux") {
         f.push("clipboard");
     }
@@ -208,8 +217,11 @@ struct Agent {
     /// macOS: OBS's scene collection for the camera (obs.rs), as last looked at
     obs: Option<obs::State>,
     obs_renderer: Option<obs::Renderer>,
-    /// The ports forwarded from localhost (plan B180)
+    /// The tunnels' listeners: forwards to other VMs, relays to localhost (plan B180, B224)
     forwards: forward::Forwards,
+    /// Docker's published ports (feature "docker", plan B224), and what the Mac was told last
+    docker: Option<docker::Watch>,
+    ports_sent: Option<Vec<docker::Port>>,
     /// Why there is no MIDI here (Midi::new failed), for the diagnosis
     midi_error: Option<String>,
     /// MIDI endpoints mirrored from the Mac's list and the names that failed, as last reported to the Mac
@@ -254,7 +266,13 @@ impl Agent {
         self.welcomed = true;
         self.features = w.features;
         let forwards = if self.enabled("forward") { w.forwards } else { vec![] };
-        self.forwards.set(&forwards, log);
+        let relays = if self.enabled("relay") { w.relays } else { vec![] };
+        self.forwards.set(&forwards, &relays, log);
+        // Its ports again after every welcome: the Mac may have restarted
+        self.ports_sent = None;
+        if self.enabled("docker") && self.docker.is_none() {
+            self.docker = Some(docker::Watch::start(log));
+        }
         self.next_status = Instant::now();
         // What is on for this VM, for the guest's own tools (e.g. the lab recipe's "omaflake Test")
         let _ = std::fs::write(WELCOME_FILE, serde_json::json!({ "features": self.features }).to_string());
@@ -827,6 +845,24 @@ impl Agent {
             cam.keep_fresh(now);
         }
         self.diagnose_tick();
+        self.ports_tick();
+    }
+
+    /// Tells the Mac the Docker VM's published ports when they changed (plan B224)
+    fn ports_tick(&mut self) {
+        if !self.enabled("docker") {
+            return;
+        }
+        let Some(now) = self.docker.as_ref().and_then(docker::Watch::now) else { return };
+        if self.ports_sent.as_ref() == Some(&now) {
+            return;
+        }
+        log(&format!(
+            "published ports: {}",
+            now.iter().map(|p| format!("{} ({})", p.port, p.container)).collect::<Vec<_>>().join(", ")
+        ));
+        self.send(MSG_PORTS, &serde_json::json!({ "ports": now }));
+        self.ports_sent = Some(now);
     }
 }
 
@@ -960,6 +996,8 @@ fn main() {
         obs: None,
         obs_renderer: None,
         forwards: forward::Forwards::default(),
+        docker: None,
+        ports_sent: None,
         midi_error,
         midi_state: (0, vec![]),
         diag_queue: VecDeque::new(),

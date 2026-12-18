@@ -154,6 +154,34 @@ public final class ControlServer: @unchecked Sendable {
         }
     }
 
+    /// `{"command": "tunnels", "forwards", "relays", "host"?}` from the core (plan B224): the agent's lists, sent with a
+    /// new welcome; `host` – `[{"port", "to": "<address>:<port>"}]`, listeners on the Mac's 127.0.0.1 – goes to
+    /// `hostTunnels` (macOS guests; for a NixOS guest they are QEMU's and the core leaves the list empty)
+    public static func tunnels(_ link: AgentLink?, _ request: ControlMessage, host hostTunnels: HostTunnels?) -> [String: Any] {
+        func list<T: Decodable>(_ key: String, _ type: T.Type) -> [T]? {
+            let raw = request.object[key] ?? []
+            guard JSONSerialization.isValidJSONObject(["v": raw]),
+                  let data = try? JSONSerialization.data(withJSONObject: raw is NSNull ? [] : raw) else { return nil }
+            return try? JSONDecoder().decode([T].self, from: data)
+        }
+        guard let forwards = list("forwards", AgentForward.self), let relays = list("relays", AgentRelay.self),
+              let host = list("host", AgentForward.self) else {
+            return ["error": "tunnels needs lists of forwards, relays and host"]
+        }
+        var answer: [String: Any] = [:]
+        if let hostTunnels {
+            answer["host"] = hostTunnels.set(host)
+        } else if !host.isEmpty {
+            answer["host"] = ["error": "tunnels from this computer are QEMU's here"]
+        }
+        guard let link else {
+            answer["tunnels"] = "this VM runs without the omaflake agent"
+            return answer
+        }
+        answer["tunnels"] = link.setTunnels(forwards: forwards, relays: relays) ? "sent" : "with the first welcome"
+        return answer
+    }
+
     /// The answer to a command this server does not know
     public static func unknown(_ command: String, available: [String]) -> [String: String] {
         ["error": "Unknown command \(command); available: \(available.joined(separator: ", "))"]

@@ -217,8 +217,8 @@ impl VzBackend {
         if c.midi_on() {
             args.push("--midi".into());
         }
-        // Ports of other VMs on its localhost, over the agent (plan B180)
-        for f in crate::networks::Networks::new(self.paths.clone()).forward_targets(c) {
+        // Its tunnels to other VMs from the first welcome (plan B224); the core sends the rest once it runs
+        for f in crate::tunnel_runtime::forwards_at_start(&self.paths, c) {
             args.extend(["--forward".into(), f.argument()]);
         }
         // Camera: over the agent from images of 0.7.5 on (plan B169), the port org.omaflake.camera for older ones

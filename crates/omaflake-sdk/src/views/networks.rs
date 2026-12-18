@@ -87,6 +87,23 @@ pub struct GraphFlow {
     pub bytes: u64,
 }
 
+/// The form `tunnel` (plan B224): what is chosen so far
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct TunnelValues {
+    pub from: Option<String>,
+    pub to: Option<String>,
+    /// Numbers as the form sends them (also as text)
+    pub port: Option<serde_json::Value>,
+    #[serde(rename = "toPort")]
+    pub to_port: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct TunnelParams {
+    #[serde(default)]
+    pub values: TunnelValues,
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct NetworkValues {
     pub name: Option<String>,

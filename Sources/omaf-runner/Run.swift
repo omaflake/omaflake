@@ -53,6 +53,8 @@ final class RunController: NSObject, NSApplicationDelegate, NSWindowDelegate, VZ
     private var clipboard: ClipboardBridge?
     private var camera: CameraBridge?
     private var agent: AgentLink?
+    /// Tunnels from this Mac into the guest (plan B224): listeners on 127.0.0.1 → the guest's NAT address
+    private let hostTunnels = HostTunnels(log: { text in log(text) })
     /// The developer's vsock check (plan B174), when ~/.omaflake/developer/vsock-bench exists
     private var vsockBench: VsockBench?
     /// omaflake Sound (plan B209): the guest's sound over vsock, when the VM has sound
@@ -236,6 +238,8 @@ final class RunController: NSObject, NSApplicationDelegate, NSWindowDelegate, VZ
         let command = request.object["command"] as? String ?? ""
         if command == "diagnose" {
             ControlServer.diagnose(agent, request, reply: reply)
+        } else if command == "tunnels" {
+            reply(ControlServer.tunnels(agent, request, host: hostTunnels))
         } else if ["type", "key", "click", "screen"].contains(command) {
             robotCommand(command, request.object["args"] as? [String: Any] ?? [:], reply: reply)
         } else {

@@ -142,6 +142,61 @@ struct AgentProtocolTests {
         #expect(!ow.features.contains("forward") && ow.forwards == nil)
     }
 
+    /// Tunnels while the VM runs (plan B224): a new list goes out as a second welcome with forwards and relays; a
+    /// Docker VM's published ports are kept, cleaned and sorted, once per change
+    @Test func tunnelsAndPublishedPorts() throws {
+        let offers = #"{"agent":"0.9.7","protocol":{"min":1,"max":1},"os":"linux","features":["status","forward","relay","docker"]}"#
+        let h = try Harness()
+        #expect(!h.link.setTunnels(forwards: [], relays: []))   // no welcome yet: the lists go with the first
+        #expect(h.send(.hello, offers))
+        let first = try JSONDecoder().decode(AgentWelcome.self, from: try #require(h.reply().first).payload)
+        #expect(first.features == ["docker", "forward", "relay", "status"] && first.forwards == nil && first.relays == nil)
+        #expect(h.link.setTunnels(forwards: [AgentForward(port: 5432, to: "10.231.1.10:5432")],
+                                  relays: [AgentRelay(address: "10.231.1.11", port: 8080)]))
+        let again = try JSONDecoder().decode(AgentWelcome.self, from: try #require(h.reply().first).payload)
+        #expect(again.forwards == [AgentForward(port: 5432, to: "10.231.1.10:5432")])
+        #expect(again.relays == [AgentRelay(address: "10.231.1.11", port: 8080)])
+        #expect(h.send(.ports, #"{"ports":[{"port":8080,"address":"0.0.0.0","container":"web\u001b"},{"port":0,"address":"x","container":"y"},{"port":5432,"address":"127.0.0.1","container":"db"}]}"#))
+        let state = try #require(AgentState.load(h.stateFile))
+        #expect(state.published == [AgentPort(port: 5432, address: "127.0.0.1", container: "db"),
+                                    AgentPort(port: 8080, address: "0.0.0.0", container: "web")])
+    }
+
+    /// Tunnels from the Mac (plan B224): localhost:<port> reaches the target; a port out of the list closes
+    @Test func hostTunnels() throws {
+        let target = try #require(try? HostTunnels.listen(0).get())
+        defer { close(target) }
+        var addr = sockaddr_in()
+        var len = socklen_t(MemoryLayout<sockaddr_in>.size)
+        _ = withUnsafeMutablePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(target, $0, &len) } }
+        let targetPort = Int(UInt16(bigEndian: addr.sin_port))
+        Thread.detachNewThread {
+            let c = accept(target, nil, nil)
+            var b = [UInt8](repeating: 0, count: 5)
+            _ = read(c, &b, 5)
+            _ = write(c, "echo:" + String(decoding: b, as: UTF8.self), 10)
+            close(c)
+        }
+        // A free port for the tunnel
+        let probe = try #require(try? HostTunnels.listen(0).get())
+        _ = withUnsafeMutablePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(probe, $0, &len) } }
+        let port = Int(UInt16(bigEndian: addr.sin_port))
+        close(probe)
+        let tunnels = HostTunnels()
+        #expect(tunnels.set([AgentForward(port: port, to: "127.0.0.1:\(targetPort)")]) == ["\(port)": "open"])
+        let c = try HostTunnels.connect(to: "127.0.0.1:\(port)")
+        _ = write(c, "hello", 5)
+        var back = [UInt8](repeating: 0, count: 10)
+        var got = 0
+        while got < 10 { let n = back.withUnsafeMutableBytes { read(c, $0.baseAddress! + got, 10 - got) }; if n <= 0 { break }; got += n }
+        close(c)
+        #expect(String(decoding: back, as: UTF8.self) == "echo:hello")
+        tunnels.set([])
+        #expect(tunnels.ports.isEmpty)
+        Thread.sleep(forTimeInterval: 0.2)
+        #expect((try? HostTunnels.connect(to: "127.0.0.1:\(port)")).map { close($0); return true } == nil)
+    }
+
     @Test func noCommonVersion() throws {
         let h = try Harness()
         #expect(h.send(.hello, #"{"agent":"9.0","protocol":{"min":7,"max":8}}"#))

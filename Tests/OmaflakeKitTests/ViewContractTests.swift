@@ -268,7 +268,7 @@ extension APIContractTests {
             "networks": {
                 // Networks between VMs (plan B170): the credentials' list and the graph
                 guard case .networks(let p) = try page("networks", as: "networks") else { throw Unexpected() }
-                #expect(p.list.title.key == "Networks" && p.list.rows.map(\.id) == ["dev", "lab"])
+                #expect(p.list.title.key == "Networks" && p.list.rows.map(\.id) == ["dev", "lab", "tunnels"])
                 #expect(p.list.rows[0].detail.actions.map(\.method).last == "networks.remove")
                 #expect(p.graph.networks.map(\.id) == ["dev", "lab"] && p.graph.networks[0].running)
                 #expect(p.graph.links.contains { $0.vm == "research" && $0.to == "dev" && $0.active && $0.bytes == 15000 })

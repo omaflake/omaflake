@@ -166,6 +166,105 @@ fn row(ctx: &Ctx, info: &NetworkInfo) -> CredentialRow {
     }
 }
 
+/// "This Mac" / "This computer"
+fn host_name(ctx: &Ctx) -> Text {
+    Text::new(if ctx.host == HostOs::Macos { "This Mac" } else { "This computer" })
+}
+
+/// Where a tunnel opens: "on localhost:8080 of this Mac" / "… of research"
+fn opens(ctx: &Ctx, t: &omaflake_sdk::types::TunnelDto) -> Text {
+    match (t.from == omaflake_sdk::networks::HOST, ctx.host == HostOs::Macos) {
+        (true, true) => tf!("on localhost:%lld of this Mac", t.port as i64),
+        (true, false) => tf!("on localhost:%lld of this computer", t.port as i64),
+        (false, _) => tf!("on localhost:%lld of %@", t.port as i64, t.from.as_str()),
+    }
+}
+
+/// A tunnel as a line of the row "Tunnels" (plan B224): lamp (green: open, orange: it cannot open, grey: off), what
+/// it connects, and switching it on and off or removing it
+fn tunnel_item(ctx: &Ctx, t: &omaflake_sdk::types::TunnelDto) -> DetailItem {
+    let (lamp, why) = match t.state.as_str() {
+        "open" => (Lamp::new(LampState::On, "Open"), None),
+        "off" => (Lamp::new(LampState::Off, "Switched off"), None),
+        "conflict" => (
+            Lamp::new(LampState::Attention, "Its port is taken"),
+            Some(Text::new("its port is taken there by another tunnel")),
+        ),
+        _ => (
+            Lamp::new(LampState::Attention, "No shared network"),
+            Some(tf!("%@ and %@ share no network", t.from.as_str(), t.to.as_str())),
+        ),
+    };
+    let what = opens(ctx, t);
+    let subtitle = match why {
+        Some(why) => tf!("%@ · %@", what, why),
+        None => what,
+    };
+    let mut actions = vec![if t.on {
+        Action::call("off", Text::new("Switch Off"), Some("pause"), "tunnels.set", json!({"id": t.id, "on": false}))
+    } else {
+        Action::call("on", Text::new("Switch On"), Some("apply"), "tunnels.set", json!({"id": t.id, "on": true}))
+    }];
+    if !t.auto {
+        actions.push(
+            Action::call("remove", Text::new("Remove"), Some("minus"), "tunnels.remove", json!({"id": t.id}))
+                .destructive(),
+        );
+    }
+    DetailItem {
+        id: t.id.clone(),
+        // Its port in that VM, and the container behind it
+        name: match &t.container {
+            Some(c) => format!("{}:{} ({c})", t.to, t.to_port),
+            None => format!("{}:{}", t.to, t.to_port),
+        },
+        icon: if t.from == omaflake_sdk::networks::HOST { "globe" } else { "network" }.into(),
+        lamp,
+        subtitle,
+        badges: if t.auto {
+            vec![Badge::new(
+                "automatic",
+                "refresh",
+                Text::new("Automatic: a port the Docker VM publishes"),
+                Tone::Normal,
+            )]
+        } else {
+            vec![]
+        },
+        actions,
+    }
+}
+
+/// The row "Tunnels" (plan B224): every tunnel, and "New Tunnel …"
+fn tunnels_row(ctx: &Ctx) -> CredentialRow {
+    let open = ctx.tunnels.iter().filter(|t| t.state == "open").count();
+    let subtitle = match ctx.tunnels.len() {
+        0 => Text::new("A VM's port on the localhost of another VM or of this computer"),
+        n => tf!("%lld open of %lld", open as i64, n as i64),
+    };
+    let new = Action::show("new-tunnel", Text::new("New Tunnel …"), Some("add"), "tunnel", json!({}));
+    CredentialRow {
+        id: "tunnels".into(),
+        name: "Tunnels".into(),
+        lamp: Lamp::new(if open > 0 { LampState::On } else { LampState::Off }, "A tunnel is open"),
+        subtitle,
+        badges: vec![],
+        used_by: vec![],
+        actions: vec![],
+        detail: CredentialDetail {
+            info: vec![InfoLine::new(
+                "How",
+                Text::new(
+                    "A tunnel puts a VM's port on the localhost of another VM in a network with it, or of this computer. A Docker VM's published ports become tunnels for every other VM in its networks by themselves – switch off those you do not want. Changes count at once, also while the VMs run.",
+                ),
+            )],
+            items: ctx.tunnels.iter().map(|t| tunnel_item(ctx, t)).collect(),
+            add: None,
+            actions: vec![new],
+        },
+    }
+}
+
 /// The graph: every VM (with its NAT to the host) and every network (with its members)
 pub(crate) fn graph(ctx: &Ctx) -> NetworkGraph {
     let host = Text::new(if ctx.host == HostOs::Macos { "This Mac" } else { "This computer" });
@@ -234,7 +333,13 @@ pub(crate) fn page(ctx: &Ctx) -> NetworksPage {
             intro: Text::new(
                 "Networks between VMs: each VM in a network gets a second network card there and reaches the network's other VMs – NixOS and macOS alike, e.g. one VM with services for several others. Its own network (SSH, the internet) stays as it is. Add a VM by drawing a line from it to a network in the picture, or with “Add VM” under the network; × on a line or “Take Out” on its line takes it out. A running NixOS VM changes at once, a macOS VM at its next start.",
             ),
-            rows: ctx.networks.iter().map(|n| row(ctx, n)).collect(),
+            // The networks, then the tunnels through them (plan B224)
+            rows: ctx
+                .networks
+                .iter()
+                .map(|n| row(ctx, n))
+                .chain((!ctx.networks.is_empty() || !ctx.tunnels.is_empty()).then(|| tunnels_row(ctx)))
+                .collect(),
             add: Action::show("add", Text::new("New Network …"), Some("add"), "network", json!({})).primary(),
             footer: Text::new(
                 "Networks stay on this computer. omaflake runs each network's switch itself – no administrator rights, nothing reaches the network from outside. Every VM in a network can reach every service the others offer there.",
@@ -274,6 +379,96 @@ pub(crate) fn network_page(ctx: &Ctx, p: &NetworkParams) -> CredentialPage {
         fields: vec![field],
         locked: None,
         actions: vec![Action::call("cancel", Text::new("Cancel"), None, "ui.back", json!({})), create],
+    }
+}
+
+/// A port number from the form (a number or a text)
+fn port_value(v: &Option<serde_json::Value>) -> Option<u16> {
+    match v.as_ref()? {
+        serde_json::Value::Number(n) => n.as_u64().and_then(|n| u16::try_from(n).ok()),
+        serde_json::Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    }
+}
+
+/// `tunnel`: a new tunnel – from (a VM or this computer), to (a VM), its port there and here (plan B224)
+pub(crate) fn tunnel_page(ctx: &Ctx, p: &TunnelParams) -> CredentialPage {
+    let v = &p.values;
+    let vm_choice = |name: &str| {
+        let kind = ctx.vms.iter().find(|v| v.name == name).map(|v| v.kind);
+        Choice::new(json!(name), Text::verbatim(name.to_string())).icon(if kind == Some(GuestKind::Macos) {
+            "macos"
+        } else {
+            "nixos"
+        })
+    };
+    let to = v.to.clone().or_else(|| ctx.vms.first().map(|v| v.name.clone())).unwrap_or_default();
+    let from = v.from.clone().unwrap_or_else(|| omaflake_sdk::networks::HOST.to_string());
+    let to_port = port_value(&v.to_port);
+    let port = port_value(&v.port).or(to_port);
+    let mut to_field = Field::new("to", FieldKind::Choice, Text::new("VM"), json!(to))
+        .param("to")
+        .value_param("to")
+        .help(Text::new("The VM whose port it is."));
+    to_field.choices = ctx.vms.iter().map(|v| vm_choice(&v.name)).collect();
+    if ctx.vms.is_empty() {
+        to_field.error = Some(Text::new("There is no VM yet"));
+    }
+    let mut to_port_field = Field::new("toPort", FieldKind::Number, Text::new("Its port"), json!(to_port))
+        .param("toPort")
+        .value_param("toPort")
+        .range(1, 65535, 1)
+        .help(Text::new("The port the service listens on in that VM, e.g. 5432."));
+    to_port_field.placeholder = Some(Text::verbatim("5432"));
+    if to_port.is_none() {
+        to_port_field.error = Some(Text::new("A port from 1 to 65535"));
+    }
+    let mut from_field = Field::new("from", FieldKind::Choice, Text::new("On localhost of"), json!(from))
+        .param("from")
+        .value_param("from")
+        .help(Text::new("Where the port opens: this computer, or a VM in a network with that VM."));
+    from_field.choices =
+        std::iter::once(Choice::new(json!(omaflake_sdk::networks::HOST), host_name(ctx)).icon("globe"))
+            .chain(ctx.vms.iter().filter(|v| v.name != to).map(|v| vm_choice(&v.name)))
+            .collect();
+    if from == to {
+        from_field.error = Some(Text::new("A tunnel goes from one VM to another (or from this computer)"));
+    } else if from != omaflake_sdk::networks::HOST
+        && !ctx.networks.iter().any(|n| n.network.members.contains_key(&from) && n.network.members.contains_key(&to))
+    {
+        from_field.error = Some(tf!("%@ and %@ share no network – add both to one first", from.as_str(), to.as_str()));
+    }
+    let mut port_field = Field::new("port", FieldKind::Number, Text::new("Port there"), json!(port))
+        .param("port")
+        .value_param("port")
+        .range(1, 65535, 1)
+        .help(Text::new("The port on that localhost – the same as the VM's unless it is taken there."));
+    port_field.placeholder = to_port.map(|p| Text::verbatim(p.to_string()));
+    if let Some(port) = port
+        && let Some(t) = ctx.tunnels.iter().find(|t| t.from == from && t.port == port && t.on && !t.auto)
+    {
+        port_field.error = Some(tf!("Port %@ is taken by tunnel %@ already", port.to_string().as_str(), t.id.as_str()));
+    }
+    let error = [&to_field, &to_port_field, &from_field, &port_field].iter().find_map(|f| f.error.clone());
+    let add = Action::call(
+        "add",
+        Text::new("Add"),
+        Some("add"),
+        "tunnels.add",
+        json!({"from": from, "to": to, "port": port, "toPort": to_port}),
+    )
+    .then(Then::Back)
+    .enabled_if(error.is_none(), error)
+    .primary();
+    CredentialPage {
+        title: Text::new("New Tunnel"),
+        id: None,
+        intro: Text::new(
+            "A VM's port on the localhost of this computer or of another VM: localhost:<port there> reaches the service in that VM – also one that listens on its own localhost only. Counts at once.",
+        ),
+        fields: vec![to_field, to_port_field, from_field, port_field],
+        locked: None,
+        actions: vec![Action::call("cancel", Text::new("Cancel"), None, "ui.back", json!({})), add],
     }
 }
 

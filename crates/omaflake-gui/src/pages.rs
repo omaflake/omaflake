@@ -2329,6 +2329,7 @@ pub mod tests {
             "networks" => "networks",
             "network" => "network",
             "networkMember" => "networkMember",
+            "tunnel" => "tunnel",
             "volumes" => "volumes",
             "volume" => "volume",
             "volumeMount" => "volumeMount",
