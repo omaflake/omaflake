@@ -19,6 +19,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   app) – and could be started a second time. omaflake now recognizes it by its process name.
 - The New VM form shows the value of every number field – the runners per organisation of a GitHub runner VM and
   modules' numbers showed only their title.
+- omaflake Sound's microphone in macOS VMs: fewer gaps – its buffer starts at 20 ms, grows up to 80 ms after a gap and
+  shrinks again only after five quiet minutes, not after 30 seconds.
 
 ## [0.9.6] – 2026-12-18
 

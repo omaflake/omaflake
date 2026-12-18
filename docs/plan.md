@@ -556,6 +556,24 @@ OPEN where it is described:
    script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
    end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
+**B223 (2026-12-18, the maintainer: B209's microphone gaps for 0.9.7): the gaps' causes.** *Measured* in a throwaway
+VM of the `music` image (SIP on, 4 cores, the Mac running a second macOS VM and a NixOS VM): a probe app in the
+guest's session records the default input for 5 minutes and counts runs of exact zeros of at least 1 ms (a real
+microphone never gives exact zeros, so no tone is needed; over SSH TCC gives silence, as an app it records); a
+diagnostic build logged each time the plug-in's ring ran empty (fill, target, the time since the last packet) and the
+runner the longest interval between the Mac's input callbacks and any zero runs before and after converting to
+48 kHz. *Found:* (1) the runner sends no zeros; the Mac's input calls come every 11.6 ms (512 frames at 44.1 kHz),
+the longest interval per 10 s 12–57 ms. (2) Most gaps (about 50 in 5 minutes, 12–25 ms, one guest IO cycle) are
+CoreAudio overloads in the guest ("skipping cycle due to overload" – the IO thread woke a cycle late); Apple's
+"Apple Virtual Sound Device" in the same VM has them too (18 gaps and 23 overloads in 2 minutes) – the VM's
+scheduling, not omaflake's path. (3) omaflake's own share: the plug-in's ring ran empty 7 times in 5 minutes – its
+target started at 10 ms and shrank 5 ms after each 30 s without a gap, so it ran empty again (the Mac paused 21–25 ms
+before each). *Fixed:* the target starts at 20 ms (a Mac IO cycle and one of the guest's), grows by 10 ms up to 80 ms,
+shrinks only after 5 minutes without; the input latency the device reports is the new 20 ms. *Checked* (the same VM,
+5 minutes): the ring ran empty twice, both in the first 4 seconds, then not again. *OPEN:* the guest's overloads –
+fewer cores busy on the Mac, more for the VM, or a larger IO buffer chosen by the app (Teams' own) might help; not
+omaflake's to fix. Goes out with 0.9.7.
+
 **B222 (2026-12-18, found by the maintainer): the runners per organisation showed no number.** *Cause:* the macOS
 app's New VM form draws a number field's value only through a label that names it ("CPU cores: %lld", one
 argument); other labels – a runner count per organisation ("%@ – runners in %@") and a module's own number field –
