@@ -242,6 +242,7 @@ impl Server {
             }
             "networks.remove" => {
                 crate::networks::Networks::new(self.paths()).remove(&params::<NetworkName>(p)?.name).map_err(err)?;
+                self.tunnels_changed();
                 self.poke();
                 Answer::of(Value::Null)
             }
@@ -264,6 +265,7 @@ impl Server {
                     }
                 };
                 self.refresh_ssh_trust(&p.network, None);
+                self.tunnels_changed();
                 self.poke();
                 Answer::of(json!({"address": address.to_string(), "now": now}))
             }
@@ -278,6 +280,38 @@ impl Server {
                 }
                 networks.leave(&p.network, &p.vm).map_err(err)?;
                 self.refresh_ssh_trust(&p.network, Some(&p.vm));
+                self.tunnels_changed();
+                self.poke();
+                Answer::of(Value::Null)
+            }
+            // Tunnels (plan B224): made by hand, or a Docker VM's published ports switched on and off
+            "tunnels.list" => Answer::of(tunnel_dtos(&self.paths()).map_err(err)?),
+            "tunnels.add" => {
+                let p: TunnelNew = params(p)?;
+                let store = crate::instance_store::InstanceStore::new(self.paths(), "qemu-img");
+                for vm in [&p.from, &p.to].into_iter().filter(|v| v.as_str() != omaflake_sdk::networks::HOST) {
+                    if !store.exists(vm) {
+                        return Err(err(crate::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", vm)));
+                    }
+                }
+                let t = crate::networks::Networks::new(self.paths())
+                    .add_tunnel(&p.from, &p.to, p.port, p.to_port.unwrap_or(p.port))
+                    .map_err(err)?;
+                self.tunnels_changed();
+                self.poke();
+                Answer::of(t)
+            }
+            "tunnels.remove" => {
+                let p: TunnelId = params(p)?;
+                crate::networks::Networks::new(self.paths()).remove_tunnel(&p.id).map_err(err)?;
+                self.tunnels_changed();
+                self.poke();
+                Answer::of(Value::Null)
+            }
+            "tunnels.set" => {
+                let p: TunnelOn = params(p)?;
+                crate::networks::Networks::new(self.paths()).set_tunnel(&p.id, p.on).map_err(err)?;
+                self.tunnels_changed();
                 self.poke();
                 Answer::of(Value::Null)
             }
@@ -1561,19 +1595,6 @@ impl Server {
             }
             if let Some(v) = p.midi {
                 c.midi = Some(v);
-            }
-            if let Some(v) = &p.forwards {
-                let text = v.as_str().unwrap_or_default();
-                c.forwards = crate::models::PortForward::parse_list(text).map_err(|item| {
-                    vm_err!(
-                        codes::UNSUPPORTED_SYSTEM,
-                        "\"{}\" is no port: <port>=<vm>[:<port>], e.g. 5432=db:5432",
-                        item
-                    )
-                })?;
-                if let Some(f) = c.forwards.iter().find(|f| f.vm == c.name) {
-                    return Err(vm_err!(codes::UNSUPPORTED_SYSTEM, "{} cannot forward to itself", f.vm));
-                }
             }
             backends.store.save(&c)?;
             Ok(backends.backend_for(&c).is_ok_and(|b| b.status(&c) == VmStatus::Running))
@@ -4330,15 +4351,27 @@ struct SetParams {
     /// Only larger, while stopped (plan B164)
     #[serde(default, rename = "diskGb", alias = "diskGB")]
     disk_gb: Option<u32>,
-    /// Ports of other VMs on its localhost, "5432=db:5432, 8080=web" (plan B180); from the next start. Given as
-    /// null or "" (an emptied field): none
-    #[serde(default, deserialize_with = "given")]
-    forwards: Option<Value>,
 }
 
-/// A param that was given, also as null (Some(Null)) – absent stays None
-fn given<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Value>, D::Error> {
-    Value::deserialize(d).map(Some)
+#[derive(Deserialize)]
+struct TunnelNew {
+    from: String,
+    to: String,
+    port: u16,
+    /// Default: `port`
+    #[serde(default, rename = "toPort")]
+    to_port: Option<u16>,
+}
+
+#[derive(Deserialize)]
+struct TunnelId {
+    id: String,
+}
+
+#[derive(Deserialize)]
+struct TunnelOn {
+    id: String,
+    on: bool,
 }
 
 #[derive(Deserialize)]
@@ -4477,6 +4510,31 @@ pub(crate) fn locale_dtos(paths: &Paths) -> Vec<LocaleDto> {
 }
 
 /// `networks.list` (plan B170): every network, its members and – while its switch runs – their traffic
+/// The tunnels with their states (plan B224); B180's forwards become tunnels first
+pub(crate) fn tunnel_dtos(paths: &Paths) -> crate::error::Result<Vec<omaflake_sdk::types::TunnelDto>> {
+    let networks = crate::networks::Networks::new(paths.clone());
+    crate::tunnel_runtime::adopt_forwards(
+        &crate::instance_store::InstanceStore::new(paths.clone(), "qemu-img"),
+        &networks,
+    )?;
+    let resolved = networks.resolve(&crate::tunnel_runtime::published(paths))?;
+    Ok(resolved
+        .into_iter()
+        .map(|r| omaflake_sdk::types::TunnelDto {
+            auto: r.tunnel.is_auto(),
+            state: serde_json::to_value(r.state).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
+            id: r.tunnel.id,
+            from: r.tunnel.from,
+            to: r.tunnel.to,
+            port: r.tunnel.port,
+            to_port: r.tunnel.to_port,
+            on: r.tunnel.on,
+            container: r.container,
+            network: r.network,
+        })
+        .collect())
+}
+
 pub(crate) fn network_dtos(paths: &Paths) -> Vec<NetworkDto> {
     super::views::network_infos(paths)
         .into_iter()

@@ -17,6 +17,7 @@
 pub mod live;
 pub mod packets;
 pub mod switch;
+pub mod tunnels;
 
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
@@ -42,7 +43,8 @@ pub const LAST_HOST: u8 = 254;
 /// The most networks a VM joins (QEMU: one fixed PCI slot each, `qemu_command::slot::NETWORKS`)
 pub const MAX_PER_VM: usize = 4;
 
-static NETWORKS_STEPS: [Step; 1] = [|_| Ok(())];
+// v2 (plan B224): tunnels and the automatic ones switched off – new fields, nothing to change
+static NETWORKS_STEPS: [Step; 2] = [|_| Ok(()), |_| Ok(())];
 
 /// (network number, host number) of a MAC on one of omaflake's networks
 pub fn parse_member_mac(mac: &Mac) -> Option<(u8, u8)> {
@@ -65,6 +67,12 @@ pub struct Attachment {
 struct NetworksFile {
     #[serde(default)]
     networks: Vec<Network>,
+    /// Tunnels made by hand (plan B224)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    tunnels: Vec<omaflake_sdk::networks::Tunnel>,
+    /// Automatic tunnels switched off, by id
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    off: Vec<String>,
 }
 
 /// The networks of a data folder
@@ -74,7 +82,7 @@ pub struct Networks {
 }
 
 impl Networks {
-    /// Schema `networks`; version 1 is the first
+    /// Schema `networks`; version 1 is the first, 2 adds tunnels (plan B224)
     pub const FILE_FORMAT: FileFormat = FileFormat::new("networks", "networks.json", 1, &NETWORKS_STEPS);
 
     pub fn new(paths: Paths) -> Networks {
@@ -113,16 +121,27 @@ impl Networks {
     // MARK: The file
 
     pub fn list(&self) -> Result<Vec<Network>> {
-        let Ok(data) = std::fs::read(self.file()) else { return Ok(vec![]) };
-        let (file, _): (NetworksFile, bool) = Self::FILE_FORMAT.decode(&data)?;
-        Ok(file.networks)
+        Ok(self.read()?.networks)
     }
 
-    fn save(&self, networks: Vec<Network>) -> Result<()> {
-        let file = self.file();
-        Self::FILE_FORMAT.check_writable(&file)?;
+    fn read(&self) -> Result<NetworksFile> {
+        let Ok(data) = std::fs::read(self.file()) else { return Ok(NetworksFile::default()) };
+        let (file, _): (NetworksFile, bool) = Self::FILE_FORMAT.decode(&data)?;
+        Ok(file)
+    }
+
+    fn write(&self, file: &NetworksFile) -> Result<()> {
+        let path = self.file();
+        Self::FILE_FORMAT.check_writable(&path)?;
         std::fs::create_dir_all(&self.paths.root).with_path(&self.paths.root)?;
-        write_atomic(&file, &Self::FILE_FORMAT.encode(&NetworksFile { networks })?)
+        write_atomic(&path, &Self::FILE_FORMAT.encode(file)?)
+    }
+
+    /// The networks, the tunnels kept as they are
+    fn save(&self, networks: Vec<Network>) -> Result<()> {
+        let mut file = self.read()?;
+        file.networks = networks;
+        self.write(&file)
     }
 
     pub fn get(&self, name: &str) -> Result<Network> {
@@ -253,14 +272,18 @@ impl Networks {
         Ok(())
     }
 
-    /// A VM is gone: out of every network (`InstanceStore::remove`)
+    /// A VM is gone: out of every network and its tunnels, both ways, gone (`InstanceStore::remove`)
     pub fn forget_vm(&self, vm: &str) -> Result<()> {
-        let mut all = self.list()?;
+        let mut file = self.read()?;
         let mut changed = false;
-        for n in &mut all {
+        for n in &mut file.networks {
             changed |= n.members.remove(vm).is_some();
         }
-        if changed { self.save(all) } else { Ok(()) }
+        let before = (file.tunnels.len(), file.off.len());
+        file.tunnels.retain(|t| t.from != vm && t.to != vm);
+        file.off.retain(|id| !tunnels::auto_involves(id, vm));
+        changed |= before != (file.tunnels.len(), file.off.len());
+        if changed { self.write(&file) } else { Ok(()) }
     }
 
     // MARK: The switch
@@ -414,7 +437,7 @@ mod tests {
         assert!(n.remove("ops").is_err());
         assert_eq!(n.create("lab").unwrap().number, 2, "a free network number is reused");
         let text = std::fs::read_to_string(n.file()).unwrap();
-        assert!(text.contains("https://omaflake.dev/schema/networks/v1.json"), "{text}");
+        assert!(text.contains("https://omaflake.dev/schema/networks/v2.json"), "{text}");
     }
 
     #[test]

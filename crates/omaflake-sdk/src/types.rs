@@ -457,9 +457,6 @@ pub struct Vm {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub latest_image: Option<String>,
     pub upgradable: bool,
-    /// Ports of other VMs on its localhost, "5432=db:5432, 8080=web" (plan B180); "" for none
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub forwards: String,
     /// Its modules' values (plan B206): what they ask for, what was given, whether the VM has it
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub modules: Vec<VmModuleDto>,
@@ -1575,6 +1572,27 @@ pub struct NetworkDto {
     pub members: Vec<NetworkMemberDto>,
 }
 
+/// A tunnel (plan B224) as `tunnels.list` gives it: made by hand, or automatic from a Docker VM's published ports
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TunnelDto {
+    pub id: String,
+    /// A VM, or "mac" – this computer
+    pub from: String,
+    pub to: String,
+    pub port: u16,
+    pub to_port: u16,
+    pub on: bool,
+    /// "open", "off", "conflict" (its port is taken on that side) or "noNetwork" (the VMs share none)
+    pub state: String,
+    /// Made from a Docker VM's published ports
+    pub auto: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network: Option<String>,
+}
+
 /// A VM in a network
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1818,7 +1836,6 @@ mod tests {
             location: None,
             latest_image: Some("omaflake.nixos.dev@c".into()),
             upgradable: true,
-            forwards: String::new(),
             modules: vec![],
         };
         let v = s(&vm);

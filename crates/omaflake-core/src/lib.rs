@@ -74,6 +74,7 @@ pub mod ssh_identity;
 pub mod ssh_trust;
 pub mod transfer;
 pub mod trash;
+pub mod tunnel_runtime;
 pub mod update_check;
 pub mod volumes;
 pub mod vz_backend;

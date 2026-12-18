@@ -21,10 +21,10 @@ use serde_json::{Value, json};
 
 use super::midi::MidiHost;
 use crate::Log;
-use crate::agent_protocol::{AgentProtocol, AgentSender, DiagnoseRelay};
+use crate::agent_protocol::{AgentForward, AgentProtocol, AgentRelay, AgentSender, DiagnoseRelay, TunnelHandle};
 
 /// The commands the control socket knows
-pub const COMMANDS: [&str; 3] = ["status", "diagnose", "midi"];
+pub const COMMANDS: [&str; 4] = ["status", "diagnose", "midi", "tunnels"];
 
 /// What the control socket answers from
 #[derive(Clone)]
@@ -33,6 +33,8 @@ pub struct Control {
     pub sender: AgentSender,
     /// The host's MIDI, when the VM's switch is on and the host has a sequencer
     pub midi: Option<Arc<dyn MidiHost>>,
+    /// The agent's tunnels (plan B224)
+    pub tunnels: TunnelHandle,
 }
 
 impl Control {
@@ -56,6 +58,19 @@ impl Control {
                 Some(m) => m.describe(),
                 None => json!({"error": "this VM runs without MIDI (omaf set <name> --midi, then restart)"}),
             },
+            "tunnels" => {
+                // From the core (tunnel_runtime): the whole lists; tunnels from this computer into a NixOS guest are
+                // QEMU's, so a `host` list is ignored here
+                let list = |key: &str| request.get(key).cloned().unwrap_or(Value::Array(vec![]));
+                let (Ok(forwards), Ok(relays)) = (
+                    serde_json::from_value::<Vec<AgentForward>>(list("forwards")),
+                    serde_json::from_value::<Vec<AgentRelay>>(list("relays")),
+                ) else {
+                    return json!({"error": "tunnels needs lists of forwards and relays"});
+                };
+                let now = self.tunnels.set(forwards, relays);
+                json!({"tunnels": if now { "sent" } else { "with the first welcome" }})
+            }
             other => json!({"error": format!("Unknown command {other}; available: {}", COMMANDS.join(", "))}),
         }
     }
@@ -116,7 +131,7 @@ mod tests {
             Arc::new(|_: &str| {}),
         )
         .unwrap();
-        (Control { relay: link.diagnoses(), sender: link.sender(), midi: None }, guest)
+        (Control { relay: link.diagnoses(), sender: link.sender(), midi: None, tunnels: link.tunnel_handle() }, guest)
     }
 
     #[test]
@@ -138,6 +153,10 @@ mod tests {
         let e = ask(json!({"command": "diagnose", "check": "info"}));
         assert!(e["error"].as_str().unwrap().contains("no diagnosis"), "{e}");
         assert!(ask(json!({"command": "diagnose"}))["error"].as_str().unwrap().contains("needs a check"));
-        assert!(ask(json!({"command": "nope"}))["error"].as_str().unwrap().contains("status, diagnose, midi"));
+        assert!(ask(json!({"command": "nope"}))["error"].as_str().unwrap().contains("status, diagnose, midi, tunnels"));
+        let t =
+            ask(json!({"command": "tunnels", "forwards": [{"port": 5432, "to": "10.231.1.10:5432"}], "relays": []}));
+        assert_eq!(t["tunnels"], "with the first welcome");
+        assert!(ask(json!({"command": "tunnels", "forwards": 3}))["error"].is_string());
     }
 }

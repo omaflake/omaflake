@@ -111,8 +111,8 @@ pub fn run(options: &BridgeOptions) -> Result<LinkEnd, String> {
             None
         }
     };
-    let mut bridge = Bridge::new(stream, &options.agent_state, clipboard, camera, midi, log.clone())?;
-    bridge.link.forwards = options.forwards.clone();
+    let bridge = Bridge::new(stream, &options.agent_state, clipboard, camera, midi, log.clone())?;
+    bridge.link.set_tunnels(options.forwards.clone(), vec![]);
     if let Some(path) = &options.control
         && let Err(why) = control::serve(path, bridge.control(), log.clone())
     {
@@ -223,7 +223,12 @@ impl Bridge {
 
     /// What the control socket answers from (plan B162)
     pub fn control(&self) -> control::Control {
-        control::Control { relay: self.link.diagnoses(), sender: self.link.sender(), midi: self.midi.clone() }
+        control::Control {
+            relay: self.link.diagnoses(),
+            sender: self.link.sender(),
+            midi: self.midi.clone(),
+            tunnels: self.link.tunnel_handle(),
+        }
     }
 
     /// Reads the agent until the VM closes the port (`Closed`) or the guest spent its error budget (`Abandoned`)

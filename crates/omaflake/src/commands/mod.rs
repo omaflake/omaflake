@@ -20,6 +20,7 @@ pub mod service;
 pub mod settings;
 pub mod sources;
 pub mod status;
+pub mod tunnels;
 pub mod ui;
 pub mod volumes;
 
@@ -105,6 +106,13 @@ pub fn run(command: Command) -> Outcome {
             Some(NetworksCommand::Show(a)) => networks::show(&a.network),
             Some(NetworksCommand::Join(a)) => networks::join(&a.network, &a.vm),
             Some(NetworksCommand::Leave(a)) => networks::leave(&a.network, &a.vm),
+        },
+        Command::Tunnels(t) => match t.command {
+            None | Some(TunnelsCommand::List) => tunnels::list(),
+            Some(TunnelsCommand::Add(a)) => tunnels::add(&a),
+            Some(TunnelsCommand::Remove(a)) => tunnels::remove(&a.id),
+            Some(TunnelsCommand::On(a)) => tunnels::set(&a.id, true),
+            Some(TunnelsCommand::Off(a)) => tunnels::set(&a.id, false),
         },
         Command::NetworkSwitch(a) => networks::switch(&a),
         Command::Files(f) => match f.command {

@@ -813,7 +813,6 @@ impl View<'_> {
             location: row.location.clone(),
             upgradable: !unchained && latest.as_ref().is_some_and(|l| l != c.system_image.as_ref().unwrap_or(&c.image)),
             latest_image: latest,
-            forwards: crate::models::PortForward::list_text(&c.forwards),
             modules: {
                 let fields = self.recipes.fields_for(&c.recipe, || kept_fields(self.paths, &c.image));
                 if fields.is_empty() {

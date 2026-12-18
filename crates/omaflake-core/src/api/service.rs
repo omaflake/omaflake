@@ -246,6 +246,7 @@ impl Listening {
             if helpers_looked.is_none_or(|t| t.elapsed() >= HELPERS_LOOK) {
                 helpers_looked = Some(Instant::now());
                 server.keep_guest_helpers();
+                server.keep_tunnels();
             }
             // The volumes in the Mac's Finder, whoever changed them (the apps, omaf, a VM made with a volume)
             if finder_looked.is_none_or(|t| t.elapsed() >= FINDER_LOOK) {

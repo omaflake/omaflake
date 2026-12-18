@@ -35,7 +35,7 @@ one, and never removes a published version from this site. Editors use the URL t
 | `look` | `look.toml` of a look (TOML, checked as data; plan B140, B141) | [v1](look/v1.json) |
 | `installed-parts` | `<data>/looks/`, `<data>/modules/`, `<data>/keymaps/` `.installed.json` – what was installed from sources | [v1](installed-parts/v1.json) |
 | `authors` | `<data>/authors.json` – the key of each author's first valid signature (plan B211) | [v1](authors/v1.json) |
-| `networks` | `<data>/networks.json` – the networks between VMs and their members (spec §11.12) | [v1](networks/v1.json) |
+| `networks` | `<data>/networks.json` – the networks between VMs, their members and tunnels (spec §11.12, plan B224) | [v1](networks/v1.json), [v2](networks/v2.json) |
 | `setup` | `setup.json` in a VM's folder – the values of its modules' fields and whether the VM has them (plan B206) | [v1](setup/v1.json), [v2](setup/v2.json) (github-runners rows; plan B212) |
 | `github` | `~/.omaflake/github.json` – who is signed in with omaflake's GitHub App and where it is installed (plan B212) | [v1](github/v1.json) |
 | `volumes` | `<data>/volumes.json` – the volumes the user made: folders VMs share (plan B187) | [v1](volumes/v1.json), [v2](volumes/v2.json) – vaults (plan B188) |

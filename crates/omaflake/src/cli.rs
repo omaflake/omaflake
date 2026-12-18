@@ -82,6 +82,13 @@ pub enum Command {
         args_conflicts_with_subcommands = true
     )]
     Networks(Networks),
+    /// Plan B224
+    #[command(
+        about = "Tunnels: a VM's port on the localhost of another VM or of this computer – made by hand, or a Docker \
+                 VM's published ports for every other member of its networks.",
+        args_conflicts_with_subcommands = true
+    )]
+    Tunnels(Tunnels),
     /// Plan B187
     #[command(
         about = "Volumes: folders of this computer that VMs share – a VM has none, one or several, each at \
@@ -247,6 +254,42 @@ pub enum NetworksCommand {
     Join(NetworkMember),
     #[command(about = "Take a VM out of a network (from its next start).")]
     Leave(NetworkMember),
+}
+
+#[derive(Debug, Args)]
+pub struct Tunnels {
+    #[command(subcommand)]
+    pub command: Option<TunnelsCommand>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum TunnelsCommand {
+    #[command(about = "The tunnels: from, to, ports, and whether each is open.")]
+    List,
+    #[command(about = "A tunnel: <to>'s port on the localhost of <from> (a VM, or \"mac\" for this computer).")]
+    Add(TunnelAdd),
+    #[command(name = "rm", about = "Remove a tunnel made by hand (an automatic one is switched off instead).")]
+    Remove(TunnelRef),
+    #[command(about = "Switch a tunnel on.")]
+    On(TunnelRef),
+    #[command(about = "Switch a tunnel off – also an automatic one.")]
+    Off(TunnelRef),
+}
+
+#[derive(Debug, Args)]
+pub struct TunnelAdd {
+    #[arg(value_name = "from", help = "Where the port opens: a VM in a network with <to>, or \"mac\" (this computer)")]
+    pub from: String,
+    #[arg(value_name = "to", help = "The VM whose port it is")]
+    pub to: String,
+    #[arg(value_name = "port", help = "<port> or <port here>:<its port>, e.g. 5432 or 15432:5432")]
+    pub port: String,
+}
+
+#[derive(Debug, Args)]
+pub struct TunnelRef {
+    #[arg(value_name = "id", help = "As omaf tunnels list shows it (t1, auto:docker:5432:dev)")]
+    pub id: String,
 }
 
 #[derive(Debug, Args)]
@@ -1087,12 +1130,6 @@ pub struct Set {
         help = "A larger disk in GB (only larger; the VM must be stopped; the guest takes the space at its next start)"
     )]
     pub disk: Option<u32>,
-    #[arg(
-        long,
-        value_name = "ports",
-        help = "Ports of other VMs on its localhost, e.g. \"5432=db:5432, 8080=web\" (\"\" for none; from the next start)"
-    )]
-    pub forwards: Option<String>,
 }
 
 #[derive(Debug, Args)]

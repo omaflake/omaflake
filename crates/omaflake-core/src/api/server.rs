@@ -130,6 +130,8 @@ pub(crate) struct Inner {
     /// The last model sent per connection and subscribed page (`view.changed` only when it changes)
     pub views_last: Mutex<HashMap<(ConnId, String), Value>>,
     clipboard: Mutex<Clipboard>,
+    /// The tunnels last applied (plan B224): the signature they were applied for, and whether a run is on
+    tunnels: Mutex<(Option<Vec<String>>, bool)>,
     /// VM → its newest diagnosis (plan B162; the page shows it while it belongs to the VM's current run)
     pub diagnostics: Mutex<HashMap<String, omaflake_sdk::views::diagnostics::DiagnosisRecord>>,
     /// Job ID → the macOS base it uses (plan B166: a base in use cannot be removed)
@@ -145,6 +147,29 @@ pub(crate) struct Inner {
     next_conn: AtomicU64,
     /// `initialize` migrates older layouts (`ImageStore::migrate_legacy`) – off in protocol tests
     pub migrate_at_start: bool,
+}
+
+/// What the tunnels depend on (`Server::keep_tunnels`)
+fn tunnel_signature(paths: &Paths) -> Vec<String> {
+    let stamp = |p: &std::path::Path| {
+        std::fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+    };
+    let mut out = vec![format!("networks {:?}", stamp(&paths.root.join("networks.json")))];
+    let Ok(dirs) = std::fs::read_dir(paths.run()) else { return out };
+    let mut dirs: Vec<_> = dirs.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    dirs.sort();
+    for dir in dirs {
+        let pids = ["runner.pid", "qemu.pid"].map(|f| stamp(&dir.join(f)));
+        if pids.iter().all(Option::is_none) {
+            continue;
+        }
+        let published = std::fs::read(dir.join("agent.json"))
+            .ok()
+            .and_then(|d| serde_json::from_slice::<Value>(&d).ok())
+            .and_then(|v| v.get("published").cloned());
+        out.push(format!("{} {:?} {}", dir.display(), pids, published.unwrap_or(Value::Null)));
+    }
+    out
 }
 
 /// One connection's session: what `initialize` said, and whether it ended (`shutdown`)
@@ -237,6 +262,7 @@ impl Server {
                 update: Mutex::default(),
                 views_last: Mutex::default(),
                 clipboard: Mutex::default(),
+                tunnels: Mutex::default(),
                 diagnostics: Mutex::default(),
                 base_uses: Mutex::default(),
                 watch: Mutex::default(),
@@ -683,6 +709,43 @@ impl Server {
                 .collect()
         };
         self.ensure_guest_helpers(names.into_iter());
+    }
+
+    /// Applies the tunnels (plan B224) when what they depend on changed: networks.json, which VMs run (their runners'
+    /// and QEMUs' pid files) and the ports Docker VMs publish (`published` in their agent.json). Cheap: a few small
+    /// files; the run itself is a thread of its own, one at a time.
+    pub(crate) fn keep_tunnels(&self) {
+        let paths = self.paths();
+        let signature = tunnel_signature(&paths);
+        {
+            let mut t = lock(&self.inner.tunnels);
+            if t.1 || t.0.as_ref() == Some(&signature) {
+                return;
+            }
+            *t = (Some(signature), true);
+        }
+        let s = self.clone();
+        std::thread::spawn(move || {
+            let _ = super::jobs::guarded(|| {
+                // A VM that just started has no control socket yet: tried again at the next look
+                let applied = crate::tunnel_runtime::apply(&paths)?;
+                if applied.retry {
+                    lock(&s.inner.tunnels).0 = None;
+                }
+                if !applied.problems.is_empty() {
+                    eprintln!("omaf serve: tunnels: {}", applied.problems.join("; "));
+                }
+                Ok(())
+            });
+            lock(&s.inner.tunnels).1 = false;
+            s.poke();
+        });
+    }
+
+    /// Applies the tunnels now (after a change made through the API)
+    pub(crate) fn tunnels_changed(&self) {
+        lock(&self.inner.tunnels).0 = None;
+        self.keep_tunnels();
     }
 
     /// Starts the guest helpers of the named running macOS VMs, each in a thread of its own (one at a time per VM)

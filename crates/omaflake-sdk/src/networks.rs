@@ -33,6 +33,36 @@ pub struct Network {
     pub members: BTreeMap<String, u8>,
 }
 
+/// `Tunnel::from` of a tunnel that opens on this computer's localhost (the Mac's, or a Linux host's)
+pub const HOST: &str = "mac";
+
+/// Prefix of an automatic tunnel's id: `auto:<docker vm>:<port>:<member>` (plan B224)
+pub const AUTO: &str = "auto:";
+
+/// A tunnel (plan B224): `to`'s port `to_port` on the localhost of `from` – a VM, or this computer (`HOST`) – at
+/// `port`. Between VMs it needs a network both are in.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Tunnel {
+    /// "t<n>" for one made by hand; `auto:…` for one made from a Docker VM's published ports (never stored)
+    pub id: String,
+    pub from: String,
+    pub to: String,
+    pub port: u16,
+    #[serde(rename = "toPort")]
+    pub to_port: u16,
+    pub on: bool,
+}
+
+impl Tunnel {
+    pub fn is_auto(&self) -> bool {
+        self.id.starts_with(AUTO)
+    }
+
+    pub fn auto_id(docker: &str, port: u16, member: &str) -> String {
+        format!("{AUTO}{docker}:{port}:{member}")
+    }
+}
+
 impl Network {
     pub fn address(&self, host: u8) -> Ipv4Addr {
         Ipv4Addr::new(PREFIX[0], PREFIX[1], self.number, host)

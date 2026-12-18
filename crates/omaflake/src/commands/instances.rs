@@ -815,10 +815,6 @@ pub fn set(a: &cli::Set) -> Outcome {
             params[key] = n.into();
         }
     }
-    // Ports of other VMs on its localhost (plan B180)
-    if let Some(text) = &a.forwards {
-        params["forwards"] = text.clone().into();
-    }
     let switches = [
         ("audio", cli::inverted(a.audio, a.no_audio)),
         ("microphone", cli::inverted(a.microphone, a.no_microphone)),
@@ -1351,6 +1347,7 @@ mod tests {
                     samples: 60,
                 }),
             }),
+            published: None,
         };
         let lines = agent_lines(&state, now);
         assert_eq!(lines[0], format!("Agent:    omaflake-agent 0.2.0, protocol 1{}", older_note(&state)));

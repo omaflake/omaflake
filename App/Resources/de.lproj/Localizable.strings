@@ -2140,3 +2140,12 @@
 "Your name in the catalog: lowercase letters, digits and - (recipes/<author>/…)" = "Dein Name im Katalog: Kleinbuchstaben, Ziffern und - (recipes/<author>/…)";
 "Enter your author name: lowercase letters, digits and -" = "Gib deinen Autorennamen ein: Kleinbuchstaben, Ziffern und -";
 "Your own recipes, to share: omaflake copies the official catalog's template – an example recipe, the check, the signing workflow – into the folder and adds it as your first source. Its README says how to publish and sign it (omaf catalog keygen)." = "Eigene Rezepte zum Teilen: omaflake kopiert die Vorlage des offiziellen Katalogs – ein Beispielrezept, die Prüfung, den Signier-Workflow – in den Ordner und fügt ihn als deine erste Quelle hinzu. Seine README sagt, wie du ihn veröffentlichst und signierst (omaf catalog keygen).";
+
+/* Tunnels (plan B224) */
+"A tunnel goes from one VM to another (or from this computer)" = "Ein Tunnel geht von einer VM zu einer anderen (oder von diesem Computer)";
+"A tunnel goes into a VM" = "Ein Tunnel führt in eine VM";
+"A tunnel's ports are 1 to 65535" = "Die Ports eines Tunnels sind 1 bis 65535";
+"An automatic tunnel comes from a Docker VM's ports – switch it off instead" = "Ein automatischer Tunnel kommt von den Ports einer Docker-VM – schalte ihn stattdessen aus";
+"No tunnel \"%@\"" = "Kein Tunnel „%@“";
+"Port %@ is taken by tunnel %@ already" = "Port %@ belegt schon Tunnel %@";
+"QEMU: %@: %@" = "QEMU: %@: %@";

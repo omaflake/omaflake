@@ -52,6 +52,8 @@ impl AgentProtocol {
     /// Diagnosis (plan B162): an answer at most (a clipboard's text, a share file's content), and how long the Mac side
     /// waits for one
     pub const MAX_DIAGNOSE_ANSWER: usize = 1024 * 1024;
+    /// Published ports a Docker VM reports at most (plan B224)
+    pub const MAX_PORTS: usize = 256;
     pub const DIAGNOSE_TIMEOUT: Duration = Duration::from_secs(15);
     /// MIDI from the guest: bytes a second it may send on average, and the burst above that (a SysEx dump is fine, a
     /// guest flooding the host's devices is cut off)
@@ -131,6 +133,9 @@ pub enum AgentMessage {
     DiagnoseRequest = 0x0600,
     /// guest → Mac: {"id", "check", "status", "detail", "data"?} – the answer to the request of the same id
     DiagnoseAnswer = 0x0601,
+    /// guest → Mac: {"ports": [AgentPort]} – a Docker VM's published TCP ports, the whole list after each change
+    /// (feature "docker", plan B224)
+    Ports = 0x0300,
 }
 
 impl AgentMessage {
@@ -154,6 +159,7 @@ impl AgentMessage {
             MidiPong,
             DiagnoseRequest,
             DiagnoseAnswer,
+            Ports,
         ]
         .into_iter()
         .find(|m| *m as u16 == v)
@@ -318,6 +324,75 @@ pub struct AgentWelcome {
     /// Ports of other VMs on the guest's localhost (feature "forward", plan B180); left out when there are none
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub forwards: Vec<AgentForward>,
+    /// Relays for tunnels into the guest (feature "relay", plan B224); left out when there are none
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relays: Vec<AgentRelay>,
+}
+
+/// The tunnels' lists of a link and its last welcome (plan B224)
+#[derive(Debug, Default)]
+struct TunnelLists {
+    forwards: Vec<AgentForward>,
+    relays: Vec<AgentRelay>,
+    /// The welcome that went out last, without the lists; None before the first
+    welcome: Option<AgentWelcome>,
+}
+
+impl TunnelLists {
+    /// The last welcome again with the lists the agent's features allow
+    fn send(&self, sender: &AgentSender) {
+        let Some(w) = &self.welcome else { return };
+        let mut w = w.clone();
+        if w.features.iter().any(|f| f == "forward") {
+            w.forwards = self.forwards.clone();
+        }
+        if w.features.iter().any(|f| f == "relay") {
+            w.relays = self.relays.clone();
+        }
+        if let Ok(json) = serde_json::to_vec(&w) {
+            sender.send(AgentMessage::Welcome, &json);
+        }
+    }
+}
+
+/// Changes a running link's tunnels: the agent is welcomed again with the new lists (it takes a second welcome)
+#[derive(Clone)]
+pub struct TunnelHandle {
+    lists: Arc<Mutex<TunnelLists>>,
+    sender: AgentSender,
+}
+
+impl TunnelHandle {
+    /// Sets the lists; true when they went to the agent now (false: no welcome yet – they go with the first)
+    pub fn set(&self, forwards: Vec<AgentForward>, relays: Vec<AgentRelay>) -> bool {
+        let mut t = self.lists.lock().unwrap_or_else(|e| e.into_inner());
+        t.forwards = forwards;
+        t.relays = relays;
+        t.send(&self.sender);
+        t.welcome.is_some()
+    }
+}
+
+/// Called on the link's thread with a Docker VM's published ports
+pub type PortsHandler = Box<dyn Fn(&[AgentPort]) + Send + Sync>;
+
+/// A relay in the guest (feature "relay", plan B224): it listens on `<address>:<port>` – its own address on a network
+/// or its NAT – and passes each connection on to `127.0.0.1:<port>`, so a tunnel reaches a service that listens on
+/// the loopback only. Where the address is taken (the service listens on every address) the agent leaves it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct AgentRelay {
+    pub address: String,
+    pub port: u16,
+}
+
+/// A TCP port a Docker VM publishes (feature "docker", plan B224): the agent reports them in a `ports` message
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct AgentPort {
+    pub port: u16,
+    /// Where it is bound in the Docker VM: "0.0.0.0", "127.0.0.1", …
+    pub address: String,
+    /// The container's name
+    pub container: String,
 }
 
 /// A port of another VM on the guest's localhost: 127.0.0.1:<port> → <to> ("10.231.1.10:5432", plan B180)
@@ -796,6 +871,9 @@ pub struct AgentState {
     /// MIDI (plan B161; kept by omaf-runner and `omaf bridge`): the guest's endpoints and the measured round trip
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub midi: Option<AgentMidiState>,
+    /// A Docker VM's published TCP ports (feature "docker", plan B224): the source of its automatic tunnels
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub published: Option<Vec<AgentPort>>,
 }
 
 /// What a guest reported about its MIDI endpoints, and the round trip the host side measured (spec §11.9)
@@ -975,8 +1053,8 @@ pub struct AgentLink {
     clipboard_times: Vec<Instant>,
     /// Features the Mac side allows for this VM (its switches); the welcome enables those the agent offers too
     allowed: HashSet<String>,
-    /// Ports of other VMs on the guest's localhost (plan B180): with any, the feature "forward" is allowed
-    pub forwards: Vec<AgentForward>,
+    /// The tunnels' lists (plan B224) and the last welcome, shared with `TunnelHandle`: changed while the VM runs
+    tunnels: Arc<Mutex<TunnelLists>>,
     /// What the welcome enabled – messages of other features are dropped
     enabled: HashSet<String>,
     /// Called on the link's thread: the welcome went out with these features (also again after a new hello)
@@ -987,6 +1065,8 @@ pub struct AgentLink {
     pub on_camera: Option<CameraHandler>,
     /// MIDI the guest's apps played, when MIDI is enabled; the receiver sends only to ids of its current list
     pub on_midi: Option<MidiHandler>,
+    /// A Docker VM's published ports changed (feature "docker", plan B224) – after they are in `agent.json`
+    pub on_ports: Option<PortsHandler>,
     /// MIDI from the guest: the token bucket (bytes), when it was last filled, how much was dropped
     midi_tokens: f64,
     midi_filled: Instant,
@@ -1029,12 +1109,13 @@ impl AgentLink {
             last_accepted: HashMap::new(),
             clipboard_times: Vec::new(),
             allowed,
-            forwards: Vec::new(),
+            tunnels: Arc::default(),
             enabled: HashSet::new(),
             on_welcome: None,
             on_clipboard: None,
             on_camera: None,
             on_midi: None,
+            on_ports: None,
             midi_tokens: AgentProtocol::MIDI_BURST as f64,
             midi_filled: Instant::now(),
             midi_dropped: 0,
@@ -1046,6 +1127,18 @@ impl AgentLink {
     /// A handle for writing to the guest from other threads
     pub fn sender(&self) -> AgentSender {
         self.sender.clone()
+    }
+
+    /// The tunnels' lists before the link runs (`--forward`, `--relay`)
+    pub fn set_tunnels(&self, forwards: Vec<AgentForward>, relays: Vec<AgentRelay>) {
+        let mut t = self.tunnels.lock().unwrap_or_else(|e| e.into_inner());
+        t.forwards = forwards;
+        t.relays = relays;
+    }
+
+    /// Changes the tunnels' lists from other threads while the VM runs (the control command `tunnels`)
+    pub fn tunnel_handle(&self) -> TunnelHandle {
+        TunnelHandle { lists: self.tunnels.clone(), sender: self.sender.clone() }
     }
 
     /// The diagnosis requests (plan B162): from other threads through `sender()`, answered on the link's thread
@@ -1103,7 +1196,11 @@ impl AgentLink {
         };
         if matches!(
             message,
-            AgentMessage::Hello | AgentMessage::Status | AgentMessage::Goodbye | AgentMessage::MidiStatus
+            AgentMessage::Hello
+                | AgentMessage::Status
+                | AgentMessage::Goodbye
+                | AgentMessage::MidiStatus
+                | AgentMessage::Ports
         ) && let Some(last) = self.last_accepted.get(&frame.type_)
             && now.duration_since(*last) < Self::MIN_INTERVAL
         {
@@ -1289,6 +1386,44 @@ impl AgentLink {
                 });
                 return; // kept with the next status; no file write per pong
             }
+            AgentMessage::Ports => {
+                if !self.enabled.contains("docker") {
+                    return;
+                }
+                #[derive(Deserialize)]
+                struct Ports {
+                    ports: Vec<AgentPort>,
+                }
+                let Ok(ports) = serde_json::from_slice::<Ports>(&frame.payload) else {
+                    self.errors += 1;
+                    return;
+                };
+                let mut ports: Vec<AgentPort> = ports
+                    .ports
+                    .into_iter()
+                    .filter(|p| p.port > 0)
+                    .take(AgentProtocol::MAX_PORTS)
+                    .map(|p| AgentPort {
+                        port: p.port,
+                        address: Untrusted::text(&p.address),
+                        container: Untrusted::text(&p.container),
+                    })
+                    .collect();
+                ports.sort();
+                ports.dedup_by_key(|p| p.port);
+                if self.state.published.as_ref() != Some(&ports) {
+                    (self.log)(&format!(
+                        "agent: published ports {:?}",
+                        ports.iter().map(|p| p.port).collect::<Vec<_>>()
+                    ));
+                    self.state.published = Some(ports.clone());
+                    self.persist();
+                    if let Some(on_ports) = &self.on_ports {
+                        on_ports(&ports);
+                    }
+                }
+                return;
+            }
             AgentMessage::DiagnoseAnswer => {
                 if !self.enabled.contains("diagnose") {
                     return;
@@ -1330,10 +1465,10 @@ impl AgentLink {
             .unwrap_or_else(|| vec!["status".to_string()])
             .into_iter()
             .collect();
+        // Tunnels (plan B224) change while the VM runs, so their features are always allowed; "docker" is offered only
+        // by an agent that sees Docker
         let mut allows = self.allowed.clone();
-        if !self.forwards.is_empty() {
-            allows.insert("forward".to_string());
-        }
+        allows.extend(["forward", "relay", "docker"].map(String::from));
         self.enabled = allows.intersection(&offered).cloned().collect();
         self.enabled.insert("status".to_string());
         let mut features: Vec<String> = self.enabled.iter().cloned().collect();
@@ -1345,10 +1480,12 @@ impl AgentLink {
             features,
             status_interval: self.status_interval,
             host: self.host.clone(),
-            forwards: if self.enabled.contains("forward") { self.forwards.clone() } else { vec![] },
+            forwards: vec![],
+            relays: vec![],
         };
-        let Ok(json) = serde_json::to_vec(&w) else { return };
-        self.sender.send(AgentMessage::Welcome, &json);
+        let mut lists = self.tunnels.lock().unwrap_or_else(|e| e.into_inner());
+        lists.welcome = Some(w);
+        lists.send(&self.sender);
         if let Some(on_welcome) = &self.on_welcome {
             on_welcome(&self.enabled);
         }

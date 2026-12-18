@@ -556,6 +556,34 @@ OPEN where it is described:
    script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
    end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
+**B224 (2026-12-18, the maintainer: "Mit Tunnel-Objekten" – B186 item 2 for 0.9.7): tunnels.** A tunnel puts a port
+of a VM on the localhost of another VM or of the Mac. The maintainer's choices (2026-12-18): B180's forwards become
+tunnels (one concept – the details field "Ports of other VMs" and `omaf set --forwards` go); a Docker VM's published
+container ports become tunnels to every other member of its networks by themselves, each one can be switched off;
+tunnels from the Mac go directly (not over the agent's port).
+*Model:* `Tunnel { id, from: <vm> | "mac", to: <vm>, port, to_port, on }` in `networks.json` v2 (`tunnels`, and
+`off` – the ids of automatic tunnels switched off); a VM's tunnels need a network shared with the target (from the
+Mac: none). Automatic tunnels are not stored: `auto:<docker vm>:<port>:<member>`, made from what the Docker VM's agent
+reports. A port already taken in the VM it opens on (another tunnel) is a conflict, shown and not opened. instance v3
+drops `forwards`; the core turns old forwards into tunnels once (they carry `2375=<docker VM>` of docker-client).
+*At run time* (`tunnels.rs`, `Tunnels::apply` after every change, join, leave and start): each running VM gets
+- *forwards* – as B180: the agent listens on `127.0.0.1:<port>` and connects to `<target's network address>:<to_port>`;
+- *relays* (new agent feature `relay`) – for tunnels into it: its agent listens on `<its address on that network>:<to_port>`
+  and passes on to `127.0.0.1:<to_port>`, so services bound to the loopback only (Compose's `127.0.0.1:5432:5432`) are
+  reached; when the address is taken (the service listens on all addresses) there is nothing to do.
+- *from the Mac:* macOS guests – `omaf-runner` listens on the Mac's `127.0.0.1:<port>` and connects to the guest's NAT
+  address (relay there too); NixOS guests – a QEMU `hostfwd` on the user network added and removed over QMP
+  (`hostfwd_add`), the guest's relay on `10.0.2.15`.
+The lists reach a running VM through a new control command `tunnels` on the runner's and the bridge's socket, which
+sets them and welcomes the agent again (it already takes a second welcome; removed ports now close their listener).
+*Docker* (new agent feature `docker`, NixOS, when `/run/docker.sock` is there): the agent follows the Engine's events
+and reports the published TCP ports (`0x0300` ports, guest → Mac, rate-limited); the link keeps them in `agent.json`
+and asks the core (`tunnels.refresh`) to apply.
+*Interfaces:* API `tunnels.list/add/remove/set`, `tunnels.refresh`; `omaf tunnels list|add|rm|on|off`; the networks
+page lists them (from, to, port, on/off, automatic, conflict) and the picture draws them as arrows; a form "New tunnel".
+*OPEN when built:* low ports (the agent has no capabilities), `hostfwd_add` against QEMU 11.1.2, two members publishing
+the same port.
+
 **B223 (2026-12-18, the maintainer: B209's microphone gaps for 0.9.7): the gaps' causes.** *Measured* in a throwaway
 VM of the `music` image (SIP on, 4 cores, the Mac running a second macOS VM and a NixOS VM): a probe app in the
 guest's session records the default input for 5 minutes and counts runs of exact zeros of at least 1 ms (a real
