@@ -91,6 +91,22 @@ in
       .local
     '';
 
+    # Tunnels and services between VMs (plan B224): TCP from omaflake's networks between VMs (10.231.0.0/16) and from the
+    # host through QEMU's user network (10.0.2.2 – a tunnel from this computer arrives there) is let in – the agent's
+    # relays listen on any port a tunnel asks for, and every VM of a network reaches the services the others offer
+    # there (spec §11.12). Nothing else gets in: the VM's NAT lets nothing in from outside omaflake.
+    networking.firewall = lib.mkMerge [
+      (lib.mkIf config.networking.nftables.enable {
+        extraInputRules = "ip saddr { 10.231.0.0/16, 10.0.2.2 } meta l4proto tcp accept";
+      })
+      (lib.mkIf (!config.networking.nftables.enable) {
+        extraCommands = ''
+          iptables -I nixos-fw 1 -p tcp -s 10.231.0.0/16 -j nixos-fw-accept
+          iptables -I nixos-fw 1 -p tcp -s 10.0.2.2 -j nixos-fw-accept
+        '';
+      })
+    ];
+
     # Upgrading a running VM in place (plan B178): omaflake copies the newer image's system in over SSH and switches to
     # it – these two commands, and only these, without a password for wheel (its user could do it with one anyway)
     security.sudo.extraRules = [{

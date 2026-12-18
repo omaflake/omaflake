@@ -174,12 +174,31 @@ impl HostForwards {
         failed.map_or(Ok(()), Err)
     }
 
-    /// One HMP command; QEMU answers its errors as text
+    /// One HMP command; QEMU answers its errors as text – and `hostfwd_remove` its success too ("host forwarding rule
+    /// for … removed"; "… not found": gone already, which is as good)
     fn monitor(q: &mut QmpClient, line: &str) -> Result<()> {
         let answer = q.execute_with("human-monitor-command", Some(json!({"command-line": line})))?;
         match answer.as_str().map(str::trim).filter(|s| !s.is_empty()) {
-            Some(text) => Err(crate::vm_err!("QEMU: {}: {}", line, text)),
-            None => Ok(()),
+            Some(text) if !Self::done(line, text) => Err(crate::vm_err!("QEMU: {}: {}", line, text)),
+            _ => Ok(()),
         }
+    }
+
+    fn done(line: &str, text: &str) -> bool {
+        line.starts_with("hostfwd_remove") && (text.ends_with("removed") || text.ends_with("not found"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HostForwards;
+
+    /// What QEMU 11 answers (seen 2026-12-18): nothing when a forward was added, a line when one was removed
+    #[test]
+    fn qemu_answers() {
+        let remove = "hostfwd_remove n0 tcp:127.0.0.1:19090";
+        assert!(HostForwards::done(remove, "host forwarding rule for tcp:127.0.0.1:19090 removed"));
+        assert!(HostForwards::done(remove, "host forwarding rule for tcp:127.0.0.1:19090 not found"));
+        assert!(!HostForwards::done("hostfwd_add n0 tcp:127.0.0.1:80-:80", "could not set up host forwarding rule"));
     }
 }

@@ -46,9 +46,10 @@ pub fn add(a: &cli::TunnelAdd) -> Outcome {
     let Some((port, to_port)) = ports(&a.port) else {
         return Err(omaflake_core::vm_err!("\"{}\" is no port: <port> or <port here>:<its port>", a.port).into());
     };
-    let t: TunnelDto =
+    let t: omaflake_sdk::networks::Tunnel =
         service::rpc_as("tunnels.add", json!({"from": a.from, "to": a.to, "port": port, "toPort": to_port}))?;
-    println!("Tunnel {}: {}:{} on localhost of {} at {}.", t.id, t.to, t.to_port, t.from, t.port);
+    let from = if t.from == omaflake_sdk::networks::HOST { "this computer" } else { t.from.as_str() };
+    println!("Tunnel {}: {}:{} on the localhost of {from} at {}.", t.id, t.to, t.to_port, t.port);
     Ok(())
 }
 

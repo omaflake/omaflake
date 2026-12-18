@@ -19,6 +19,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   “New Tunnel …” on the Networks page. A Docker VM's published ports become tunnels for the other VMs of its networks
   by themselves; each can be switched off. Changes count at once, also while the VMs run, and a service that listens
   on its VM's localhost only is reached too (images built with this version).
+- NixOS VMs let in TCP from the other VMs of their networks and from this computer's tunnels – every service a VM
+  offers in a network is reachable there, as the Networks page says (before, only SSH and Docker's port 2375).
 
 ### Changed
 

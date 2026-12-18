@@ -1034,7 +1034,9 @@ from this computer* – into a macOS guest `omaf-runner run` listens on 127.0.0.
 NAT address; into a NixOS guest a QEMU `hostfwd` on its user network (`hostfwd_add n0 tcp:127.0.0.1:<port>-:<toPort>`
 over QMP, kept in `run/hostfwd.json`) reaches the relay on 10.0.2.15. The core service applies them when what they
 depend on changes (networks.json, which VMs run, the published ports) and at once after a change through the API; a
-VM starts with its forwards. A removed port's listener closes. Images from 0.9.7 on relay and report Docker's ports;
+VM starts with its forwards. A removed port's listener closes. NixOS guests let TCP in from omaflake's networks
+(10.231.0.0/16) and from QEMU's host address 10.0.2.2 (vm-guest.nix), so relays and every service of a member are
+reachable there; the VM's NAT still lets nothing in from outside omaflake. Images from 0.9.7 on relay and report Docker's ports;
 an older agent keeps forwards only.
 
 **Later (OPEN).** Rules per network (internet, host access) and `isolated` for macOS VMs (BM27) – a gateway on the

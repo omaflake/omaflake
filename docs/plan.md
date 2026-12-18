@@ -595,7 +595,20 @@ the same (from, port); a relay whose address is taken is logged and left. The pa
 networks (each tunnel a line with a lamp, Switch On/Off, Remove for those made by hand) and the form `tunnel`; the
 picture's arrows are not drawn yet (OPEN). *Checked:* the core's model and page tests, the agent's tests (forwards,
 relays, closing, Docker's answer over a socket), the Swift link (second welcome with the lists, `ports` cleaned and
-kept) and `HostTunnels` on loopback; with VMs: see below.
+kept) and `HostTunnels` on loopback. *With VMs* (2026-12-18, the development data folder, two VMs of a fresh `nixos/docker`
+image in one network, nginx in the Docker VM published on `0.0.0.0:8080` and on `127.0.0.1:9090`): the agent reported
+both ports within 5 s and both became open automatic tunnels; from the other VM `localhost:8080` answered at once,
+`localhost:9090` (the relay) only after a fix – *found:* NixOS's firewall let in only 22, 2375 and 5353, so neither a
+relay nor any other service of a member was reachable from the network (the Networks page promises it) and a tunnel
+from the Mac to a relay would not be either; vm-guest.nix now lets in TCP from 10.231.0.0/16 and from QEMU's host
+address 10.0.2.2 (iptables or nftables). From the Mac `localhost:18080` and `localhost:19090` reached both (QEMU's
+`hostfwd_add`, the relay on 10.0.2.15). Removing a tunnel closed it, switching an automatic one off and on closed and
+reopened it, a stopped container's tunnel went away. *Found and fixed too:* `omaf tunnels add` read the answer as a
+listed tunnel (`missing field state`); QEMU answers `hostfwd_remove` with a line also when it worked, which was taken
+for an error. *Not checked with a VM:* tunnels from the Mac into a macOS guest (the Mac's two macOS VMs were in use;
+`HostTunnels` is checked on loopback) and relays in macOS guests (they need an image built with this agent).
+*OPEN:* the core service ends 5 minutes after its last client (`--idle-exit`) – without the app, a Docker VM's new
+ports become tunnels at the next command or start only; the picture's arrows.
 
 **B223 (2026-12-18, the maintainer: B209's microphone gaps for 0.9.7): the gaps' causes.** *Measured* in a throwaway
 VM of the `music` image (SIP on, 4 cores, the Mac running a second macOS VM and a NixOS VM): a probe app in the
