@@ -1413,6 +1413,25 @@ Not checked: the daemon's own run at boot in an image built after the container 
 the version looking in the home folder only – it found nothing, as it should not); a sound reaching the app (the VM's
 microphone was off; TCC was the question); the camera (the same path).
 
+**B220 (2026-12-18, found by the maintainer): Teams does not start in an unchained VM.** *Cause:* the VM `office`
+(an unchained image of a recipe with `microsoft-365`, macOS 27.3) – `MSTeams` ended at launch, its crash report:
+`Library not loaded: @rpath/wv2_preload_fix.dylib … Process violates library's library load constraint`. The dylib
+(team UBF8T346G9) has library load constraints; with `amfi_get_out_of_my_way=1` (set by unchained builds since
+B190, for the FSKit module) the process no longer meets them – most likely the platform-binary flag B210 found;
+which constraint exactly: not read (OPEN). Teams' own signature is valid ("Notarized Developer ID"). *Checked
+2026-12-18:* the maintainer took the boot argument out (`sudo nvram -d boot-args`), the VM restarted (SIP still
+off): Teams started and stayed, no new crash report; omaflake's camera extension still `activated enabled`; the
+volume through virtio-fs at `/Volumes/<name>` (darwin-guest.nix's fallback when AMFI does not let FSKit start).
+*Fixed (the maintainer's wish: in the module, with a note):* a module asks to keep AMFI on with a file in
+`/etc/omaflake/keep-amfi/` (`environment.etc`, its reason inside – no new option, so the module builds with 0.9.5's
+image flake too). The unchained image build then leaves the argument out and says so in the log ("AMFI stays on, as
+a module asks: …"); an upgrade in place to such an image takes it out (`AMFI_BOOT_ARGUMENT_COMMAND`, others kept).
+Catalog `microsoft-365` 1.1.0 writes the file; its description says so. omaflake 0.9.5 and older ignore the file –
+there `sudo nvram -d boot-args` in the VM. *Checked:* the command against a stand-in `nvram` (seven cases: set,
+kept, taken out, others kept, nothing to do), tests, `nix flake check` with the local catalog, the recipe `microsoft-365` evaluated (the file's text). *OPEN:* an unchained
+image built with it; a Teams call in such a VM (microphone and camera: Teams asks, B210's rows are not written
+without the argument).
+
 **B219 (2026-12-17, found by the maintainer): every macOS VM is "omaf-runner" in the Dock.** *Cause:* the Dock
 shows a bundle's file name (`omaf-runner.app`); its `CFBundleName` "omaflake VM" (B65) names only the menu bar
 (`lsappinfo` lists "omaflake VM"). A name per VM is not possible with public API – the Dock name belongs to the bundle

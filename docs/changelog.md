@@ -22,6 +22,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 - A macOS VM's window has the VM's name as its title, not "vm".
 - A macOS VM's Dock icon says "omaflake VM", not "omaf-runner", and carries the VM's name as a badge.
+- Unchained macOS images keep AMFI on when one of their modules asks for it (a file in `/etc/omaflake/keep-amfi/`):
+  Microsoft Teams does not start with AMFI out of the way. Such a VM keeps System Integrity Protection off and
+  omaflake's camera; its volumes are in /Volumes, not under Locations. An upgrade in place takes the boot argument out.
 
 ## [0.9.5] – 2026-12-17
 

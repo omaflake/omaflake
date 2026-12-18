@@ -99,10 +99,20 @@ impl MacImageBuilder {
         MacImageBuilder { paths, vz }
     }
 
-    /// Adds `amfi_get_out_of_my_way=1` to the guest's boot arguments, keeping the others (plan B190)
+    /// Where a module asks to keep AMFI on in an unchained image (plan B220): a file per module, its reason inside
+    /// (`environment.etc."omaflake/keep-amfi/<module>"`) – Microsoft Teams, for one, does not start without AMFI
+    pub(crate) const KEEP_AMFI_DIR: &'static str = "/etc/omaflake/keep-amfi";
+
+    /// Adds `amfi_get_out_of_my_way=1` to the guest's boot arguments, keeping the others (plan B190) – unless a module
+    /// asks to keep AMFI on (`KEEP_AMFI_DIR`, plan B220): then it takes the argument out (an upgrade in place from an
+    /// image without such a module), the others kept
     pub(crate) const AMFI_BOOT_ARGUMENT_COMMAND: &'static str = "cur=$(/usr/sbin/nvram boot-args 2>/dev/null | cut -f2-); \
-         case \" $cur \" in *\" amfi_get_out_of_my_way=1 \"*) ;; \
-         *) sudo /usr/sbin/nvram boot-args=\"${cur:+$cur }amfi_get_out_of_my_way=1\" ;; esac";
+         if [ -n \"$(ls -A /etc/omaflake/keep-amfi 2>/dev/null)\" ]; then \
+         new=$(for a in $cur; do [ \"$a\" = amfi_get_out_of_my_way=1 ] || printf '%s ' \"$a\"; done); new=${new% }; \
+         if [ \"$new\" != \"$cur\" ]; then if [ -n \"$new\" ]; then sudo /usr/sbin/nvram boot-args=\"$new\"; \
+         else sudo /usr/sbin/nvram -d boot-args; fi; fi; \
+         else case \" $cur \" in *\" amfi_get_out_of_my_way=1 \"*) ;; \
+         *) sudo /usr/sbin/nvram boot-args=\"${cur:+$cur }amfi_get_out_of_my_way=1\" ;; esac; fi";
 
     /// `ImageStore::image_name`, with words of their own for an image from an unchained base
     pub fn image_name(recipe: &str, system: &str, unchained: bool) -> String {
@@ -653,7 +663,14 @@ impl MacImageBuilder {
         // restricted entitlement only when AMFI lets it: the boot argument amfi_get_out_of_my_way=1, which needs System
         // Integrity Protection off – as in an unchained base. It is in the VM's NVRAM, which its clones copy.
         if unchained {
-            log("Letting the FSKit module of omaflake Tools start (boot argument)");
+            // A module may ask to keep AMFI on (plan B220): its reason goes into the build's log
+            let keep = vm.ssh(&format!("cat {}/* 2>/dev/null", Self::KEEP_AMFI_DIR), None)?.stdout;
+            let keep = keep.split_whitespace().collect::<Vec<_>>().join(" ");
+            if keep.is_empty() {
+                log("Letting the FSKit module of omaflake Tools start (boot argument)");
+            } else {
+                log(&format!("AMFI stays on, as a module asks: {keep} – volumes are in /Volumes, not under Locations"));
+            }
             vm.check(Self::AMFI_BOOT_ARGUMENT_COMMAND, "setting the boot argument for the FSKit module")?;
         }
 

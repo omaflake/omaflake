@@ -114,7 +114,8 @@ impl InPlace {
     }
 
     /// The command in the guest that switches to `system` (sh); macOS reads the password from stdin. An unchained
-    /// image's system also gets the boot argument its FSKit module needs (plan B190; from the VM's next start).
+    /// image's system also gets the boot argument its FSKit module needs (plan B190; from the VM's next start) – or
+    /// loses it when one of its modules keeps AMFI on (plan B220).
     pub fn switch_command(kind: GuestKind, system: &str, unchained: bool) -> String {
         let q = crate::builder_maintenance::shell_quote(system);
         match kind {
@@ -226,6 +227,8 @@ mod tests {
         assert!(!m.contains("amfi_get_out_of_my_way"));
         let u = InPlace::switch_command(GuestKind::Macos, "/nix/store/abc-darwin-system", true);
         assert!(u.contains("amfi_get_out_of_my_way=1"), "{u}");
+        // A module may keep AMFI on (plan B220): the switch then takes the argument out
+        assert!(u.contains("/etc/omaflake/keep-amfi") && u.contains("nvram -d boot-args"), "{u}");
         assert!(m.starts_with("sudo -S -p '' sh -c '"));
         assert!(m.contains(
             "--set '\\''/nix/store/abc-darwin-system'\\'' && '\\''/nix/store/abc-darwin-system'\\''/activate"
