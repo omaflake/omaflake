@@ -17,6 +17,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 - After an update of omaflake, a macOS VM that was running looked stopped (its runner's file was gone with the old
   app) – and could be started a second time. omaflake now recognizes it by its process name.
+- The New VM form shows the value of every number field – the runners per organisation of a GitHub runner VM and
+  modules' numbers showed only their title.
 
 ## [0.9.6] – 2026-12-18
 

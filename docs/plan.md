@@ -556,6 +556,13 @@ OPEN where it is described:
    script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
    end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
+**B222 (2026-12-18, found by the maintainer): the runners per organisation showed no number.** *Cause:* the macOS
+app's New VM form draws a number field's value only through a label that names it ("CPU cores: %lld", one
+argument); other labels – a runner count per organisation ("%@ – runners in %@") and a module's own number field –
+were drawn without it. A VM's settings already put ": <n>" after such a label; the Linux app and `omaf ui` show the
+number beside it. *Fixed:* the form does as the settings do. *Checked:* `swift build`/`swift test`. *OPEN:* looked
+at in the app (needs the GitHub sign-in). Goes out with 0.9.7.
+
 **B221 (2026-12-18, found by the maintainer right after installing 0.9.6): a running macOS VM looked stopped after
 the update.** *Cause:* `spawn::live_pid` takes a VM's runner as alive only when `proc_pidpath` names a path with
 `omaf-runner` in it; the update replaced omaflake.app, the running runner's executable was gone and `proc_pidpath`

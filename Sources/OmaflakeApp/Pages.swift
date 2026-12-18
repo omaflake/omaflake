@@ -127,9 +127,10 @@ struct FormField: View {
                         prompt: field.placeholder.map { Text(verbatim: model.t($0)) })
         case .number:
             let n = Int(value.double ?? 0)
-            // The label names the value ("CPU cores: 4"): drawn with the value as it is now
+            // The label names the value ("CPU cores: 4"): drawn with the value as it is now; any other label (a
+            // module's number, a runner count per organisation – plan B222) gets the value after it, as in a VM's settings
             let shown = field.label.args.count == 1 && field.label.key != nil
-                ? model.t(ViewText(key: field.label.key!, args: [.int(Int64(n))], text: field.label.text)) : label
+                ? model.t(ViewText(key: field.label.key!, args: [.int(Int64(n))], text: field.label.text)) : "\(label): \(n)"
             Stepper(shown, value: Binding(get: { n }, set: { set(.number(Double($0))) }),
                     in: (field.min ?? 0)...(field.max ?? Int.max), step: field.step ?? 1)
         case .choice:
