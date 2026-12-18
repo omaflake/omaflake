@@ -13,6 +13,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.9.7] – 2026-12-18
+
 ### Added
 
 - Tunnels: a VM's port on the localhost of another VM or of this computer – `omaf tunnels add mac db 15432:5432`, or

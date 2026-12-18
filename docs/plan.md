@@ -646,6 +646,13 @@ removed while it runs: the path `None`, the name found), the development `omaf l
 folder: `office` running again. *Released with 0.9.7* (the maintainer, 2026-12-18: replacing omaflake while a VM
 runs is unlikely – no hurry), together with B209's microphone gaps and B186 item 2.
 
+**Release 0.9.7 (2026-12-18):** B221 (a running VM stays running after an update replaced its runner's file), B222
+(the New VM form shows every number field's value), B223 (fewer gaps in omaflake Sound's microphone), B224 (tunnels:
+a VM's port on the localhost of another VM or of the Mac, a Docker VM's container ports in its networks; NixOS guests
+let in TCP from their networks' members). OPEN from B224: the Mac's tunnel into a macOS VM and relays in macOS VMs
+not tried with a VM; tunnels change only while `omaf serve` runs (it ends after 5 idle minutes); the graph draws no
+tunnels. Released as 0.9.6 was. After it omaflake rests again until January.
+
 **Release 0.9.6 (2026-12-18):** B217 (a macOS VM's disk size when it is created), B218 (its window titled with its
 name), B219 ("omaflake VM" in the Dock, the VM's name as a badge), B220 (unchained images keep AMFI on when a module
 asks – catalog `microsoft-365` 1.1.0 does, so Teams starts). Released as 0.9.5 was (version, the image flake's
