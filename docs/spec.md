@@ -989,12 +989,13 @@ app as cards, `omaf ui` as a tree.
 **Docker VM.** The catalog's recipe `nixos/docker` (headless; modules `omaflake/shell`, `omaflake/docker`): Docker 29
 with Compose, listening on `/run/docker.sock` and TCP 2375 (socket activation, firewall open; the VM's NAT lets
 nothing in). Another VM in its network uses it with the catalog's module `docker-client` (Docker CLI, Compose, Buildx,
-`DOCKER_HOST=tcp://127.0.0.1:2375`) and the forward `2375=<docker VM>` (plan B180), or directly at
+`DOCKER_HOST=tcp://127.0.0.1:2375`) and the tunnel `2375` from the Docker VM (plan B180, B224), or directly at
 `tcp://<address>:2375`. The port has no TLS and no login – every VM of the network is root on the Docker VM; the
 module and the docs say so. Bind mounts work when both VMs have the same volume under the same name: it is
-`/Volumes/<name>` in every guest (§11.13). Ports published by containers are reached at the Docker VM's address, not at
-the client's `localhost`. omaflake itself knows nothing of Docker (plan B187): the Docker VM is a VM like any other, all
-of Docker is in the catalog's modules.
+`/Volumes/<name>` in every guest (§11.13). Ports published by containers are tunnels to every other member of the
+Docker VM's networks by themselves (plan B224, below): the client reaches them at its own `localhost`. Apart from those
+ports omaflake knows nothing of Docker (plan B187): the Docker VM is a VM like any other, all of Docker is in the
+catalog's modules.
 
 **Names (plan B179).** The switch answers mDNS queries (224.0.0.251:5353, RFC 6762) for `<vm>.<network>.local` of
 its members with their addresses – the guests' own DNS stays as it is. macOS resolves any `.local` name over mDNS by
@@ -1015,12 +1016,26 @@ files are the state (`ssh_trust.rs`). With it `DOCKER_HOST=ssh://<docker vm>.<ne
 `device_add`), leaving unplugs it; `<instance>/run/lan.json` keeps which network has which port. macOS VMs change their
 cards at the next start (Virtualization.framework takes no device while a VM runs).
 
-**Ports of other VMs on localhost (plan B180).** A VM's `forwards` (instance.json; `vms.set {forwards}`, "5432=docker:5432,
-2375=docker"; the VM's details; `omaf set --forwards`) go into the agent's welcome as `forwards: [{port, to}]` – the
-target's address in a network both VMs are in – with the feature `forward`; the agent listens on 127.0.0.1:<port>
-and passes each connection on (nix/agent forward.rs). The Mac side: `omaf-runner run|bridge --forward
-<port>=<address>:<port>`, `omaf bridge --forward` on Linux. From the next start; images from 0.8.0 on (an older agent
-offers no `forward` and gets no list).
+**Tunnels (plan B180, B224).** A tunnel puts a VM's port on the localhost of another VM in a network with it, or of
+this computer: `{id, from: <vm> | "mac", to: <vm>, port, toPort, on}` in networks.json (v2, `tunnels`), made by hand
+(`tunnels.add`, `omaf tunnels add`, the Networks page's form `tunnel`). A Docker VM's published TCP ports are tunnels
+by themselves: its agent (feature `docker`, where `/run/docker.sock` is) asks the Engine for the running containers
+every 5 s and reports their published ports (`0x0300 ports`, kept as `published` in agent.json); each becomes
+`auto:<docker vm>:<port>:<member>` for every other member of its networks – not stored, only switched off (`off` in
+networks.json). The same port twice on one side is a conflict (the earlier tunnel wins, the page says so). B180's
+`forwards` in instance.json become tunnels once.
+*At run time* (`tunnel_runtime.rs`) each running VM gets, over its runner's or bridge's control socket (command
+`tunnels {forwards, relays, host}`, which welcomes the agent again with the new lists):
+*forwards* – the agent listens on 127.0.0.1:<port> and connects to the target's network address (feature `forward`,
+nix/agent forward.rs); *relays* – for tunnels into it, the agent listens on its own address on that network (or its
+NAT address, for tunnels from this computer) at <toPort> and passes on to 127.0.0.1:<toPort>, so a service on the
+loopback only is reached; where the address is taken the service listens there itself (feature `relay`); *tunnels
+from this computer* – into a macOS guest `omaf-runner run` listens on 127.0.0.1:<port> and connects to the guest's
+NAT address; into a NixOS guest a QEMU `hostfwd` on its user network (`hostfwd_add n0 tcp:127.0.0.1:<port>-:<toPort>`
+over QMP, kept in `run/hostfwd.json`) reaches the relay on 10.0.2.15. The core service applies them when what they
+depend on changes (networks.json, which VMs run, the published ports) and at once after a change through the API; a
+VM starts with its forwards. A removed port's listener closes. Images from 0.9.7 on relay and report Docker's ports;
+an older agent keeps forwards only.
 
 **Later (OPEN).** Rules per network (internet, host access) and `isolated` for macOS VMs (BM27) – a gateway on the
 switch (e.g. gvproxy as one port); dragging in the Linux app's and `omaf ui`'s graph; throughput measured against VZ's

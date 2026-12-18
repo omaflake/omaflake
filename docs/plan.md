@@ -583,6 +583,19 @@ and asks the core (`tunnels.refresh`) to apply.
 page lists them (from, to, port, on/off, automatic, conflict) and the picture draws them as arrows; a form "New tunnel".
 *OPEN when built:* low ports (the agent has no capabilities), `hostfwd_add` against QEMU 11.1.2, two members publishing
 the same port.
+*Built (2026-12-18), where it differs from the design:* `tunnel_runtime.rs` (`apply`, `adopt_forwards`,
+`forwards_at_start`) with the model in `networks/tunnels.rs`; instance.json keeps its `forwards` field (empty once
+adopted – no instance v3). There is no `tunnels.refresh`: the core service looks every 5 s at what the tunnels depend
+on (networks.json, the VMs' pid files, `published` in their agent.json) and applies them when that changed
+(`Server::keep_tunnels`; again soon when a VM was not ready – no control socket, no NAT address yet), and at once after
+`tunnels.*`, `networks.join/leave/remove`. VMs start with their tunnels' forwards (`--forward`); relays and Mac
+listeners follow from the service. The agent asks Docker's `/containers/json` every 5 s instead of following
+`/events` (nothing to miss when the daemon restarts) and reports changes only. A conflict is the second tunnel with
+the same (from, port); a relay whose address is taken is logged and left. The page: a row "Tunnels" under the
+networks (each tunnel a line with a lamp, Switch On/Off, Remove for those made by hand) and the form `tunnel`; the
+picture's arrows are not drawn yet (OPEN). *Checked:* the core's model and page tests, the agent's tests (forwards,
+relays, closing, Docker's answer over a socket), the Swift link (second welcome with the lists, `ports` cleaned and
+kept) and `HostTunnels` on loopback; with VMs: see below.
 
 **B223 (2026-12-18, the maintainer: B209's microphone gaps for 0.9.7): the gaps' causes.** *Measured* in a throwaway
 VM of the `music` image (SIP on, 4 cores, the Mac running a second macOS VM and a NixOS VM): a probe app in the

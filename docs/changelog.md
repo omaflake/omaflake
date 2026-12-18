@@ -13,6 +13,18 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Added
+
+- Tunnels: a VM's port on the localhost of another VM or of this computer – `omaf tunnels add mac db 15432:5432`, or
+  “New Tunnel …” on the Networks page. A Docker VM's published ports become tunnels for the other VMs of its networks
+  by themselves; each can be switched off. Changes count at once, also while the VMs run, and a service that listens
+  on its VM's localhost only is reached too (images built with this version).
+
+### Changed
+
+- The ports of other VMs (the VM's field “Ports of other VMs”, `omaf set --forwards`, `vms.set {forwards}`) are tunnels
+  now; existing ones become tunnels by themselves.
+
 ### Fixed
 
 - After an update of omaflake, a macOS VM that was running looked stopped (its runner's file was gone with the old
