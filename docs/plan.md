@@ -556,6 +556,18 @@ OPEN where it is described:
    script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
    end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
+**Release 0.9.6 (2026-12-18):** B217 (a macOS VM's disk size when it is created), B218 (its window titled with its
+name), B219 ("omaflake VM" in the Dock, the VM's name as a badge), B220 (unchained images keep AMFI on when a module
+asks – catalog `microsoft-365` 1.1.0 does, so Teams starts). Released as 0.9.5 was (version, the image flake's
+`omaflake` locked at it, tag after green CI; the crates on crates.io, the release published, `update.json` on the
+website).
+
+**After 0.9.6 – resting until January (the maintainer, 2026-12-18):** omaflake rests unless serious bugs come up,
+until the Developer ID is there (January) – then M12 (signing, notarization, helper, camera extension, self-update),
+B191 and B200 stage 2. Left for later (the maintainer): B209's microphone gaps, B186 item 2 (tunnels, container
+ports). The click tests in the app (B181/B185, B183/B184, NixOS guests) the maintainer does in daily use. Dropped:
+B214 stage 3 (Intune, Platform SSO).
+
 **Release 0.9.5 (2026-12-17):** B213 (what was
 installed before 0.9.4 takes the catalog's signatures), B215 (`omaflake.unfree`), B216 (`omaf catalog init` /
 `keygen`, the template in the catalog; "New Catalog" in the apps and `catalog.init`), B178 checked, B209's growing

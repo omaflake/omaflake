@@ -13,6 +13,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.9.6] – 2026-12-18
+
 ### Changed
 
 - New VM: a macOS VM's disk size can be set when it is created (at least the image's disk; the VM's copy of the
