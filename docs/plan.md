@@ -553,7 +553,8 @@ OPEN where it is described:
    gocryptfs not tried); protected VMs and Touch ID OPEN.*
 10. *B212, GitHub runners through omaflake's GitHub App* (the maintainer, 2026-12-16): signed in once, several orgs
    and runners per VM, repositories only through runner groups. *Built and checked without GitHub (tests; the guest's
-   script against a stub); the app, its client ID and a real run OPEN – B212.*
+   script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
+   end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
 **Release 0.9.5 (2026-12-17):** B213 (what was
 installed before 0.9.4 takes the catalog's signatures), B215 (`omaflake.unfree`), B216 (`omaf catalog init` /
@@ -568,7 +569,8 @@ the catalog's folder `template/`, `omaf catalog init` / `keygen`.
 
 **B214, B215 (in main since 2026-12-17):** B215 – `omaflake.unfree`, one list of
 unfree packages for every module. B214: a Microsoft 365 recipe for macOS guests – stage 1
-(the software) and 2 (optional fields); stage 3 (Intune, Platform SSO) a test with a test tenant.
+(the software) and 2 (optional fields); stage 3 (Intune, Platform SSO) dropped by the maintainer (2026-12-18): setting
+it up by hand in the VM works well enough.
 
 **After 0.9.4 (in main):** B213 – recipes and parts installed before 0.9.4 take the signed catalog's signatures when
 the catalogs are fetched, so they show as "verified".
@@ -581,7 +583,7 @@ Tagged on the image flake's lock of the release code (a948ebe) after green CI; t
 published, `update.json` on the website. Then the catalog: main fast-forwarded to `v094-work` (catalog.json v6, the
 runner modules 3.0), the workflow `sign` signed omaflake's 46 entries on its first run (f3e13c7); `omaf` 0.9.4 from
 crates.io lists every omaflake recipe of the official catalog as "verified". OPEN:
-B212 on x86_64-linux, B178 with a credential behind the Keychain prompt, B209's microphone drift, B186 item 2.
+B178 with a credential behind the Keychain prompt, B209's microphone drift, B186 item 2.
 
 **To do at the 0.9.4 release (the order matters – the released 0.9.3 must keep working until then):**
 1. Before the tag: the maintainer makes omaflake's key (`ssh-keygen -t ed25519 -N "" -C omaflake-catalog -f
@@ -1428,9 +1430,7 @@ image flake too). The unchained image build then leaves the argument out and say
 a module asks: …"); an upgrade in place to such an image takes it out (`AMFI_BOOT_ARGUMENT_COMMAND`, others kept).
 Catalog `microsoft-365` 1.1.0 writes the file; its description says so. omaflake 0.9.5 and older ignore the file –
 there `sudo nvram -d boot-args` in the VM. *Checked:* the command against a stand-in `nvram` (seven cases: set,
-kept, taken out, others kept, nothing to do), tests, `nix flake check` with the local catalog, the recipe `microsoft-365` evaluated (the file's text). *OPEN:* an unchained
-image built with it; a Teams call in such a VM (microphone and camera: Teams asks, B210's rows are not written
-without the argument).
+kept, taken out, others kept, nothing to do), tests, `nix flake check` with the local catalog, the recipe `microsoft-365` evaluated (the file's text). *Checked by the maintainer (2026-12-18):* Teams in the unchained VM `office`.
 
 **B219 (2026-12-17, found by the maintainer): every macOS VM is "omaf-runner" in the Dock.** *Cause:* the Dock
 shows a bundle's file name (`omaf-runner.app`); its `CFBundleName` "omaflake VM" (B65) names only the menu bar
@@ -1515,10 +1515,11 @@ nagging than no updates), with an optional switch to turn it off; the recipe is 
    `KFMSilentOptIn`), a switch for AutoUpdate (`com.microsoft.autoupdate2` `HowToCheck`: `AutomaticDownload`, or
    `Manual` when off). Written as the guest user's preferences – Office's keys are "CFPreferences-compatible"
    (Microsoft); whether OneDrive and AutoUpdate read them from the user's domain and not only from a profile: OPEN.
-3. **An enterprise VM with Intune and SSO** (an option, a test first): enrollment through the Company Portal (no
+3. *Dropped (the maintainer, 2026-12-18: setting it up by hand in the VM works well enough – not omaflake's to do).*
+   What it was: **an enterprise VM with Intune and SSO** (an option, a test first): enrollment through the Company Portal (no
    automated enrollment – a VM is not in Apple Business Manager; the user approves the profile), Platform SSO from the
    tenant. OPEN, to be tried with a test tenant: a Secure Enclave key in a Virtualization.framework guest (else the
-   password method), compliance (FileVault, Defender) in a VM, stale device records of ephemeral VMs.
+   password method), compliance (FileVault, Defender) in a VM, stale device records of ephemeral VMs. Not followed.
 
 *Also built (the maintainer's wishes, same branch):* modules `macos/claude-desktop` (Anthropic's app, zip by URL and
 SHA-256), `claude-code` (macOS and NixOS, from nixpkgs), `keepassxc` (macOS and NixOS), `vlc` (macOS: VideoLAN's dmg by
