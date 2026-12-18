@@ -142,6 +142,11 @@ pub(crate) fn connect(to: &str, waits: &[Duration]) -> std::io::Result<TcpStream
             Err(e) => return Err(e),
         };
         match TcpStream::connect_timeout(&addr, Duration::from_secs(5)) {
+            // Linux: a local target that is not listening can be "reached" by the socket itself, when its ephemeral
+            // port happens to be the target's (TCP simultaneous open) – that is no target, and it holds the port
+            Ok(s) if s.local_addr().ok() == Some(addr) => {
+                last = Some(std::io::Error::from(std::io::ErrorKind::ConnectionRefused))
+            }
             Ok(s) => return Ok(s),
             Err(e) => last = Some(e),
         }
@@ -195,10 +200,18 @@ mod tests {
         let to = format!("127.0.0.1:{port}");
         let late = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(400));
-            let l = TcpListener::bind(("127.0.0.1", port)).unwrap();
+            // another test's socket may hold the port for a moment
+            let l = (0..50)
+                .find_map(|_| {
+                    TcpListener::bind(("127.0.0.1", port)).ok().or_else(|| {
+                        std::thread::sleep(Duration::from_millis(20));
+                        None
+                    })
+                })
+                .expect("the port stays taken");
             let _ = l.accept();
         });
-        let waits = [Duration::from_millis(200); 6];
+        let waits = [Duration::from_millis(200); 10];
         assert!(connect(&to, &waits).is_ok());
         late.join().unwrap();
         let gone = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
