@@ -564,7 +564,8 @@ any update that replaces the bundle under a running VM does it (QEMU's VMs only 
 look invites a second start on the same disk. *Fixed:* when the path is gone, `live_pid` checks the process's name
 (`proc_name`, `p_comm`; Linux `/proc/<pid>/comm`). *Checked:* a test (a copy of `sleep` named `omaf-runner`, its file
 removed while it runs: the path `None`, the name found), the development `omaf list` against the maintainer's data
-folder: `office` running again.
+folder: `office` running again. *Released with 0.9.7* (the maintainer, 2026-12-18: replacing omaflake while a VM
+runs is unlikely – no hurry), together with B209's microphone gaps and B186 item 2.
 
 **Release 0.9.6 (2026-12-18):** B217 (a macOS VM's disk size when it is created), B218 (its window titled with its
 name), B219 ("omaflake VM" in the Dock, the VM's name as a badge), B220 (unchained images keep AMFI on when a module
@@ -575,7 +576,7 @@ website).
 **After 0.9.6 – resting until January (the maintainer, 2026-12-18):** omaflake rests unless serious bugs come up,
 until the Developer ID is there (January) – then M12 (signing, notarization, helper, camera extension, self-update),
 B191 and B200 stage 2. Left for later (the maintainer): B209's microphone gaps, B186 item 2 (tunnels, container
-ports). The click tests in the app (B181/B185, B183/B184, NixOS guests) the maintainer does in daily use. Dropped:
+ports) – released as 0.9.7 with B221 (in main since 2026-12-18). The click tests in the app (B181/B185, B183/B184, NixOS guests) the maintainer does in daily use. Dropped:
 B214 stage 3 (Intune, Platform SSO).
 
 **Release 0.9.5 (2026-12-17):** B213 (what was
