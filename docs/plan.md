@@ -558,7 +558,7 @@ OPEN where it is described:
 
 **B225 (2026-12-25, the maintainer: every module and recipe current): the image flake's inputs raised.** `nixpkgs`
 55bfb4d (2026-10-14) → 23bf328 (2026-12-16, nixos-unstable's head on that day), `home-manager`, `nix-darwin`
-(2026-12-24), `nix-homebrew` (2026-11-27); `omaflake` stays. On the local branch `image-flake-2026-12`, not released.
+(2026-12-24), `nix-homebrew` (2026-11-27); `omaflake` stays. In main since 2026-12-25, not released.
 
 - *`boot.initrd.verbose` removed without a replacement:* nixpkgs dropped the scripted stage 1 and the option with it.
   It only reached that script; omaflake's guests booted with systemd's initrd already, so it did nothing. `quiet`,
@@ -596,7 +596,8 @@ OPEN where it is described:
   terminal program whose responsible process may not use the camera (macOS refuses without asking); in NixOS the
   microphone's device is there and its stream runs, but no sample came, with the old image too. To try: start a VM with
   microphone and camera from omaflake.app and allow both. The camera in a macOS VM needs OBS or an approved extension.
-- *Seen in the upgrades, not from this change:*
+- *Seen in the upgrades, not from this change – both fixed in the catalog (2026-12-25, `hyprland` 1.0.3 and `desktop`
+  1.0.3, checked there with upgrades of VMs from the old images):*
   - NixOS: Waybar aborts when the switch restarts PipeWire and WirePlumber, and is back only after a restart of the VM.
     In a VM of the old image it goes away too when these services are restarted.
   - macOS: the catalog's `omaflake/desktop` module empties Safari's Favorites and bookmarks menu at every activation – an
