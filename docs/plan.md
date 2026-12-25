@@ -581,10 +581,28 @@ OPEN where it is described:
   and `research` build; the `research` image (a fresh base, 27.3.1) starts, agent, volumes, network, Homebrew, Nix and
   Neovim work. Linux builder: built (default and omaflake's), started on a port of its own, a small build and a whole
   NixOS image built on it. `nix flake check` for both flakes, with the catalog, also `--all-systems --no-build`.
-- *OPEN:* x86_64-linux only evaluated; the loading screen with 3D not recorded (QEMU's screendump is black there); the
-  desktop in the window with 3D seen only as Stage Manager's thumbnail and with `grim`; sound, microphone, camera and
-  MIDI not tried; the installed Linux builder not switched to the new one; `microsoft-365` and `xcode` (macOS) not built;
-  an in-place upgrade (`omaf upgrade --keep`) of a VM from an older image not tried.
+- *Checked afterwards (2026-12-25, throwaway VMs from images of main before this change and of this branch):*
+  - *Upgrade in place* (`omaf upgrade --keep`), `neovim-minimal` with 3D and `macos/minimal`: both VMs run the new system,
+    before and after a restart, with their test file, login, picture, network, volume and agent. NixOS keeps Hyprland
+    0.56.2 and the old kernel until the restart, then 0.57.2 and 6.18.68, the desktop drawn.
+  - *The loading screen with 3D* (pictures of the VM's window every 0.4 s): from the window's first picture to the login,
+    then about 1.5 s of text console (the shell's greeting before Hyprland starts), then the desktop – the same with the
+    old image.
+  - *Sound:* a tone played in the guest opens the VM's output on the Mac, NixOS and macOS, as with the old images (not
+    listened to). *Camera, NixOS:* the bridge's test pattern arrives (1280×720, 60 frames, moving), as before. *MIDI:* the
+    NixOS guest gets the Mac's devices.
+- *OPEN:* x86_64-linux only evaluated; the installed Linux builder not switched to the new one; `microsoft-365` and
+  `xcode` (macOS) not built. The microphone's signal, NixOS and macOS, and the real camera: the VMs were started from a
+  terminal program whose responsible process may not use the camera (macOS refuses without asking); in NixOS the
+  microphone's device is there and its stream runs, but no sample came, with the old image too. To try: start a VM with
+  microphone and camera from omaflake.app and allow both. The camera in a macOS VM needs OBS or an approved extension.
+- *Seen in the upgrades, not from this change:*
+  - NixOS: Waybar aborts when the switch restarts PipeWire and WirePlumber, and is back only after a restart of the VM.
+    In a VM of the old image it goes away too when these services are restarted.
+  - macOS: the catalog's `omaflake/desktop` module empties Safari's Favorites and bookmarks menu at every activation – an
+    upgrade in place therefore deletes the user's own ones (its loop tried on a sample file), quits Safari and sets the
+    wallpaper again. With Favorites already empty it also waits 120 s for Safari's import. It should do this once, when
+    the image is built.
 - *Seen on the way, not from this change:* `omaf diagnose` says the clipboard works "only this computer → guest" in
   NixOS VMs though both ways work – the agent takes the text the diagnosis writes for an echo from the Mac and does
   not send it (`SessionClipboard::write`, nix/agent/src/session.rs); without a desktop its volume check fails, as the
