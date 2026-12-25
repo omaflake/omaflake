@@ -556,6 +556,40 @@ OPEN where it is described:
    script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
    end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
+**B225 (2026-12-25, the maintainer: every module and recipe current): the image flake's inputs raised.** `nixpkgs`
+55bfb4d (2026-10-14) → 23bf328 (2026-12-16, nixos-unstable's head on that day), `home-manager`, `nix-darwin`
+(2026-12-24), `nix-homebrew` (2026-11-27); `omaflake` stays. On the local branch `image-flake-2026-12`, not released.
+
+- *`boot.initrd.verbose` removed without a replacement:* nixpkgs dropped the scripted stage 1 and the option with it.
+  It only reached that script; omaflake's guests booted with systemd's initrd already, so it did nothing. `quiet`,
+  `rd.systemd.show_status=auto`, `rd.udev.log_level=3` and the console log level keep the start quiet – the kernel's
+  command line is the same as before. *Checked:* frames of a starting VM every 0.3 s (without 3D): the loading screen
+  from 2.5 s until the login, no kernel or systemd line.
+- *Mesa held at 26.2.4 (input `nixpkgs-mesa`, the previous nixpkgs by revision; `hardware.graphics.package`):* with Mesa
+  26.3.2 the desktop is black in the VM's window with 3D (the default on a Mac) and `grim` reads only zeros; no error
+  anywhere, and without 3D all is well. Told apart in one VM by switching systems: old nixpkgs draws; new nixpkgs with
+  Hyprland 0.56.2 black; new nixpkgs with Mesa 26.2.4 and Hyprland 0.57.2 draws; Mesa 26.3.3 (nixos-unstable-small)
+  black. OPEN: the cause – suspected are 26.3's changes to format modifiers and `PIPE_BIND_LINEAR` for shared buffers in
+  Mesa's virgl driver (`virgl_resource.c`) –, a report upstream, and whether a Linux host with KVM is affected too. To
+  let go of the pin: remove the input and the line in `mkVm`, and look at a desktop **with 3D** first.
+- *Checked (2026-12-25, throwaway VMs in a data folder of their own, omaflake 0.9.7):* all six NixOS recipes built and
+  started – `docker` (engine 29.10.1, a container, no window), `github-runner` (runner 2.339.1 starts; not registered),
+  `emacs-minimal`, `neovim-minimal`, `neovim-research`, `lab` with 3D: login, no failed unit, agent, SSH, network,
+  volumes both ways, `Hyprland --verify-config` "config ok", Neovim 0.13 with Tree-sitter and the language servers
+  texlab and tinymist, TeX beside zathura, Zellij, omaflake's Linux app in the lab. `emacs-minimal`'s image is from before the Mesa pin; its
+  system with the pin was tried by switching a VM to it. macOS: all systems evaluate, `minimal`, `lab`, `github-runner`
+  and `research` build; the `research` image (a fresh base, 27.3.1) starts, agent, volumes, network, Homebrew, Nix and
+  Neovim work. Linux builder: built (default and omaflake's), started on a port of its own, a small build and a whole
+  NixOS image built on it. `nix flake check` for both flakes, with the catalog, also `--all-systems --no-build`.
+- *OPEN:* x86_64-linux only evaluated; the loading screen with 3D not recorded (QEMU's screendump is black there); the
+  desktop in the window with 3D seen only as Stage Manager's thumbnail and with `grim`; sound, microphone, camera and
+  MIDI not tried; the installed Linux builder not switched to the new one; `microsoft-365` and `xcode` (macOS) not built;
+  an in-place upgrade (`omaf upgrade --keep`) of a VM from an older image not tried.
+- *Seen on the way, not from this change:* `omaf diagnose` says the clipboard works "only this computer → guest" in
+  NixOS VMs though both ways work – the agent takes the text the diagnosis writes for an echo from the Mac and does
+  not send it (`SessionClipboard::write`, nix/agent/src/session.rs); without a desktop its volume check fails, as the
+  system agent may not write (`ProtectSystem=strict`).
+
 **B224 (2026-12-18, the maintainer: "Mit Tunnel-Objekten" – B186 item 2 for 0.9.7): tunnels.** A tunnel puts a port
 of a VM on the localhost of another VM or of the Mac. The maintainer's choices (2026-12-18): B180's forwards become
 tunnels (one concept – the details field "Ports of other VMs" and `omaf set --forwards` go); a Docker VM's published

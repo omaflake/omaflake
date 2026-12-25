@@ -200,7 +200,6 @@ in
     };
     boot.initrd.kernelModules = lib.mkIf config.vm.bootSplash.enable [ "virtio_gpu" ];
     boot.consoleLogLevel = lib.mkIf config.vm.bootSplash.enable 3;
-    boot.initrd.verbose = lib.mkIf config.vm.bootSplash.enable false;
 
     # Volumes (plan B187): folders of the host, one virtio-9p device each; its tag is the name the user gave the volume
     # in this VM, mounted at /Volumes/<tag> – the same path as in macOS guests, so a path is the same in every VM that

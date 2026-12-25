@@ -13,6 +13,14 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Changed
+
+- New images get the current programs: the image flake's nixpkgs is of 2026-12-16 (before 2026-10-14), with
+  home-manager, nix-darwin and nix-homebrew of November and December – among them Neovim 0.13.0, Hyprland 0.57.2,
+  Claude Code 2.1.347, VS Code 1.150, Docker 29.10.1, Zellij 0.46.1, Pandoc 3.11 and Linux 6.18.68. Existing VMs stay as
+  they are until their image is built again. Mesa stays at 26.2.4 in NixOS VMs: with 26.3 their desktop is black in
+  a window with 3D.
+
 ## [0.9.7] – 2026-12-18
 
 ### Added

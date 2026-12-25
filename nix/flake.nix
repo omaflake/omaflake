@@ -16,6 +16,10 @@
     # when it evaluates or builds. The default is empty, so the flake evaluates on its own (nix flake check).
     omaflake-catalog = { url = "path:./no-catalog"; flake = false; };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Only Mesa for the NixOS guests, held at 26.2.4 (plan B225): with Mesa 26.3.2 and 26.3.3 the desktop stays black in
+    # the VM's window with 3D (virgl on omaflake's QEMU). Pinned by revision, so `nix flake update` leaves it; goes once a
+    # Mesa in nixpkgs draws again.
+    nixpkgs-mesa.url = "github:NixOS/nixpkgs/55bfb4d7437bd4e09ab7cba58a43bd68eb310044";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -35,7 +39,7 @@
     };
   };
 
-  outputs = { nixpkgs, home-manager, nix-darwin, nix-homebrew, omaflake, omaflake-guest, omaflake-catalog, ... }:
+  outputs = { nixpkgs, nixpkgs-mesa, home-manager, nix-darwin, nix-homebrew, omaflake, omaflake-guest, omaflake-catalog, ... }:
     let
       inherit (nixpkgs) lib;
 
@@ -231,6 +235,7 @@
           ./modules/platform.nix
           ./modules/unfree.nix
           { nixpkgs.hostPlatform = system; nixpkgs.overlays = [ omaflakeOverlay ]; }
+          { hardware.graphics.package = lib.mkOverride 900 nixpkgs-mesa.legacyPackages.${system}.mesa; } # plan B225 (before nixpkgs' mkDefault)
         ] ++ recipeModules id ++ optionalLocal "nixos.nix" ++ homeManager;
       };
 

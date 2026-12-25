@@ -2,7 +2,8 @@
 {
   description = "omaflake – clean NixOS and macOS VMs on Apple silicon";
 
-  # nixpkgs only for omaflake's QEMU package (pinned to the same revision as nix/flake.lock).
+  # nixpkgs only for omaflake's QEMU package (a revision of its own: a newer one rebuilds QEMU; nix/flake.lock may be
+  # ahead).
   # The flake that builds images from recipes is in nix/ (it brings your local settings, see nix/README.md); the
   # recipes themselves come from recipe sources (omaflake/recipes by default). nix/flake.nix uses the guest module
   # file directly.

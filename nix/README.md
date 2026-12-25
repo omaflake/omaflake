@@ -21,6 +21,9 @@ checkout (the folder above it has the root `flake.nix` and `crates/`), omaflake 
 <checkout>`, so the lab gets the code as it is on disk; the app's bundled copy keeps the locked revision. Nix fetches
 the input only when a module uses `pkgs.omaflake`.
 
+`nixpkgs-mesa` is the nixpkgs the NixOS guests' Mesa comes from, pinned by revision: a newer Mesa leaves the desktop
+black with 3D (plan B225). `nix flake update` leaves it as it is.
+
 ## Recipes, modules, key bindings (plan B142)
 
 A **recipe** is data: `recipes/<author>/<platform>/<name>/recipe.toml` (schema recipe/v2) names its platform (`nixos`
