@@ -7,8 +7,8 @@ use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use omaflake_sdk::models::{DisplayMode, GuestKind, NetworkMode, PrerequisiteStatus, VmStatus};
-use omaflake_sdk::types::{DataMoveResult, RecipeSettings, StopAnswer};
+use omaflake_client::models::{DisplayMode, GuestKind, NetworkMode, PrerequisiteStatus, VmStatus};
+use omaflake_client::types::{DataMoveResult, RecipeSettings, StopAnswer};
 use omaflake_vm::builder_health::{BuilderHealth, Trust};
 use omaflake_vm::builder_maintenance::BuilderMaintenance;
 use omaflake_vm::cli_link::CliLink;
@@ -331,7 +331,7 @@ pub fn new(a: &cli::New) -> Outcome {
     }
     // Its modules' fields (plan B206): those given, then in a terminal each required one still missing
     let modules = super::settings::fields_of_recipe(image.recipe())?;
-    let whens = [omaflake_sdk::types::FieldWhen::Create, omaflake_sdk::types::FieldWhen::Always];
+    let whens = [omaflake_client::types::FieldWhen::Create, omaflake_client::types::FieldWhen::Always];
     let mut fields =
         super::settings::parse(&modules, &whens, &a.set, a.stdin.as_deref(), "omaf recipes show <recipe>")?;
     if std::io::IsTerminal::is_terminal(&std::io::stdin()) && a.stdin.is_none() {
@@ -527,8 +527,8 @@ pub fn upgrade(name: &str, keep: bool) -> Outcome {
     // stderr, Ctrl-C cancels it. The ended job says how it went: its result's message, or its error – read wrong, a
     // failed upgrade printed nothing and exited 0 (plan B189)
     if keep {
-        use omaflake_sdk::codes;
-        use omaflake_sdk::types::JobState;
+        use omaflake_client::codes;
+        use omaflake_client::types::JobState;
         let job = service::rpc_job("vms.upgrade", json!({"name": name, "keep": true}), &mut service::to_stderr)?;
         return match job.state {
             JobState::Finished => {
@@ -721,14 +721,14 @@ pub fn agent(a: &cli::Agent) -> Outcome {
         println!("{}", String::from_utf8_lossy(&omaflake_vm::json::to_pretty(&state, true)?));
         return Ok(());
     }
-    for line in agent_lines(&state, omaflake_sdk::time::Date::now()) {
+    for line in agent_lines(&state, omaflake_client::time::Date::now()) {
         println!("{line}");
     }
     Ok(())
 }
 
 /// What `omaf agent` prints for a state, `now` for "Reported: … s ago"
-pub fn agent_lines(state: &AgentState, now: omaflake_sdk::time::Date) -> Vec<String> {
+pub fn agent_lines(state: &AgentState, now: omaflake_client::time::Date) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(problem) = &state.problem {
         out.push(format!("Problem:  {problem}"));
@@ -767,7 +767,7 @@ pub fn agent_lines(state: &AgentState, now: omaflake_sdk::time::Date) -> Vec<Str
             out.push(format!("Users:    {}", u.join(", ")));
         }
         if let Some(at) = state.status_at {
-            out.push(format!("Reported: {} s ago", omaflake_sdk::time::seconds_between(now, at)));
+            out.push(format!("Reported: {} s ago", omaflake_client::time::seconds_between(now, at)));
         }
     }
     if let Some(m) = &state.midi {
@@ -1169,7 +1169,7 @@ pub fn builder_repair(force: bool) -> Outcome {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omaflake_sdk::models::PrerequisiteItem;
+    use omaflake_client::models::PrerequisiteItem;
     use omaflake_vm::agent_protocol::{AgentAddress, AgentDisk, AgentMemory, ProtocolRange};
     use omaflake_vm::{AgentHello, AgentStatus};
 
@@ -1209,7 +1209,7 @@ mod tests {
             "aarch64-linux",
             &d,
             2222,
-            omaflake_sdk::time::now(),
+            omaflake_client::time::now(),
         )
     }
 
@@ -1307,7 +1307,7 @@ mod tests {
 
     #[test]
     fn agent_report() {
-        let now = omaflake_sdk::time::Date::now();
+        let now = omaflake_client::time::Date::now();
         let state = AgentState {
             hello: Some(AgentHello {
                 agent: "omaflake-agent 0.2.0".into(),

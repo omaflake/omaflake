@@ -15,7 +15,7 @@ use crate::platform::is_executable_file;
 use crate::prerequisites::Prerequisites;
 use crate::shell::{Shell, StreamOptions};
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 #[derive(Debug, Clone)]
 pub struct BuilderMaintenance {
@@ -184,7 +184,7 @@ impl BuilderMaintenance {
             // Swift `createFile` ignored a failure; so does this
             let _ = fs::File::create(&log);
         }
-        let header = format!("=== {} {command}", omaflake_sdk::time::iso8601::format(&omaflake_sdk::time::now()));
+        let header = format!("=== {} {command}", omaflake_core::time::iso8601::format(&omaflake_core::time::now()));
         let log = shell_quote(&log.to_string_lossy());
         // pipefail: the command's failure, not tee's success, is the script's result
         Ok(format!(

@@ -9,13 +9,13 @@ use serde_json::json;
 use super::Ctx;
 use super::credentials::valid_user;
 use super::text::tf;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::views::HostOs;
-use omaflake_sdk::views::common::*;
-use omaflake_sdk::views::credentials::CredentialPage;
+use omaflake_core::text::Text;
+use omaflake_core::views::HostOs;
+use omaflake_core::views::common::*;
+use omaflake_core::views::credentials::CredentialPage;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::welcome::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::welcome::*;
 
 pub(crate) fn page(ctx: &Ctx, p: &WelcomeParams) -> CredentialPage {
     let v = &p.values;

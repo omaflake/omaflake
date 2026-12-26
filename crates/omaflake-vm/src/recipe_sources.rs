@@ -36,9 +36,9 @@ use crate::paths::{Paths, Settings};
 use crate::platform::{Platform, abbreviate_tilde, expand_tilde, standardize};
 use crate::trash::Disposal;
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::time::Date;
+use omaflake_core::codes;
+use omaflake_core::models::GuestKind;
+use omaflake_core::time::Date;
 
 /// Where recipes come from. Kept in config.json (`sources`); a token for a private repository lives in the Keychain (Linux: the keyring, else a 0600 file – `SourceTokens`).
 /// JSON keys: kind, location, branch, private, enabled (None fields left out).
@@ -326,8 +326,8 @@ fn is_blank(c: char) -> bool {
 /// Tokens of private sources: the Keychain on macOS, the Secret Service or a 0600 file on Linux (source_tokens.rs)
 pub use crate::source_tokens::SourceTokens;
 
-// The API's kinds (plan B192: in omaflake-sdk)
-use omaflake_sdk::models::RecipeSourceKind;
+// The API's kinds (plan B192: in omaflake-core)
+use omaflake_core::models::RecipeSourceKind;
 
 // MARK: Catalog
 
@@ -378,12 +378,12 @@ pub struct CatalogRecipe {
     #[serde(default)]
     pub keymaps: Vec<crate::composition::PartRef>,
     #[serde(default)]
-    pub requirements: omaflake_sdk::models::Requirements,
+    pub requirements: omaflake_core::models::Requirements,
     /// How a VM from it runs (display, network, share, ephemeral, devices)
     #[serde(default)]
     pub vm: BTreeMap<String, Value>,
     #[serde(default)]
-    pub locales: omaflake_sdk::models::LocaleRules,
+    pub locales: omaflake_core::models::LocaleRules,
     pub version: String,
     pub files: Vec<CatalogFile>,
     /// The author's signature (catalog v6, plan B211): an SSH signature of `signing::message` (the version is the
@@ -706,7 +706,7 @@ pub struct Installed {
     pub source: String,
     pub version: String,
     /// With fractions of a second (versions of a line come in order, plan B111); older files without
-    #[serde(with = "omaflake_sdk::time::iso8601_fractional")]
+    #[serde(with = "omaflake_core::time::iso8601_fractional")]
     pub installed: Date,
 }
 
@@ -1052,7 +1052,7 @@ impl RecipeLibrary {
     /// line is the last that came, and two imports within one millisecond must not tie (seen on a fast Linux host)
     fn install_time(manifest: &BTreeMap<String, Installed>) -> Date {
         // Whole milliseconds: `.installed.json` keeps no more, so a later time within the same millisecond would tie
-        let now = omaflake_sdk::time::whole_millis(omaflake_sdk::time::Date::now());
+        let now = omaflake_core::time::whole_millis(omaflake_core::time::Date::now());
         match manifest.values().map(|i| i.installed).max() {
             Some(last) if last >= now => last + jiff::SignedDuration::from_millis(1),
             _ => now,
@@ -2117,7 +2117,7 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
             "",
             "r",
             Some(store.into()),
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         ImageStore::write_info(&info, &img).unwrap();
         fs::write(img.join("disk.qcow2"), b"").unwrap();
@@ -2270,7 +2270,7 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
             "/f",
             "r",
             Some("/nix/store/x".into()),
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         matches(&ImageInfo::FILE_FORMAT.encode(&info).unwrap());
         matches(&crate::source_tokens::sample_file());
@@ -2310,7 +2310,7 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
         let installed = InstalledFile {
             recipes: BTreeMap::from([(
                 "x".to_string(),
-                Installed { source: "s".into(), version: "v".into(), installed: omaflake_sdk::time::Date::now() },
+                Installed { source: "s".into(), version: "v".into(), installed: omaflake_core::time::Date::now() },
             )]),
         };
         matches(&RecipeLibrary::FILE_FORMAT.encode(&installed).unwrap());

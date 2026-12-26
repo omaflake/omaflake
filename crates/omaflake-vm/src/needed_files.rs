@@ -15,7 +15,7 @@ use crate::cancellation::Cancellation;
 use crate::error::{IoContext, Result};
 use crate::shell::{RunOptions, Shell};
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 /// The Nix Store's folder (the path is part of every store path's hash)
 const STORE: &str = "/nix/store";

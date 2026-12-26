@@ -21,10 +21,10 @@ use crate::parts::{CatalogPart, PartKind, PartStore};
 use crate::paths::{Paths, Settings};
 use crate::recipe_sources::{CatalogFile, RecipeCatalog, SourceClient};
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
-// The API's kinds (plan B192: in omaflake-sdk)
-use omaflake_sdk::models::Swatches;
+// The API's kinds (plan B192: in omaflake-core)
+use omaflake_core::models::Swatches;
 
 /// One look in catalog.json (catalog v4)
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -338,7 +338,7 @@ mod tests {
     use super::*;
     use crate::recipe_sources::RecipeSource;
     use crate::testing::temp_paths;
-    use omaflake_sdk::models::RecipeSourceKind;
+    use omaflake_core::models::RecipeSourceKind;
 
     const LOOK: &str = r##""$schema" = "https://omaflake.dev/schema/look/v1.json"
 author = "alice"

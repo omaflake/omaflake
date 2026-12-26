@@ -25,10 +25,10 @@ use super::events::{ConnId, Events, Notify, Topic};
 use super::jobs::{Job, Jobs, panic_text};
 use super::model::{self, Doctor, RecipeCache, Snapshot, View};
 use super::protocol::{self, Incoming};
-use omaflake_sdk::codes;
-use omaflake_sdk::models::{GuestKind, NetworkMode, VmStatus};
-use omaflake_sdk::protocol::RpcError;
-use omaflake_sdk::types::{JobDto, Via, VmEnded, VmReady};
+use omaflake_core::codes;
+use omaflake_core::models::{GuestKind, NetworkMode, VmStatus};
+use omaflake_core::protocol::RpcError;
+use omaflake_core::types::{JobDto, Via, VmEnded, VmReady};
 use omaflake_vm::backend::{Backends, Readiness};
 use omaflake_vm::error::Error;
 use omaflake_vm::instance_store::InstanceStore;
@@ -133,7 +133,7 @@ pub(crate) struct Inner {
     /// The tunnels last applied (plan B224): the signature they were applied for, and whether a run is on
     tunnels: Mutex<(Option<Vec<String>>, bool)>,
     /// VM → its newest diagnosis (plan B162; the page shows it while it belongs to the VM's current run)
-    pub diagnostics: Mutex<HashMap<String, omaflake_sdk::views::diagnostics::DiagnosisRecord>>,
+    pub diagnostics: Mutex<HashMap<String, omaflake_core::views::diagnostics::DiagnosisRecord>>,
     /// Job ID → the macOS base it uses (plan B166: a base in use cannot be removed)
     pub base_uses: Mutex<HashMap<String, std::path::PathBuf>>,
     watch: Mutex<Watch>,
@@ -237,7 +237,7 @@ impl Server {
     /// A server on `paths` (`Paths::standard()` for the user's data folder); notifications go to `notify`
     pub fn new(paths: Paths, notify: Arc<Notify>) -> Server {
         // Which binary this is, taken now – before an update can replace it on disk
-        let _ = omaflake_sdk::types::CoreIdentity::at_start();
+        let _ = crate::core_identity::at_start();
         Self::bare(paths, notify).with_view_hook()
     }
 
@@ -806,11 +806,11 @@ impl Server {
             let _ = writeln!(
                 f,
                 "{} omaflake: the guest helpers (clipboard, agent) did not start over SSH: {why}",
-                omaflake_sdk::time::iso8601::format(&omaflake_sdk::time::now())
+                omaflake_core::time::iso8601::format(&omaflake_core::time::now())
             );
         }
         self.events().record(
-            omaflake_sdk::types::Level::Warning,
+            omaflake_core::types::Level::Warning,
             super::views::text::tf!(
                 "The guest helpers of “%@” did not start (clipboard, agent) – Diagnose … tells why: %@",
                 &c.name,

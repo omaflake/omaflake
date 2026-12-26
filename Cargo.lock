@@ -3426,13 +3426,31 @@ dependencies = [
  "clap",
  "jiff",
  "libc",
- "omaflake-sdk",
+ "omaflake-client",
  "omaflake-service",
  "omaflake-tui",
  "omaflake-vm",
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "omaflake-client"
+version = "0.9.7"
+dependencies = [
+ "omaflake-core",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "omaflake-core"
+version = "0.9.7"
+dependencies = [
+ "jiff",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3446,8 +3464,8 @@ dependencies = [
  "libc",
  "lucide-icons",
  "notify-rust",
+ "omaflake-client",
  "omaflake-i18n",
- "omaflake-sdk",
  "omaflake-service",
  "omaflake-vm",
  "rfd",
@@ -3466,22 +3484,13 @@ name = "omaflake-macros"
 version = "0.9.7"
 
 [[package]]
-name = "omaflake-sdk"
-version = "0.9.7"
-dependencies = [
- "jiff",
- "serde",
- "serde_json",
- "toml",
-]
-
-[[package]]
 name = "omaflake-service"
 version = "0.9.7"
 dependencies = [
  "libc",
+ "omaflake-client",
+ "omaflake-core",
  "omaflake-i18n",
- "omaflake-sdk",
  "omaflake-vm",
  "serde",
  "serde_json",
@@ -3496,8 +3505,8 @@ dependencies = [
  "crossterm",
  "jiff",
  "libc",
+ "omaflake-client",
  "omaflake-i18n",
- "omaflake-sdk",
  "omaflake-service",
  "omaflake-vm",
  "ratatui",
@@ -3515,8 +3524,8 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
  "objc2-local-authentication",
+ "omaflake-core",
  "omaflake-macros",
- "omaflake-sdk",
  "ring",
  "secret-service",
  "security-framework",

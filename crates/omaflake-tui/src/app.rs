@@ -2,7 +2,7 @@
 //! The TUI's state and what keys do: which tab and page are open, what is selected and typed, and how the open
 //! question is asked in a terminal. What every interface of the page models does the same way – the pages subscribed
 //! and their models, an action's way to the core with its asks, checks and confirmation, the logs, what is new in
-//! the activity – is the SDK's [`Session`]; this module turns keys into what the user wants of it and carries its
+//! the activity – is the client's [`Session`]; this module turns keys into what the user wants of it and carries its
 //! effects out. Everything that touches the terminal or the system (a command in the terminal, opening a file) is an
 //! [`Effect`] the run loop carries out, so this module is tested without a terminal.
 
@@ -12,9 +12,9 @@ use std::sync::mpsc::Sender;
 use std::time::Instant;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use omaflake_sdk::protocol::RpcError;
-use omaflake_sdk::session::{self, FlowId, News, Notice, Question, Session};
-pub use omaflake_sdk::views::PageRef;
+use omaflake_client::protocol::RpcError;
+use omaflake_client::session::{self, FlowId, News, Notice, Question, Session};
+pub use omaflake_client::views::PageRef;
 use serde_json::{Map, Value, json};
 
 use crate::core::{Core, CoreError};
@@ -381,7 +381,7 @@ impl App {
             icons: self.icons,
             expanded: &self.expanded,
             collapsed: &self.collapsed,
-            now: omaflake_sdk::time::Date::now(),
+            now: omaflake_client::time::Date::now(),
             tick: self.tick,
             help: self.home.as_ref().and_then(|h| h["help"]["on"].as_bool()).unwrap_or(false),
         }
@@ -404,7 +404,9 @@ impl App {
             // (the error's message is in the TUI's language already)
             Msg::Answer(id, answer) => self.session.answer(
                 id,
-                answer.map_err(|e| RpcError::server(e.kind.as_deref().and_then(omaflake_sdk::codes::known), e.message)),
+                answer.map_err(|e| {
+                    RpcError::server(e.kind.as_deref().and_then(omaflake_client::codes::known), e.message)
+                }),
             ),
         };
         self.apply(fx);

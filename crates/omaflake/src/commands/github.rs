@@ -2,7 +2,7 @@
 //! `omaf github` (plan B212): the sign-in with omaflake's GitHub App – for runner VMs whose module asks for runners on
 //! GitHub. omaflake makes each runner's one-hour registration token on this computer; the sign-in never enters a VM.
 
-use omaflake_sdk::types::GithubStatusDto;
+use omaflake_client::types::GithubStatusDto;
 use serde_json::json;
 
 use super::service;

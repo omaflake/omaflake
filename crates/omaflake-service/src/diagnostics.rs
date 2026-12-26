@@ -12,13 +12,13 @@ use serde_json::{Value, json};
 
 use super::jobs::{JobCtx, JobSpec};
 use super::server::{Answer, Reply, Server, lock};
-use omaflake_sdk::codes;
-use omaflake_sdk::diagnostics::{CheckResult, CheckStatus};
-use omaflake_sdk::models::VmStatus;
-use omaflake_sdk::protocol::RpcError;
-use omaflake_sdk::types::JobKind;
-use omaflake_sdk::views::PageRef;
-use omaflake_sdk::views::diagnostics::DiagnosisRecord;
+use omaflake_core::codes;
+use omaflake_core::diagnostics::{CheckResult, CheckStatus};
+use omaflake_core::models::VmStatus;
+use omaflake_core::protocol::RpcError;
+use omaflake_core::types::JobKind;
+use omaflake_core::views::PageRef;
+use omaflake_core::views::diagnostics::DiagnosisRecord;
 use omaflake_vm::backend::Backends;
 use omaflake_vm::diagnostics::{self, Diagnosis, LiveProbe};
 use omaflake_vm::paths::Paths;
@@ -71,7 +71,7 @@ impl Server {
                     let mut records = lock(&s.inner.diagnostics);
                     let rec = records.get_mut(&vm);
                     rec.map(|r| {
-                        r.finished = Some(omaflake_sdk::time::now());
+                        r.finished = Some(omaflake_core::time::now());
                         r.file.clone()
                     })
                     .unwrap_or_default()

@@ -8,7 +8,7 @@ use omaflake_vm::credentials::{Credential, CredentialChange, Credentials};
 use omaflake_vm::guest_settings::BuildChoice;
 use omaflake_vm::platform::{full_user_name, user_name};
 
-use omaflake_sdk::types::{CredentialAnswer, CredentialDto};
+use omaflake_client::types::{CredentialAnswer, CredentialDto};
 use serde_json::json;
 
 use super::service;

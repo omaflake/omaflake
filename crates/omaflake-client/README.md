@@ -1,4 +1,4 @@
-# omaflake-sdk
+# omaflake-client
 
 [omaflake](https://omaflake.dev) – clean, disposable NixOS and macOS VMs on Apple silicon and Linux, declared in Nix ("recipes"), started from a menu bar app or the command line `omaf`.
 
@@ -6,7 +6,7 @@ Talk to omaflake from your own program: the client of its service (`omaf serve`,
 types, its errors and texts – what omaflake's own interfaces use.
 
 ```rust
-use omaflake_sdk::client::Client;
+use omaflake_client::client::Client;
 
 let omaf = Client::connect(std::path::Path::new("/Users/me/.omaflake/run/omaf.sock"))?; // in a fn returning Result
 let session = omaf.initialize("my-tool")?;

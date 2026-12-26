@@ -12,15 +12,15 @@ use super::Ctx;
 use super::common::*;
 use super::text::tf;
 use super::vms::{kind_badge, unreadable};
-use omaflake_sdk::models::Issue;
-use omaflake_sdk::models::RecipeSourceKind;
-use omaflake_sdk::text::{Arg, Text};
-use omaflake_sdk::types::{CatalogRecipeDto, RecipeDto, RecipePartsDto, VersionDto};
-use omaflake_sdk::views::common::*;
+use omaflake_core::models::Issue;
+use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::text::{Arg, Text};
+use omaflake_core::types::{CatalogRecipeDto, RecipeDto, RecipePartsDto, VersionDto};
+use omaflake_core::views::common::*;
 use omaflake_vm::models::RecipeId;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::recipes::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::recipes::*;
 
 /// One row per line: its newest version names it; built ones first, each kind by name (`AppModel.recipeRows`)
 pub fn recipe_rows(recipes: &[RecipeDto]) -> Vec<&RecipeDto> {

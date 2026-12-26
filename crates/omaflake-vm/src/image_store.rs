@@ -36,9 +36,9 @@ use crate::shell::{RunOptions, Shell, ShellResult, StreamOptions};
 use crate::spawn::Pid;
 use crate::trash::Disposal;
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::time::Date;
+use omaflake_core::codes;
+use omaflake_core::models::GuestKind;
+use omaflake_core::time::Date;
 
 /// image.json, schema `image` (plan B114). 0 → 1: "flavor" became "recipe" (plan B92), `system` added – every
 /// image before it was built on a Mac with Apple silicon
@@ -143,8 +143,8 @@ pub struct ImageInfo {
     /// What its modules ask for when a VM is made of it and later (plan B206), as its recipe said at the build – so a
     /// VM of it is asked the right things when that recipe version is gone (an update removed it)
     #[serde(rename = "moduleFields", default, skip_serializing_if = "Vec::is_empty")]
-    pub module_fields: Vec<omaflake_sdk::types::ModuleFieldsDto>,
-    #[serde(with = "omaflake_sdk::time::iso8601")]
+    pub module_fields: Vec<omaflake_core::types::ModuleFieldsDto>,
+    #[serde(with = "omaflake_core::time::iso8601")]
     pub created: Date,
 }
 
@@ -179,7 +179,7 @@ impl ImageInfo {
     }
 
     /// Author and name come from the recipe ID ("local" and the ID itself when it has no parts); pass
-    /// `omaflake_sdk::time::now()` for Swift's default `created: Date()`
+    /// `omaflake_core::time::now()` for Swift's default `created: Date()`
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         recipe: &str,
@@ -472,7 +472,7 @@ impl ImageStore {
                 flake,
                 &rev,
                 Some(store_path.clone()),
-                omaflake_sdk::time::now(),
+                omaflake_core::time::now(),
             );
             info.module_fields = crate::recipe_parts::fields_of_recipe(&self.paths, recipe).unwrap_or_default();
             info.set_choice(choice);
@@ -901,7 +901,7 @@ mod tests {
         fs::write(dir.join("config.json"), "{}").unwrap();
         // without image.json it is not an image
         assert!(ImageStore::new(p.clone()).image(name).is_err());
-        let mut i = info("omaflake.macos.minimal", GuestKind::Macos, omaflake_sdk::time::now());
+        let mut i = info("omaflake.macos.minimal", GuestKind::Macos, omaflake_core::time::now());
         i.revision = "abc1234567-dirty".into();
         ImageStore::write_info(&i, &dir).unwrap();
         let image = ImageStore::new(p.clone()).image(name).unwrap();

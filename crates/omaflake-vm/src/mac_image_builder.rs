@@ -41,8 +41,8 @@ use crate::spawn::{self, Pid};
 use crate::trash::Disposal;
 use crate::vm_err;
 use crate::vz_backend::VzBackend;
-use omaflake_sdk::codes;
-use omaflake_sdk::models::GuestKind;
+use omaflake_core::codes;
+use omaflake_core::models::GuestKind;
 
 /// A log callback that may borrow (`crate::Log` is `'static`-bounded as a type alias)
 type LogFn<'a> = dyn Fn(&str) + Send + Sync + 'a;
@@ -317,7 +317,7 @@ impl MacImageBuilder {
             &r.flake,
             &images.recipe_revision(&r.recipe, &r.flake),
             Some(system.clone()),
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         info.set_choice(&r.choice);
         info.unchained = unchained;

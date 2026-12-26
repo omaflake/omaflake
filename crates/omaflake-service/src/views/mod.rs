@@ -55,17 +55,17 @@ use serde_json::{Value, json};
 use super::model;
 use super::protocol::params;
 use super::server::{Server, lock};
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::protocol::RpcError;
-use omaflake_sdk::time::Date;
-use omaflake_sdk::types::*;
+use omaflake_core::models::GuestKind;
+use omaflake_core::protocol::RpcError;
+use omaflake_core::time::Date;
+use omaflake_core::types::*;
 use omaflake_vm::models::RecipeId;
 use omaflake_vm::paths::Paths;
 
-// What every page names (plan B192: in omaflake-sdk)
-use omaflake_sdk::text::Text;
-use omaflake_sdk::views::activity::ActivityEntry;
-use omaflake_sdk::views::{HostOs, PageRef};
+// What every page names (plan B192: in omaflake-core)
+use omaflake_core::text::Text;
+use omaflake_core::views::activity::ActivityEntry;
+use omaflake_core::views::{HostOs, PageRef};
 
 /// Every page `views.get` knows
 pub const PAGES: [&str; 39] = [
@@ -141,19 +141,19 @@ pub(crate) struct Ctx {
     /// The credentials (plan B137)
     pub credentials: Vec<CredentialDto>,
     /// The locales (plan B141)
-    pub locales: Vec<omaflake_sdk::types::LocaleDto>,
+    pub locales: Vec<omaflake_core::types::LocaleDto>,
     /// The profiles (plan B142)
-    pub profiles: Vec<omaflake_sdk::types::ProfileDto>,
+    pub profiles: Vec<omaflake_core::types::ProfileDto>,
     /// The networks between VMs, each with its running switch's status (plan B170)
-    pub networks: Vec<omaflake_sdk::views::networks::NetworkInfo>,
+    pub networks: Vec<omaflake_core::views::networks::NetworkInfo>,
     /// The tunnels with their states (plan B224)
-    pub tunnels: Vec<omaflake_sdk::types::TunnelDto>,
+    pub tunnels: Vec<omaflake_core::types::TunnelDto>,
     /// The volumes (plan B187)
-    pub volumes: Vec<omaflake_sdk::types::VolumeDto>,
+    pub volumes: Vec<omaflake_core::types::VolumeDto>,
     /// The looks here and what the catalogs fetched last offer (plan B141)
-    pub looks: omaflake_sdk::types::LooksAnswer,
+    pub looks: omaflake_core::types::LooksAnswer,
     /// The modules and key binding sets here and what the catalogs offer (plan B142)
-    pub modules: omaflake_sdk::types::ModulesAnswer,
+    pub modules: omaflake_core::types::ModulesAnswer,
     /// The macOS bases (plan B137)
     pub bases: Vec<BaseDto>,
     pub settings: SettingsDto,
@@ -178,9 +178,9 @@ pub(crate) struct Ctx {
     /// The UI's language ("de"): texts of modules and recipes in it where they have it
     pub language: Option<String>,
     /// VM → its newest diagnosis in its current run (plan B162)
-    pub diagnostics: BTreeMap<String, omaflake_sdk::views::diagnostics::DiagnosisRecord>,
+    pub diagnostics: BTreeMap<String, omaflake_core::views::diagnostics::DiagnosisRecord>,
     /// The sign-in with omaflake's GitHub App (plan B212)
-    pub github: omaflake_sdk::types::GithubStatusDto,
+    pub github: omaflake_core::types::GithubStatusDto,
 }
 
 impl Ctx {
@@ -193,14 +193,14 @@ impl Ctx {
     }
 
     /// "Guide" for a doc of `docs/` (its file name and permalink on omaflake.dev)
-    pub fn guide(&self, file: &str, permalink: &str, title: &str) -> omaflake_sdk::views::common::Action {
+    pub fn guide(&self, file: &str, permalink: &str, title: &str) -> omaflake_core::views::common::Action {
         let bundled = self
             .guides
             .as_ref()
             .map(|d| d.join(format!("{file}.md")))
             .filter(|p| p.exists())
             .map(|p| p.to_string_lossy().into_owned());
-        omaflake_sdk::views::common::Action::guide(file, permalink, Text::new(title), bundled)
+        omaflake_core::views::common::Action::guide(file, permalink, Text::new(title), bundled)
     }
 
     pub fn start_blockers(&self, kind: GuestKind) -> Vec<PrerequisiteDto> {
@@ -283,10 +283,10 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "home" => to_value(home::page(ctx)),
         "vms" => to_value(vms::page(ctx, &page_params(p)?)),
         "vm" => {
-            let p: omaflake_sdk::views::vms::VmParams = page_params(p)?;
+            let p: omaflake_core::views::vms::VmParams = page_params(p)?;
             to_value(vms::vm_page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "Instance \"{}\" does not exist",
                     p.name
                 ))
@@ -294,10 +294,10 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         }
         "images" => to_value(images::page(ctx, &page_params(p)?)),
         "image" => {
-            let p: omaflake_sdk::views::images::ImageParams = page_params(p)?;
+            let p: omaflake_core::views::images::ImageParams = page_params(p)?;
             to_value(images::image_page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "Image \"{}\" does not exist",
                     p.name
                 ))
@@ -305,10 +305,10 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         }
         "recipes" => to_value(recipes::page(ctx, &page_params(p)?)),
         "newVm" => {
-            let p: omaflake_sdk::views::new_vm::NewVmParams = page_params(p)?;
+            let p: omaflake_core::views::new_vm::NewVmParams = page_params(p)?;
             to_value(new_vm::page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "Image \"{}\" does not exist",
                     p.image
                 ))
@@ -319,10 +319,10 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         // The first start's questions (plan B144), in a credential form's shape
         "welcome" => to_value(welcome::page(ctx, &page_params(p)?)),
         "diagnostics" => {
-            let p: omaflake_sdk::views::diagnostics::DiagnosticsParams = page_params(p)?;
+            let p: omaflake_core::views::diagnostics::DiagnosticsParams = page_params(p)?;
             to_value(diagnostics::page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "Instance \"{}\" does not exist",
                     p.name
                 ))
@@ -340,10 +340,10 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "volumes" => to_value(volumes::page(ctx)),
         "volume" => to_value(volumes::volume_page(ctx, &page_params(p)?)),
         "volumeMount" => {
-            let p: omaflake_sdk::views::volumes::MountParams = page_params(p)?;
+            let p: omaflake_core::views::volumes::MountParams = page_params(p)?;
             to_value(volumes::mount_page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "{} does not have the volume \"{}\"",
                     p.vm,
                     p.volume
@@ -351,36 +351,36 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
             })?)
         }
         "vmSettings" => {
-            let p: omaflake_sdk::views::vms::VmSettingsParams = page_params(p)?;
+            let p: omaflake_core::views::vms::VmSettingsParams = page_params(p)?;
             to_value(vms::settings_page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "Instance \"{}\" does not exist",
                     p.name
                 ))
             })?)
         }
         "networkMember" => {
-            let p: omaflake_sdk::views::networks::MemberParams = page_params(p)?;
+            let p: omaflake_core::views::networks::MemberParams = page_params(p)?;
             to_value(networks::member_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(omaflake_sdk::codes::NOT_FOUND, "No network \"{}\"", p.network))
+                RpcError::from(omaflake_vm::vm_err!(omaflake_core::codes::NOT_FOUND, "No network \"{}\"", p.network))
             })?)
         }
         "recipeStudio" => {
-            let p: omaflake_sdk::views::recipe_studio::StudioParams = page_params(p)?;
+            let p: omaflake_core::views::recipe_studio::StudioParams = page_params(p)?;
             to_value(recipe_studio::page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "No recipe \"{}\"",
                     p.id.unwrap_or_default()
                 ))
             })?)
         }
         "profile" => {
-            let p: omaflake_sdk::views::profiles::ProfileParams = page_params(p)?;
+            let p: omaflake_core::views::profiles::ProfileParams = page_params(p)?;
             to_value(profiles::profile_page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "No profile \"{}\"",
                     p.id.unwrap_or_default()
                 ))
@@ -388,29 +388,29 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         }
         "locale" => {
             let answer = ctx.settings_answer.as_ref().ok_or_else(|| RpcError::internal("settings not gathered"))?;
-            let p: omaflake_sdk::views::locales::LocaleParams = page_params(p)?;
+            let p: omaflake_core::views::locales::LocaleParams = page_params(p)?;
             to_value(locales::locale_page(ctx, answer, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "No locale \"{}\"",
                     p.id.unwrap_or_default()
                 ))
             })?)
         }
         "credential" => {
-            let p: omaflake_sdk::views::credentials::CredentialParams = page_params(p)?;
+            let p: omaflake_core::views::credentials::CredentialParams = page_params(p)?;
             to_value(credentials::credential_page(ctx, &p).ok_or_else(|| {
                 RpcError::from(omaflake_vm::vm_err!(
-                    omaflake_sdk::codes::NOT_FOUND,
+                    omaflake_core::codes::NOT_FOUND,
                     "No credential \"{}\"",
                     p.id.unwrap_or_default()
                 ))
             })?)
         }
         "baseCredential" => {
-            let p: omaflake_sdk::views::credentials::BaseCredentialParams = page_params(p)?;
+            let p: omaflake_core::views::credentials::BaseCredentialParams = page_params(p)?;
             to_value(credentials::base_credential_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(omaflake_sdk::codes::NOT_FOUND, "No macOS base \"{}\"", p.name))
+                RpcError::from(omaflake_vm::vm_err!(omaflake_core::codes::NOT_FOUND, "No macOS base \"{}\"", p.name))
             })?)
         }
         "settings" => {
@@ -531,7 +531,7 @@ impl Server {
     /// `views.get`: one page's model
     pub(crate) fn view(&self, page: &PageRef) -> Result<Value, RpcError> {
         if page.page == "import" {
-            let p: omaflake_sdk::views::import::ImportParams = page_params(&page.params)?;
+            let p: omaflake_core::views::import::ImportParams = page_params(&page.params)?;
             let inspection = self.packages_inspect_for(&p.path, p.expect, p.external)?;
             return to_value(import::page(&p, inspection));
         }
@@ -639,12 +639,12 @@ impl Server {
 }
 
 /// The networks and what each running switch last wrote (plan B170)
-pub(crate) fn network_infos(paths: &Paths) -> Vec<omaflake_sdk::views::networks::NetworkInfo> {
+pub(crate) fn network_infos(paths: &Paths) -> Vec<omaflake_core::views::networks::NetworkInfo> {
     let store = omaflake_vm::networks::Networks::new(paths.clone());
     store
         .list()
         .unwrap_or_default()
         .into_iter()
-        .map(|network| omaflake_sdk::views::networks::NetworkInfo { status: store.status(&network.name), network })
+        .map(|network| omaflake_core::views::networks::NetworkInfo { status: store.status(&network.name), network })
         .collect()
 }

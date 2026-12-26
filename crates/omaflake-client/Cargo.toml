@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [package]
-name = "omaflake-sdk"
-description = "Talk to omaflake: the client of its service (omaf serve), the API's types, its page models, texts and design tokens"
+name = "omaflake-client"
+description = "Talk to omaflake: the client of its service (omaf serve), an interface's session, design tokens and the API's types"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,12 +10,11 @@ publish.workspace = true
 repository.workspace = true
 homepage.workspace = true
 readme = "README.md"
-keywords = ["omaflake", "sdk", "json-rpc", "virtual-machine"]
+keywords = ["omaflake", "client", "json-rpc", "virtual-machine"]
 categories = ["api-bindings", "virtualization"]
 
 [dependencies]
-jiff.workspace = true
-serde.workspace = true
+omaflake-core.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]

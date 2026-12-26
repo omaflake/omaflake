@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use omaflake_sdk::types::{ExportResult, ImportResult, PackageKindDto};
+use omaflake_client::types::{ExportResult, ImportResult, PackageKindDto};
 use omaflake_vm::{Package, PackageKind, RecipeId, RecipeLibrary, Settings, Transfer};
 use serde_json::json;
 

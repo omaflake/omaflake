@@ -25,7 +25,7 @@ the app is on [omaflake.app](https://omaflake.app).
 | [Linux hosts]({{ '/linux/' | relative_url }}) | omaflake on Linux: requirements, KVM, the Linux app |
 | [Linux builder]({{ '/linux-builder/' | relative_url }}) | building NixOS images on a Mac |
 | [macOS base]({{ '/macos-base/' | relative_url }}) | what a macOS base contains and how it is built |
-| [Core API]({{ '/api/' | relative_url }}) | the JSON-RPC API of `omaf serve`; for Rust the crate [omaflake-sdk](https://crates.io/crates/omaflake-sdk) |
+| [Core API]({{ '/api/' | relative_url }}) | the JSON-RPC API of `omaf serve`; for Rust the crate [omaflake-client](https://crates.io/crates/omaflake-client) |
 | [Design (spec)]({{ '/spec/' | relative_url }}) | how omaflake works: data layout, components, guests, recipe sources |
 | [File schemas]({{ '/schema/' | relative_url }}) | JSON Schemas of every file omaflake writes and reads |
 | [Contributing]({{ '/contributing/' | relative_url }}) | build, test and the rules of the repository |

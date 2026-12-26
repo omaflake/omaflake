@@ -544,7 +544,7 @@ mod tests {
         )
         .unwrap();
         let folder = crate::recipe_sources::RecipeSource::new(
-            omaflake_sdk::models::RecipeSourceKind::Folder,
+            omaflake_core::models::RecipeSourceKind::Folder,
             &src.path().to_string_lossy(),
             None,
             None,

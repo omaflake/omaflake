@@ -25,8 +25,8 @@ use crate::recipe_sources::{RecipeLibrary, RecipeRef};
 use crate::shell::{RunOptions, Shell};
 use crate::spawn::live_pid;
 use crate::trash::Disposal;
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::time::Date;
+use omaflake_core::models::GuestKind;
+use omaflake_core::time::Date;
 
 /// Entry names of a folder (empty when it cannot be read), sorted – Swift's `contentsOfDirectory` order is unspecified
 fn entries(dir: &Path) -> Vec<String> {
@@ -78,8 +78,8 @@ impl ImageStore {
             let created: Date = fs::symlink_metadata(&entry)
                 .and_then(|m| m.created())
                 .ok()
-                .and_then(omaflake_sdk::time::from_system_time)
-                .unwrap_or_else(omaflake_sdk::time::now);
+                .and_then(omaflake_core::time::from_system_time)
+                .unwrap_or_else(omaflake_core::time::now);
             let dest = fs::read_link(&entry).ok().map(|d| d.to_string_lossy().into_owned());
             if let Some(dest) = dest.filter(|d| d.starts_with("/nix/store/")) {
                 // NixOS: the symlink becomes a folder with result → store path (registered as a GC root again)
@@ -556,7 +556,7 @@ mod tests {
             "",
             "abc",
             None,
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         ImageStore::write_info(&info, &nix).unwrap();
         fs::create_dir_all(p.current_images()).unwrap();

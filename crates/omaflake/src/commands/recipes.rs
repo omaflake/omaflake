@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-use omaflake_sdk::models::{GuestKind, RecipeSourceKind};
+use omaflake_client::models::{GuestKind, RecipeSourceKind};
 use omaflake_vm::MacBaseInstaller;
 use omaflake_vm::mac_image_builder::BuildRequest;
 use omaflake_vm::{
@@ -13,9 +13,9 @@ use omaflake_vm::{
     RecipeLibrary, RecipeRef, SourceClient,
 };
 
-use omaflake_sdk::client::Client;
-use omaflake_sdk::codes;
-use omaflake_sdk::types::{BuildResult, InstallResult, JobState, LineRemoval};
+use omaflake_client::client::Client;
+use omaflake_client::codes;
+use omaflake_client::types::{BuildResult, InstallResult, JobState, LineRemoval};
 use serde_json::{Value, json};
 
 use super::{authors, service};
@@ -191,7 +191,7 @@ fn build_in_service(
         let modules = super::settings::fields_of_recipe(recipe)?;
         let hint = format!("omaf recipes show {}", RecipeId::qualified(recipe));
         params["fields"] =
-            json!(super::settings::parse(&modules, &[omaflake_sdk::types::FieldWhen::Build], &a.set, None, &hint)?);
+            json!(super::settings::parse(&modules, &[omaflake_client::types::FieldWhen::Build], &a.set, None, &hint)?);
     }
     let job = rpc("images.build", params)?;
     eprintln!("Building in the omaflake service (job {}) – Ctrl-C cancels it", job["id"].as_str().unwrap_or("?"));
@@ -557,7 +557,7 @@ pub fn versions(a: &cli::RecipesVersions) -> Outcome {
 /// `omaf recipes show`: what a recipe is made of (plan B142) – its modules (here or missing), look, key bindings, every
 /// key, and what is wrong; `--install` installs what is missing
 pub fn show(a: &cli::RecipesShow) -> Outcome {
-    use omaflake_sdk::models::Issue;
+    use omaflake_client::models::Issue;
     use omaflake_vm::composition::{Composition, RecipeSpec};
     let env = Env::new();
     let settings = env.settings();
@@ -659,7 +659,7 @@ pub fn show(a: &cli::RecipesShow) -> Outcome {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omaflake_sdk::models::NetworkMode;
+    use omaflake_client::models::NetworkMode;
 
     #[test]
     fn recipe_rows() {

@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! omaflake's core: what the engine (`omaflake-vm`), the service (`omaflake-service`) and the client
+//! (`omaflake-client`) share. It reads and writes no files, opens no connections and starts no processes.
+//!
+//! - [`types`]: the API's types (docs/api.md §2–§7), [`models`], [`networks`], [`diagnostics`]: the kinds they use
+//! - [`views`]: the page models (§10) – what each page shows; an interface only draws them
+//! - [`protocol`], [`codes`]: errors and their kinds; [`text`]: texts with their translation keys; [`time`]: dates
+//!
+//! The service builds and serves the API's types; they change only with the API's version (`apiVersion`).
+
+#![forbid(unsafe_code)]
+
+pub mod codes;
+pub mod diagnostics;
+pub mod models;
+pub mod networks;
+pub mod protocol;
+pub mod text;
+pub mod time;
+pub mod types;
+pub mod views;

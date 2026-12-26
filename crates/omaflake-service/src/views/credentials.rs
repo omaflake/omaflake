@@ -8,12 +8,12 @@ use serde_json::json;
 
 use super::Ctx;
 use super::text::tf;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::CredentialDto;
-use omaflake_sdk::views::common::*;
+use omaflake_core::text::Text;
+use omaflake_core::types::CredentialDto;
+use omaflake_core::views::common::*;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::credentials::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::credentials::*;
 
 pub use omaflake_vm::credentials::valid_user;
 

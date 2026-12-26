@@ -18,8 +18,8 @@ use crate::spawn::Pid;
 use crate::ssh_command::SshCommand;
 use crate::vm_err;
 use crate::vz_backend::VzBackend;
-use omaflake_sdk::codes;
-use omaflake_sdk::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
+use omaflake_core::codes;
+use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
 
 /// Options for `start`; `gl` only matters for QEMU windows with 3D.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -228,6 +228,6 @@ mod tests {
         let mut c = config("t1");
         c.system = "riscv64-linux".into();
         let e = b.start(&c, StartOptions::new(DisplayMode::None)).unwrap_err();
-        assert_eq!(e.code(), Some(omaflake_sdk::codes::UNSUPPORTED_SYSTEM));
+        assert_eq!(e.code(), Some(omaflake_core::codes::UNSUPPORTED_SYSTEM));
     }
 }

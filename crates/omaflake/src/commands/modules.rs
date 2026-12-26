@@ -3,7 +3,7 @@
 //! catalogs (or used from a local folder source). Installing a recipe brings what it needs; these install and remove
 //! one by hand.
 
-use omaflake_sdk::models::RecipeSourceKind;
+use omaflake_client::models::RecipeSourceKind;
 use omaflake_vm::Settings;
 use omaflake_vm::keymaps::KeymapStore;
 use omaflake_vm::modules::ModuleStore;

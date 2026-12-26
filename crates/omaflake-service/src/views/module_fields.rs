@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::text::tf;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::{FieldType, ModuleFieldDto};
-use omaflake_sdk::views::common::*;
+use omaflake_core::text::Text;
+use omaflake_core::types::{FieldType, ModuleFieldDto};
+use omaflake_core::views::common::*;
 use omaflake_vm::module_fields::{field_of, value_key};
 
 /// What a secret field knows besides what was typed: one is kept for the VM, or its command took one before
@@ -122,7 +122,7 @@ pub(crate) fn runner_fields(
     typed: &BTreeMap<String, Value>,
     current: Option<&Value>,
 ) -> (Vec<Field>, Option<Value>, Option<Text>) {
-    use omaflake_sdk::types::GithubRunnerRow;
+    use omaflake_core::types::GithubRunnerRow;
     let language = ctx.language.as_deref();
     let key = value_key(module, &f.name);
     let title = f.title_in(language);

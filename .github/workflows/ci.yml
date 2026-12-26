@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
       - name: Image flake – evaluates with the official catalog
         run: nix flake check --all-systems --no-build "path:$PWD/nix" --override-input omaflake-catalog "path:$PWD/.catalog"
-      # BrandTokens.swift and crates/omaflake-sdk/src/brand/tokens.rs are generated from brand/tokens.toml (plan B119)
+      # BrandTokens.swift and crates/omaflake-client/src/brand/tokens.rs are generated from brand/tokens.toml (plan B119)
       - name: Design tokens up to date
         run: python3 brand/tokens.py --check
       # crates/omaflake-i18n/src/de.rs is generated from the macOS app's German Localizable.strings

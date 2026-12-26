@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
-use omaflake_sdk::time::Date;
+use omaflake_client::time::Date;
 use omaflake_vm::platform::{expand_tilde, standardize};
 use omaflake_vm::recipe_sources::RecipeRef;
 use omaflake_vm::{
@@ -96,7 +96,7 @@ pub fn pad(s: &str, n: usize) -> String {
 
 /// A date in the Mac's time zone, e.g. "yyyy-MM-dd HH:mm" → `%Y-%m-%d %H:%M` (Swift `DateFormatter.dateFormat`)
 pub fn local_date(date: &Date, format: &str) -> String {
-    omaflake_sdk::time::local(*date, format)
+    omaflake_client::time::local(*date, format)
 }
 
 /// `~` expanded, then standardized (Swift `URL(fileURLWithPath: expandingTildeInPath).standardizedFileURL`)

@@ -7,15 +7,15 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::text::tf;
-use omaflake_sdk::models::RecipeSourceKind;
-use omaflake_sdk::text::{Arg, Text};
-use omaflake_sdk::types::{SettingsAnswer, SourceDto};
-use omaflake_sdk::views::HostOs;
-use omaflake_sdk::views::common::*;
+use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::text::{Arg, Text};
+use omaflake_core::types::{SettingsAnswer, SourceDto};
+use omaflake_core::views::HostOs;
+use omaflake_core::views::common::*;
 use omaflake_vm::recipe_sources::RecipeRef;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::settings::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::settings::*;
 
 /// The input names a GitHub repository ("owner/repo", a github.com URL) – only those can be private
 pub fn looks_like_github(input: &str) -> bool {
@@ -292,8 +292,8 @@ pub(crate) fn page(ctx: &Ctx, answer: &SettingsAnswer) -> SettingsPage {
         )),
     };
 
-    let moving = ctx.active_job(omaflake_sdk::types::JobKind::DataMove).is_some();
-    let running = ctx.vms.iter().any(|v| v.status == omaflake_sdk::models::VmStatus::Running);
+    let moving = ctx.active_job(omaflake_core::types::JobKind::DataMove).is_some();
+    let running = ctx.vms.iter().any(|v| v.status == omaflake_core::models::VmStatus::Running);
     let stop_first = Some(Text::new("Stop all VMs before moving the data folder."));
     let move_text = Text::new(
         "Images, instances and bases are moved there (renamed, not copied). The settings stay in ~/.omaflake.",
@@ -328,12 +328,12 @@ pub(crate) fn page(ctx: &Ctx, answer: &SettingsAnswer) -> SettingsPage {
 }
 
 /// Settings → GitHub (plan B212)
-fn github_section(ctx: &Ctx) -> Option<omaflake_sdk::views::settings::GithubSection> {
+fn github_section(ctx: &Ctx) -> Option<omaflake_core::views::settings::GithubSection> {
     let gh = &ctx.github;
     if !gh.available && gh.login.is_none() {
         return None;
     }
-    let job = ctx.active_job(omaflake_sdk::types::JobKind::GithubSignIn);
+    let job = ctx.active_job(omaflake_core::types::JobKind::GithubSignIn);
     let mut lines = Vec::new();
     let mut actions = Vec::new();
     let mut code = None;
@@ -386,7 +386,7 @@ fn github_section(ctx: &Ctx) -> Option<omaflake_sdk::views::settings::GithubSect
                 .primary(),
         );
     }
-    Some(omaflake_sdk::views::settings::GithubSection {
+    Some(omaflake_core::views::settings::GithubSection {
         title: Text::new("GitHub"),
         lines,
         code,

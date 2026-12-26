@@ -4,7 +4,7 @@
 use std::io::Write;
 use std::path::Path;
 
-use omaflake_sdk::types::BaseResult;
+use omaflake_client::types::BaseResult;
 use omaflake_vm::MacBaseInstaller;
 use omaflake_vm::credentials::Credentials;
 use omaflake_vm::mac_base_installer::{BaseOutcome, BaseRequest};

@@ -12,8 +12,8 @@ use std::time::Duration;
 
 use iced::futures::channel::mpsc::Sender;
 use iced::futures::{SinkExt, Stream};
-use omaflake_sdk::client::Client;
-use omaflake_sdk::protocol::RpcError;
+use omaflake_client::client::Client;
+use omaflake_client::protocol::RpcError;
 use omaflake_service::Server;
 use omaflake_vm::Paths;
 use serde_json::{Value, json};
@@ -160,7 +160,7 @@ fn run(mut out: Sender<Event>) {
 fn initialize(core: &dyn Core) -> Result<Value, String> {
     core.call(
         "initialize",
-        json!({"client": "omaflake-linux", "clientVersion": omaflake_sdk::VERSION, "apiVersion": 1, "language": crate::text::lang().code()}),
+        json!({"client": "omaflake-linux", "clientVersion": omaflake_client::VERSION, "apiVersion": 1, "language": crate::text::lang().code()}),
     )
     .map_err(|e| e.message)
 }

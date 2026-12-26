@@ -7,14 +7,14 @@ use serde_json::json;
 
 use super::Ctx;
 use super::text::tf;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::ProfileDto;
-use omaflake_sdk::views::common::*;
-use omaflake_sdk::views::credentials::{CredentialDetail, CredentialPage, CredentialRow, CredentialsPage};
+use omaflake_core::text::Text;
+use omaflake_core::types::ProfileDto;
+use omaflake_core::views::common::*;
+use omaflake_core::views::credentials::{CredentialDetail, CredentialPage, CredentialRow, CredentialsPage};
 use omaflake_vm::profiles::Profiles;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::profiles::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::profiles::*;
 
 fn size(p: &ProfileDto) -> Text {
     tf!("%lld CPU · %lld GB RAM", p.cpus, p.memory_gb)

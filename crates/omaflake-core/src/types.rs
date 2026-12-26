@@ -64,34 +64,6 @@ pub struct CoreIdentity {
     pub modified: Date,
 }
 
-impl CoreIdentity {
-    /// The executable at `path` (resolved), None when it cannot be read
-    pub fn of(path: &std::path::Path) -> Option<CoreIdentity> {
-        let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-        let meta = std::fs::metadata(&path).ok()?;
-        Some(CoreIdentity {
-            executable: path.to_string_lossy().into_owned(),
-            size: meta.len(),
-            // In milliseconds, as it travels – so a core compares equal with what it said in `initialize`
-            modified: crate::time::whole_millis(crate::time::from_system_time(meta.modified().ok()?)?),
-        })
-    }
-
-    /// This process's executable – as it is on disk now
-    pub fn current() -> Option<CoreIdentity> {
-        CoreIdentity::of(&std::env::current_exe().ok()?)
-    }
-
-    /// This process's executable as it was when the process started (its first call; `Server::new` makes it). A
-    /// service must answer this: asked later, after its app was replaced in place, `current` reads the new file and
-    /// an old service passes for the new one – the app then keeps it (2026-11-27: a new 0.8.1 build talked to the
-    /// service of the 0.8.1 build before and showed its colours)
-    pub fn at_start() -> Option<CoreIdentity> {
-        static AT_START: std::sync::OnceLock<Option<CoreIdentity>> = std::sync::OnceLock::new();
-        AT_START.get_or_init(CoreIdentity::current).clone()
-    }
-}
-
 /// `service.restart`: the service ends once these jobs (waiting or running) are done – at once when 0
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServiceRestart {

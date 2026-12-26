@@ -27,7 +27,7 @@ use crate::Log;
 use crate::error::Result;
 use crate::file_format::write_atomic;
 use crate::json;
-use omaflake_sdk::time::Date;
+use omaflake_core::time::Date;
 
 /// Swift `enum AgentProtocol` (constants and frame encoding)
 pub enum AgentProtocol {}
@@ -840,7 +840,7 @@ pub struct AgentState {
         rename = "helloAt",
         default,
         skip_serializing_if = "Option::is_none",
-        with = "omaflake_sdk::time::iso8601::option"
+        with = "omaflake_core::time::iso8601::option"
     )]
     pub hello_at: Option<Date>,
     /// The version agreed in the welcome; None while there is none (no hello yet, or no common version)
@@ -852,14 +852,14 @@ pub struct AgentState {
         rename = "statusAt",
         default,
         skip_serializing_if = "Option::is_none",
-        with = "omaflake_sdk::time::iso8601::option"
+        with = "omaflake_core::time::iso8601::option"
     )]
     pub status_at: Option<Date>,
     #[serde(
         rename = "goodbyeAt",
         default,
         skip_serializing_if = "Option::is_none",
-        with = "omaflake_sdk::time::iso8601::option"
+        with = "omaflake_core::time::iso8601::option"
     )]
     pub goodbye_at: Option<Date>,
     /// Why the link does not work (no common version, too many malformed messages)
@@ -1215,7 +1215,7 @@ impl AgentLink {
                 let hello = hello.sanitized();
                 self.state = AgentState {
                     hello: Some(hello.clone()),
-                    hello_at: Some(omaflake_sdk::time::now()),
+                    hello_at: Some(omaflake_core::time::now()),
                     ..Default::default()
                 };
                 if let Some(v) = AgentProtocol::agree(hello.protocol.min, hello.protocol.max) {
@@ -1244,10 +1244,10 @@ impl AgentLink {
                     return;
                 };
                 self.state.status = Some(status.sanitized());
-                self.state.status_at = Some(omaflake_sdk::time::now());
+                self.state.status_at = Some(omaflake_core::time::now());
             }
             AgentMessage::Goodbye => {
-                self.state.goodbye_at = Some(omaflake_sdk::time::now());
+                self.state.goodbye_at = Some(omaflake_core::time::now());
                 (self.log)("agent: goodbye");
             }
             AgentMessage::Clipboard => {

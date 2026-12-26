@@ -19,10 +19,10 @@ use crate::paths::{Paths, Settings};
 use crate::recipe_sources::{RecipeRef, RecipeSource};
 use crate::trash::Disposal;
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::models::RecipeSourceKind;
-use omaflake_sdk::models::{LocaleRules, Requirements};
+use omaflake_core::codes;
+use omaflake_core::models::GuestKind;
+use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::models::{LocaleRules, Requirements};
 
 /// A recipe as the editor has it
 #[derive(Debug, Clone, PartialEq, Default)]

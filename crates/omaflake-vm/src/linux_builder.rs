@@ -18,7 +18,7 @@ use crate::platform::home_dir;
 use crate::prerequisites::Prerequisites;
 use crate::shell::{RunOptions, Shell, StreamOptions};
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 /// The two builders the image flake offers (`linuxBuilders.aarch64-darwin.<stage>`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -342,7 +342,7 @@ impl LinuxBuilder {
         let start = std::time::Instant::now();
         let mut said = 0;
         loop {
-            if pre.builder_running().status == omaflake_sdk::models::PrerequisiteStatus::Ok {
+            if pre.builder_running().status == omaflake_core::models::PrerequisiteStatus::Ok {
                 log("The Linux builder answers");
                 return Ok(());
             }

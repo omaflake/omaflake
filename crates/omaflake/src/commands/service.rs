@@ -17,8 +17,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use omaflake_sdk::client::Client;
-use omaflake_sdk::types::{CoreIdentity, InitializeResult, JobDto};
+use omaflake_client::client::Client;
+use omaflake_client::types::{CoreIdentity, InitializeResult, JobDto};
+use omaflake_service::core_identity;
 use omaflake_service::service::{self, Options, is_newer, socket_path};
 use omaflake_vm::platform::home_dir;
 use omaflake_vm::{Error, Paths, Result};
@@ -128,7 +129,7 @@ pub fn ensure_running(paths: &Paths) -> Result<Running> {
     if let Some((client, init)) = connect(&socket) {
         let version = init.omaf_version.clone();
         let Some(why) =
-            replaced_because(&init, CoreIdentity::current().as_ref()).filter(|_| restart_brings_this_omaf())
+            replaced_because(&init, core_identity::current().as_ref()).filter(|_| restart_brings_this_omaf())
         else {
             return Ok(Running { client, socket, version, started: false });
         };
@@ -184,7 +185,7 @@ pub fn ensure_running(paths: &Paths) -> Result<Running> {
 pub fn connect_running(paths: &Paths) -> Option<Running> {
     let socket = socket_path(paths);
     let (client, init) = connect(&socket)?;
-    if replaced_because(&init, CoreIdentity::current().as_ref()).is_some() && restart_brings_this_omaf() {
+    if replaced_because(&init, core_identity::current().as_ref()).is_some() && restart_brings_this_omaf() {
         drop(client);
         return ensure_running(paths).ok();
     }
@@ -195,7 +196,7 @@ pub fn connect_running(paths: &Paths) -> Option<Running> {
 /// restart –, with a warning when it runs another core (plan B165)
 pub fn connect_at(socket: &Path) -> Option<Client> {
     let (client, init) = connect(socket)?;
-    if replaced_because(&init, CoreIdentity::current().as_ref()).is_some() {
+    if replaced_because(&init, core_identity::current().as_ref()).is_some() {
         eprintln!(
             "omaf: the service on {} runs another omaflake core ({}, omaf {}) – `omaf service stop` ends it once its \
              jobs are done",
@@ -335,7 +336,7 @@ pub fn rpc(method: &str, params: Value) -> Result<Value> {
     Ok(client()?.call(method, params)?)
 }
 
-/// `rpc` with the answer as one of the API's types (omaflake-sdk)
+/// `rpc` with the answer as one of the API's types (omaflake-core)
 pub fn rpc_as<T: serde::de::DeserializeOwned>(method: &str, params: Value) -> Result<T> {
     serde_json::from_value(rpc(method, params)?)
         .map_err(|e| Error::new(format!("The service's answer to {method}: {e}")))
@@ -358,9 +359,9 @@ pub fn rpc_job(method: &str, params: Value, on_lines: &mut dyn FnMut(&[String]))
 /// when it gave none)
 pub fn finished(job: JobDto, what: &str) -> Result<Value> {
     match job.state {
-        omaflake_sdk::types::JobState::Finished => Ok(job.result.unwrap_or_default()),
-        omaflake_sdk::types::JobState::Cancelled => {
-            Err(Error::with_code(omaflake_sdk::codes::CANCELLED, format!("{what} cancelled")))
+        omaflake_client::types::JobState::Finished => Ok(job.result.unwrap_or_default()),
+        omaflake_client::types::JobState::Cancelled => {
+            Err(Error::with_code(omaflake_client::codes::CANCELLED, format!("{what} cancelled")))
         }
         _ => Err(Error::new(job.error.unwrap_or_else(|| format!("{what} failed")))),
     }
@@ -632,7 +633,7 @@ mod tests {
         InitializeResult {
             api_version: 1,
             omaf_version: version.into(),
-            host: omaflake_sdk::types::Host { system: "aarch64-darwin".into(), os: "macOS".into() },
+            host: omaflake_client::types::Host { system: "aarch64-darwin".into(), os: "macOS".into() },
             data_folder: "/d".into(),
             config_file: "/d/config.json".into(),
             core,
@@ -641,7 +642,7 @@ mod tests {
 
     #[test]
     fn another_core_of_the_same_version_is_replaced() {
-        let ours = CoreIdentity::current().expect("this test's executable");
+        let ours = core_identity::current().expect("this test's executable");
         let v = omaflake_vm::VERSION;
         assert_eq!(replaced_because(&init(v, Some(ours.clone())), Some(&ours)), None);
         let mut theirs = ours.clone();

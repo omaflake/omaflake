@@ -8,13 +8,13 @@ use serde_json::json;
 use super::Ctx;
 use super::common::*;
 use super::text::tf;
-use omaflake_sdk::models::Swatches;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::{LookDto, OfferedLookDto};
-use omaflake_sdk::views::common::*;
+use omaflake_core::models::Swatches;
+use omaflake_core::text::Text;
+use omaflake_core::types::{LookDto, OfferedLookDto};
+use omaflake_core::views::common::*;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::looks::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::looks::*;
 
 fn strip(s: &Option<Swatches>) -> Vec<String> {
     let Some(s) = s else { return vec![] };
@@ -187,7 +187,7 @@ fn offered_row(l: &OfferedLookDto) -> LookRow {
     }
 }
 
-pub(crate) fn page(ctx: &Ctx, p: &omaflake_sdk::views::recipes::RecipesParams) -> LooksPage {
+pub(crate) fn page(ctx: &Ctx, p: &omaflake_core::views::recipes::RecipesParams) -> LooksPage {
     let a = &ctx.looks;
     // Those here, then those offered – searched, narrowed by chips (tags, light or dark), a page at a time (plan B148)
     enum Look<'a> {
@@ -221,7 +221,7 @@ pub(crate) fn page(ctx: &Ctx, p: &omaflake_sdk::views::recipes::RecipesParams) -
             .help(Text::new("Look into the sources for looks"))
             .busy(ctx.fetching),
     ];
-    let installing = ctx.active_job(omaflake_sdk::types::JobKind::LookInstall).is_some();
+    let installing = ctx.active_job(omaflake_core::types::JobKind::LookInstall).is_some();
     let shown = offered.iter().map(|r| (r.actions.as_slice(), r.badges.iter().any(|b| b.id == "official")));
     head.actions.extend(install_all("looks.installAll", shown, installing));
     let updates = a.looks.iter().filter(|l| l.update).map(|l| json!({"id": l.id, "source": l.source})).collect();

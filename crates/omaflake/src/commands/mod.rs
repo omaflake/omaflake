@@ -193,7 +193,7 @@ fn diagnose(a: &Diagnose) -> Outcome {
         }
     };
     let job = service::rpc_job("diagnostics.run", serde_json::json!({"name": a.name}), &mut checks)?;
-    if job.state != omaflake_sdk::types::JobState::Finished {
+    if job.state != omaflake_client::types::JobState::Finished {
         return Err(Error::new(job.error.unwrap_or_else(|| "the diagnosis did not finish".into())).into());
     }
     let result = job.result.unwrap_or_default();

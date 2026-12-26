@@ -14,13 +14,13 @@ use serde_json::{Map, Value, json};
 
 use super::Ctx;
 use super::text::tf;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::views::common::*;
+use omaflake_core::text::Text;
+use omaflake_core::views::common::*;
 use omaflake_vm::looks::{Look, LookStore};
 use omaflake_vm::my_recipes::MyRecipes;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::look_studio::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::look_studio::*;
 
 pub const PAGE: &str = "lookStudio";
 

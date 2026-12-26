@@ -8,12 +8,12 @@ use serde_json::json;
 use super::Ctx;
 use super::common::*;
 use super::text::tf;
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::PartDto;
-use omaflake_sdk::views::common::*;
-use omaflake_sdk::views::looks::{LookDetail, LookRow, LooksPage};
-use omaflake_sdk::views::recipes::RecipesParams;
+use omaflake_core::models::GuestKind;
+use omaflake_core::text::Text;
+use omaflake_core::types::PartDto;
+use omaflake_core::views::common::*;
+use omaflake_core::views::looks::{LookDetail, LookRow, LooksPage};
+use omaflake_core::views::recipes::RecipesParams;
 
 fn what(p: &PartDto) -> Text {
     match (p.kind.as_str(), p.platform) {
@@ -274,7 +274,7 @@ fn tab(ctx: &Ctx, kind: &str, f: &FilterParams) -> LooksPage {
             .help(Text::new("Look into the sources for modules and key bindings"))
             .busy(ctx.fetching),
     ];
-    let installing = ctx.active_job(omaflake_sdk::types::JobKind::ModuleInstall).is_some();
+    let installing = ctx.active_job(omaflake_core::types::JobKind::ModuleInstall).is_some();
     let shown = offered.iter().map(|r| (r.actions.as_slice(), r.badges.iter().any(|b| b.id == "official")));
     head.actions.extend(install_all("modules.installAll", shown, installing));
     let updates = a

@@ -16,7 +16,7 @@ categories = ["command-line-interface", "virtualization"]
 [dependencies]
 omaflake-vm.workspace = true
 omaflake-service.workspace = true
-omaflake-sdk.workspace = true
+omaflake-client.workspace = true
 omaflake-i18n.workspace = true
 serde_json.workspace = true
 jiff.workspace = true

@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
-use omaflake_sdk::types::{ModuleFieldsDto, ModuleUseDto, NeededFileDto, RecipePartsDto};
+use omaflake_core::types::{ModuleFieldsDto, ModuleUseDto, NeededFileDto, RecipePartsDto};
 
 use crate::paths::{Paths, Settings};
 use crate::recipe_sources::RecipeLibrary;

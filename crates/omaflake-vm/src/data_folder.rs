@@ -24,7 +24,7 @@ use crate::paths::{Paths, Settings};
 use crate::platform::resolve_symlinks;
 use crate::spawn::live_pid;
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 /// Swift `enum DataFolder` (namespace)
 pub enum DataFolder {}
@@ -125,7 +125,7 @@ mod tests {
     use super::*;
     use crate::testing::config;
     use crate::testing::temp_paths;
-    use omaflake_sdk::models::GuestKind;
+    use omaflake_core::models::GuestKind;
 
     #[test]
     fn moves_own_entries_rewrites_paths_keeps_others() {

@@ -37,9 +37,9 @@ use crate::needed_files::NeededFile;
 use crate::shell::{RunOptions, Shell};
 use crate::source_tokens::Tokens;
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::time::Date;
-use omaflake_sdk::types::{FieldType, FieldWhen, GithubRunnerRow, ModuleFieldDto, ModuleFieldsDto, VmModuleDto};
+use omaflake_core::codes;
+use omaflake_core::time::Date;
+use omaflake_core::types::{FieldType, FieldWhen, GithubRunnerRow, ModuleFieldDto, ModuleFieldsDto, VmModuleDto};
 
 /// The argument the command is called with: "the values are on standard input"
 pub const SETUP_ARGUMENT: &str = "--omaflake-setup";
@@ -594,7 +594,7 @@ pub struct ModuleState {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub new_secrets: Vec<String>,
     /// When the command last took the values; None: not yet since the VM was created, reset or upgraded
-    #[serde(default, skip_serializing_if = "Option::is_none", with = "omaflake_sdk::time::iso8601::option")]
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "omaflake_core::time::iso8601::option")]
     pub applied: Option<Date>,
     /// The values it took then
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -909,7 +909,7 @@ pub fn apply(
     // Taken: remembered; a secret it does not keep is forgotten
     let mut state = SetupState::read(instance_dir);
     let st = state.modules.entry(module.reference.clone()).or_default();
-    st.applied = Some(omaflake_sdk::time::now());
+    st.applied = Some(omaflake_core::time::now());
     st.applied_values = st.values.clone();
     st.new_secrets.clear();
     for f in module.fields.iter().filter(|f| f.kind == FieldType::Secret && !f.keep) {
@@ -1084,7 +1084,7 @@ mod tests {
             file: Some(crate::source_tokens::TokenFile::under(Some(dir.path().to_path_buf()), dir.path())),
         };
         let d: crate::models::RecipeDefaults = serde_json::from_str(r#"{"systems":["aarch64-linux"],"cpus":2,"memory_gb":4,"disk_gb":40,"network":"shared","share":false,"ephemeral":false}"#).unwrap();
-        let vm = InstanceConfig::new("r", "f", "i", "/i", "aarch64-linux", &d, 2222, omaflake_sdk::time::now());
+        let vm = InstanceConfig::new("r", "f", "i", "/i", "aarch64-linux", &d, 2222, omaflake_core::time::now());
         let modules = runner();
         let module = "omaflake/github-runner";
         // Nothing given: both required fields missing, the build field is not the VM's
@@ -1108,7 +1108,7 @@ mod tests {
         // Taken by the command (what `apply` writes): not pending; the token not kept, yet no longer missing
         let mut state = SetupState::read(dir.path());
         let st = state.modules.get_mut(module).unwrap();
-        st.applied = Some(omaflake_sdk::time::now());
+        st.applied = Some(omaflake_core::time::now());
         st.applied_values = st.values.clone();
         st.new_secrets.clear();
         st.secrets.clear();

@@ -10,8 +10,8 @@ use std::io::{IsTerminal, Write};
 
 use serde_json::{Value, json};
 
-use omaflake_sdk::codes;
-use omaflake_sdk::types::{FieldType, FieldWhen, JobState, ModuleFieldDto, ModuleFieldsDto, RecipeList, Vm};
+use omaflake_client::codes;
+use omaflake_client::types::{FieldType, FieldWhen, JobState, ModuleFieldDto, ModuleFieldsDto, RecipeList, Vm};
 use omaflake_vm::Error;
 use omaflake_vm::module_fields::find_field;
 
@@ -117,7 +117,7 @@ fn show(vm: &Vm) {
     for m in &vm.modules {
         let state = if !m.missing.is_empty() {
             format!("needs {}", m.missing.join(", "))
-        } else if m.pending && vm.status == omaflake_sdk::models::VmStatus::Running {
+        } else if m.pending && vm.status == omaflake_client::models::VmStatus::Running {
             format!("new values – not handed over yet: omaf settings {} again", vm.name)
         } else if m.pending {
             "new values – handed over at the next start".into()
@@ -148,7 +148,7 @@ fn show(vm: &Vm) {
 
 /// A `github-runners` value as `--set` takes it: "org:count[:group], …"
 fn runner_text(v: &Value) -> String {
-    let rows: Vec<omaflake_sdk::types::GithubRunnerRow> = serde_json::from_value(v.clone()).unwrap_or_default();
+    let rows: Vec<omaflake_client::types::GithubRunnerRow> = serde_json::from_value(v.clone()).unwrap_or_default();
     rows.iter()
         .map(|r| match &r.group {
             Some(g) => format!("{}:{}:{g}", r.org, r.count),
@@ -208,7 +208,7 @@ pub fn run(name: &str, set: &[String], stdin: Option<&str>, clear: &[String], li
     }
     // Nothing changed: a running VM still waiting for its values gets them again (the last handing over failed)
     let vm: Vm = if values.is_empty() && cleared.is_empty() {
-        let waiting = vm.status == omaflake_sdk::models::VmStatus::Running
+        let waiting = vm.status == omaflake_client::models::VmStatus::Running
             && vm.modules.iter().any(|m| m.pending && m.missing.is_empty());
         if !waiting {
             println!("Nothing changed.");
@@ -218,7 +218,7 @@ pub fn run(name: &str, set: &[String], stdin: Option<&str>, clear: &[String], li
     } else {
         service::rpc_as("vms.settings", json!({"name": name, "fields": values, "clear": cleared, "apply": false}))?
     };
-    let running = vm.status == omaflake_sdk::models::VmStatus::Running;
+    let running = vm.status == omaflake_client::models::VmStatus::Running;
     match vm.modules.iter().find(|m| !m.missing.is_empty()) {
         Some(m) => println!("Saved – {} still needs {}.", m.title, m.missing.join(", ")),
         None if running && vm.modules.iter().any(|m| m.pending) => {

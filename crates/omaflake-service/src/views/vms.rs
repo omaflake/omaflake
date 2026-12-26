@@ -6,14 +6,14 @@ use serde_json::json;
 use super::Ctx;
 use super::common::*;
 use super::text::tf;
-use omaflake_sdk::models::{GuestKind, NetworkMode, VmStatus};
-use omaflake_sdk::text::{Arg, Text};
-use omaflake_sdk::types::Vm;
-use omaflake_sdk::views::common::*;
+use omaflake_core::models::{GuestKind, NetworkMode, VmStatus};
+use omaflake_core::text::{Arg, Text};
+use omaflake_core::types::Vm;
+use omaflake_core::views::common::*;
 use omaflake_vm::agent_protocol::{AgentState, AgentStatus};
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::vms::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::vms::*;
 
 pub(crate) fn page(ctx: &Ctx, p: &VmsParams) -> VmsPage {
     let f = &p.filter;
@@ -65,7 +65,7 @@ pub(crate) fn page(ctx: &Ctx, p: &VmsParams) -> VmsPage {
 pub(crate) const CAMERA_UNCHAINED: &str = "In the VM, apps see this computer's camera as \"omaflake Camera\" – this VM is unchained and has omaflake's own camera extension";
 pub(crate) const CAMERA_MACOS: &str = "In the VM, apps see the camera as \"OBS Virtual Camera\": install OBS there, omaflake sets up its scene; then start OBS's virtual camera";
 
-pub fn unreadable(list: &[omaflake_sdk::types::Unreadable]) -> Vec<Hint> {
+pub fn unreadable(list: &[omaflake_core::types::Unreadable]) -> Vec<Hint> {
     list.iter()
         .map(|u| Hint::new("warning", Text::verbatim(format!("{}: {}", u.name, u.reason)), Tone::Warning))
         .collect()
@@ -526,7 +526,7 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
         );
     }
     // Plan B206: the values of its modules that can change after it was created
-    if v.modules.iter().any(|m| m.fields.iter().any(|f| f.when == omaflake_sdk::types::FieldWhen::Always)) {
+    if v.modules.iter().any(|m| m.fields.iter().any(|f| f.when == omaflake_core::types::FieldWhen::Always)) {
         let at = actions.iter().position(|a| a.id == "reset").unwrap_or(actions.len());
         actions.insert(at, settings_action(v).enabled_if(!v.busy, None));
     }
@@ -588,9 +588,9 @@ pub(crate) fn vm_page(ctx: &Ctx, p: &VmParams) -> Option<VmPage> {
 /// now; Save keeps them and hands them to the VM at once while it runs, else at its next start
 pub(crate) fn settings_page(
     ctx: &Ctx,
-    p: &omaflake_sdk::views::vms::VmSettingsParams,
-) -> Option<omaflake_sdk::views::credentials::CredentialPage> {
-    use omaflake_sdk::types::{FieldType, FieldWhen};
+    p: &omaflake_core::views::vms::VmSettingsParams,
+) -> Option<omaflake_core::views::credentials::CredentialPage> {
+    use omaflake_core::types::{FieldType, FieldWhen};
     let v = ctx.vms.iter().find(|v| v.name == p.name)?;
     let language = ctx.language.as_deref();
     let mut fields = Vec::new();
@@ -667,7 +667,7 @@ pub(crate) fn settings_page(
     .then(Then::Back)
     .enabled_if(problem.is_none(), problem)
     .primary();
-    Some(omaflake_sdk::views::credentials::CredentialPage {
+    Some(omaflake_core::views::credentials::CredentialPage {
         title: tf!("Settings of %@", &v.name),
         id: Some(v.name.clone()),
         intro: if running {

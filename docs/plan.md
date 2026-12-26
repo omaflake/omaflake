@@ -1109,7 +1109,7 @@ omaflake-catalog` as CLAUDE.md says.
   `omaf rm`/`reset` ask in a terminal.
 - *One write path:* `omaf`'s changing commands go through the service (`service::rpc`, `rpc_job`); left in the
   terminal on purpose: `macos unchain`, `images unchain`, `builder …`, `doctor --install-cli`. One client state
-  machine for `omaf ui` and the Linux app: `omaflake_sdk::session`.
+  machine for `omaf ui` and the Linux app: `omaflake_client::session`.
 - *CI:* a tag starts only release.yml, which asks for CI's result of the commit and takes the app CI built; the
   crates are published as packed (`--no-verify`). To do by the maintainer: crates.io's trusted publisher of every
   crate names the workflow `release.yml` now (was `ci.yml`), environment `crates-io`.
@@ -1873,12 +1873,12 @@ test); checked: the whole Rust and Swift test suites leave a v7 config.json unto
 **B192 (2026-11-27, done with 0.8.1): omaflake's crates on crates.io.** The maintainer: falkOSS's other projects
 (kernoid, aktujo, verkodo) have their crates on crates.io, omaflake was the odd one out. *Decided:* every crate is
 published, in step with omaflake's version (like aktujo: the crate with the project's name is the program, the rest
-`omaflake-…`):
+`omaflake-…`; the crate called `omaflake-client` below had another name until B226, which split `omaflake-core` too):
 - `omaflake` – the program `omaf` (CLI and `omaf serve`; the package was `omaf`, the program keeps its name);
 - `omaflake-core` – the engine (VM control, images, stores, the server), internal – no promise of a stable API;
   `omaflake-brand` (the design tokens, 289 generated lines without dependencies) becomes the module `brand` of
-  `omaflake-sdk` (below);
-- `omaflake-sdk` – what every interface and every tool of others uses to talk to omaflake: the API's types, page
+  `omaflake-client` (below);
+- `omaflake-client` – what every interface and every tool of others uses to talk to omaflake: the API's types, page
   models (views), protocol and the client of the service's socket (docs/api.md) – out of `omaflake-core`, which
   depends on it; it follows `apiVersion` and the golden files. Named as in aktujo, where `-sdk` is the layer every
   interface goes through (`aktujo-api` is its HTTP server there); unlike aktujo's it is a client – it needs a running
@@ -1891,7 +1891,7 @@ All names were free (2026-11-27). *Way:* the maintainer prepares crates.io and G
 once by hand with the maintainer's token (Trusted Publishing needs a crate to exist – OPEN whether crates.io takes pending
 publishers), then Trusted Publishing from a CI job (as aktujo's `crates` job), 0.8.1 the first real release through it;
 the placeholders yanked. OPEN: `omaflake-gui` with `cargo install` (Wayland/X11 libraries).
-*Built:* the package `omaf` → `omaflake` (folder `crates/omaflake`, the program stays `omaf`); `omaflake-sdk` with
+*Built:* the package `omaf` → `omaflake` (folder `crates/omaflake`, the program stays `omaf`); `omaflake-client` with
 everything an interface needs – `client` (its errors carry texts like the core's), `protocol` (`RpcError`), `codes`,
 `time` (dates), `text` (`Text`, `Arg`), `types` (all of `api::types`), `models` (the kinds they use: `GuestKind`,
 `VmStatus`, `NetworkMode`, `DisplayMode`, `StopResult`, `PrerequisiteItem/Status`, `RecipeSourceKind`,
@@ -1899,9 +1899,9 @@ everything an interface needs – `client` (its errors carry texts like the core
 switch's status), `diagnostics` (the checks), `views` (every page model with its building blocks – split from the
 core's builders, which stay in `api/views` and build these types; `Blockers::of` stayed as `blockers_of`: its hints
 are the Doctor's) and `brand` (the design tokens, the crate omaflake-brand before – the core uses none, the
-interfaces all; brand/tokens.py writes there). No re-exports: every crate names `omaflake_sdk::…` where it uses the
-SDK, so each file shows what is the API's and what the core's own (before 1.0 nothing needs the old paths, B141).
-`omaf ui` and the Linux app take everything from the SDK and the core only for its in-process server (when no
+interfaces all; brand/tokens.py writes there). No re-exports: every crate names `omaflake_client::…` where it uses the
+client crate, so each file shows what is the API's and what the core's own (before 1.0 nothing needs the old paths, B141).
+`omaf ui` and the Linux app take everything from it and the core only for its in-process server (when no
 service runs). Images the crates embed are copies in their
 `assets/` (`omaflake-core`: Dock icon, loading picture; `omaflake-gui`: icons, glyph) – omaflake/brand's `copy.py`
 writes them. Every crate has its README, keywords and categories; `cargo package --workspace` and the agent's

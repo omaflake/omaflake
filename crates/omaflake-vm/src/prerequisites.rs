@@ -33,10 +33,10 @@ use crate::qemu_runtime::QemuRuntime;
 use crate::shell::{RunOptions, Shell};
 use crate::shell_setup::ShellSetup;
 use crate::sockets::{DEFAULT_TIMEOUT, Ports};
-use omaflake_sdk::models::GuestKind;
+use omaflake_core::models::GuestKind;
 
-// The API's kinds (plan B192: in omaflake-sdk)
-use omaflake_sdk::models::{PrerequisiteItem, PrerequisiteStatus};
+// The API's kinds (plan B192: in omaflake-core)
+use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};
 
 /// One check's result. JSON (docs/api.md §4.4): camelCase keys, the computed `required` and `settablePath` written as
 /// fields, optional fields left out when unset; reading ignores `required` and `settablePath`.
@@ -590,7 +590,7 @@ impl Prerequisites {
         let rt = match QemuRuntime::locate(&self.paths) {
             Ok((rt, _)) => rt,
             Err(e) => {
-                let firmware = e.code() == Some(omaflake_sdk::codes::PREREQUISITE);
+                let firmware = e.code() == Some(omaflake_core::codes::PREREQUISITE);
                 return Prerequisite::new(
                     PrerequisiteItem::Qemu,
                     PrerequisiteStatus::Missing,

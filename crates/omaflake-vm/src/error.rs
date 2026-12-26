@@ -9,11 +9,11 @@
 
 use std::fmt;
 
-use omaflake_sdk::protocol::RpcError;
-use omaflake_sdk::text::{Arg, Text};
+use omaflake_core::protocol::RpcError;
+use omaflake_core::text::{Arg, Text};
 
-/// Error codes (`Error::code`) = the error kinds of docs/api.md §3 – in omaflake-sdk since plan B192
-use omaflake_sdk::codes;
+/// Error codes (`Error::code`) = the error kinds of docs/api.md §3 – in omaflake-core (plan B192)
+use omaflake_core::codes;
 
 /// omaflake's error: a message (Swift `VMError.description`) as a text, and an optional code for the API.
 #[derive(Debug, Clone, PartialEq, Eq)]

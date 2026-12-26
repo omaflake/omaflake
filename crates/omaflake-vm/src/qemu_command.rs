@@ -13,7 +13,7 @@ use crate::models::{GlBackend, InstanceConfig, QemuCapabilities};
 use crate::networks::Attachment;
 use crate::networks::packets::mac_text;
 use crate::paths::InstancePaths;
-use omaflake_sdk::models::{DisplayMode, NetworkMode};
+use omaflake_core::models::{DisplayMode, NetworkMode};
 
 /// The guest's architecture (always the host's: guests run natively, plan B114)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -516,7 +516,7 @@ mod tests {
     fn a_second_card_per_network() {
         let attachment = |name: &str, number: u8| crate::networks::Attachment {
             network: name.into(),
-            mac: omaflake_sdk::networks::mac_for(number, 10),
+            mac: omaflake_core::networks::mac_for(number, 10),
             address: std::net::Ipv4Addr::new(10, 231, number, 10),
             qemu_socket: format!("/data/run/net/{name}/qemu.sock").into(),
             vz_socket: format!("/data/run/net/{name}/vz.sock").into(),

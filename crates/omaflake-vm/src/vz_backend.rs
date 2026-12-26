@@ -36,8 +36,8 @@ use crate::spawn::{self, Pid};
 use crate::ssh_command::SshCommand;
 use crate::trash::Disposal;
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
+use omaflake_core::codes;
+use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
 
 #[derive(Debug, Clone)]
 pub struct VzBackend {
@@ -395,7 +395,7 @@ impl VmBackend for VzBackend {
             &image.info.system,
             settings,
             22,
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         config.identity = Some(OmaflakeId::random_words());
         // Never smaller than the image's disk – its clone has that (plan B217)
@@ -638,7 +638,7 @@ pub const GUEST_NOT_READY: &str = "the guest's system is not activated yet";
 fn note_in_runner_log(file: &Path, line: &str) {
     use std::io::Write;
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(file) {
-        let _ = writeln!(f, "[{}] {line}", omaflake_sdk::time::local_now("%Y-%m-%d %H:%M:%S"));
+        let _ = writeln!(f, "[{}] {line}", omaflake_core::time::local_now("%Y-%m-%d %H:%M:%S"));
     }
 }
 
@@ -692,7 +692,7 @@ pub(crate) mod tests {
             "aarch64-darwin",
             &s,
             22,
-            omaflake_sdk::time::parse_date("1970-01-01T00:00:00Z").unwrap(),
+            omaflake_core::time::parse_date("1970-01-01T00:00:00Z").unwrap(),
         )
     }
 
@@ -726,7 +726,7 @@ pub(crate) mod tests {
         let (_t, p) = temp_paths();
         let vz = backend(&p, "/usr/bin/false");
         let info = |recipe: &str, kind, system: &str| {
-            ImageInfo::new(recipe, None, kind, system, "", "abc", None, omaflake_sdk::time::now())
+            ImageInfo::new(recipe, None, kind, system, "", "abc", None, omaflake_core::time::now())
         };
         let image = Image {
             name: "mac-minimal-abc-12345678".into(),

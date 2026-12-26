@@ -25,12 +25,12 @@ use crate::error::{IoContext, Result};
 use crate::file_format::write_atomic;
 use crate::paths::Paths;
 use crate::vm_err;
-use omaflake_sdk::networks::Mac;
-use omaflake_sdk::networks::Network;
-use omaflake_sdk::time::Date;
+use omaflake_core::networks::Mac;
+use omaflake_core::networks::Network;
+use omaflake_core::time::Date;
 
-// In omaflake-sdk (plan B192): part of the API's page models
-use omaflake_sdk::networks::{Flow, PortStatus, SwitchStatus};
+// In omaflake-core (plan B192): part of the API's page models
+use omaflake_core::networks::{Flow, PortStatus, SwitchStatus};
 
 /// Largest frame accepted (QEMU's stream protocol allows more; jumbo frames are not configured anywhere)
 const MAX_FRAME: usize = 65_535;
@@ -170,7 +170,7 @@ impl Switch {
             ports: vec![],
             table: HashMap::new(),
             flows: BTreeMap::new(),
-            started: omaflake_sdk::time::now(),
+            started: omaflake_core::time::now(),
             idle: IDLE,
         })
     }
@@ -588,7 +588,7 @@ impl Switch {
             network: self.network.name.clone(),
             pid: std::process::id() as i32,
             started: self.started,
-            updated: omaflake_sdk::time::now(),
+            updated: omaflake_core::time::now(),
             ports,
             flows,
         }

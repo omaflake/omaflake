@@ -17,7 +17,7 @@ use crate::backend::Backends;
 use crate::models::InstanceConfig;
 use crate::networks::Networks;
 use crate::shell::{RunOptions, Shell};
-use omaflake_sdk::models::VmStatus;
+use omaflake_core::models::VmStatus;
 
 /// The lines around omaflake's block in `authorized_keys` and `known_hosts`
 pub const BEGIN: &str = "# omaflake network trust – begin (written by omaflake, plan B186; edits here are replaced)";

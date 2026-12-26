@@ -31,11 +31,11 @@ use crate::file_format::{FileFormat, Step, write_atomic};
 use crate::paths::Paths;
 use crate::spawn::{Pid, live_pid, spawn_detached};
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::networks::Mac;
+use omaflake_core::codes;
+use omaflake_core::networks::Mac;
 
-// In omaflake-sdk (plan B192): part of the API's page models
-use omaflake_sdk::networks::{MAC_PREFIX, Network};
+// In omaflake-core (plan B192): part of the API's page models
+use omaflake_core::networks::{MAC_PREFIX, Network};
 
 /// Host numbers VMs get
 pub const FIRST_HOST: u8 = 10;
@@ -69,7 +69,7 @@ struct NetworksFile {
     networks: Vec<Network>,
     /// Tunnels made by hand (plan B224)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    tunnels: Vec<omaflake_sdk::networks::Tunnel>,
+    tunnels: Vec<omaflake_core::networks::Tunnel>,
     /// Automatic tunnels switched off, by id
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     off: Vec<String>,
@@ -199,7 +199,7 @@ impl Networks {
             return Err(vm_err!("No free network number (at most 254 networks)"));
         };
         let network =
-            Network { name: name.into(), number, created: omaflake_sdk::time::now(), members: BTreeMap::new() };
+            Network { name: name.into(), number, created: omaflake_core::time::now(), members: BTreeMap::new() };
         all.push(network.clone());
         all.sort_by(|a, b| a.name.cmp(&b.name));
         self.save(all)?;
@@ -368,7 +368,7 @@ impl Networks {
     }
 
     /// What the running switch last wrote (None: not running)
-    pub fn status(&self, name: &str) -> Option<omaflake_sdk::networks::SwitchStatus> {
+    pub fn status(&self, name: &str) -> Option<omaflake_core::networks::SwitchStatus> {
         self.switch_pid(name)?;
         let data = std::fs::read(self.status_file(name)).ok()?;
         serde_json::from_slice(&data).ok()

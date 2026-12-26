@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use crate::error::Result;
 
-// The times of the API (plan B192: in omaflake-sdk)
+// The times of the API (plan B192: in omaflake-core)
 
 /// `value` as Swift's `JSONEncoder` with `[.prettyPrinted, .sortedKeys]` writes it
 pub fn to_pretty<T: Serialize + ?Sized>(value: &T, escape_slashes: bool) -> Result<Vec<u8>> {

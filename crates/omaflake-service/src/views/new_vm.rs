@@ -8,13 +8,13 @@ use super::Ctx;
 use super::common::*;
 use super::text::tf;
 use super::vms::{kind_badge, mac_limit, recipe_name};
-use omaflake_sdk::models::{GuestKind, NetworkMode};
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::{ImageDto, RecipeDto};
-use omaflake_sdk::views::common::*;
+use omaflake_core::models::{GuestKind, NetworkMode};
+use omaflake_core::text::Text;
+use omaflake_core::types::{ImageDto, RecipeDto};
+use omaflake_core::views::common::*;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::new_vm::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::new_vm::*;
 
 /// A recipe's values for a new VM; switches a recipe leaves open: sound and clipboard on, microphone, camera and MIDI
 /// off
@@ -310,9 +310,9 @@ fn module_sections(
     let mut problem = None;
     for m in modules {
         let mut fields = Vec::new();
-        for f in m.fields.iter().filter(|f| f.when != omaflake_sdk::types::FieldWhen::Build) {
+        for f in m.fields.iter().filter(|f| f.when != omaflake_core::types::FieldWhen::Build) {
             // Runners on GitHub (plan B212): a row per organisation
-            if f.kind == omaflake_sdk::types::FieldType::GithubRunners {
+            if f.kind == omaflake_core::types::FieldType::GithubRunners {
                 let (rows, value, wrong) = super::module_fields::runner_fields(ctx, &m.reference, f, typed, None);
                 if problem.is_none() {
                     problem = wrong;

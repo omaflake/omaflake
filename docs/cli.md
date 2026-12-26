@@ -7,7 +7,7 @@ permalink: /cli/
 # omaf – CLI (spec M3)
 
 Rust workspace (repo root, `Cargo.toml`): `omaflake-vm` (the engine), `omaflake-service` (what `omaf serve`
-serves to every UI, docs/api.md), `omaflake-sdk` (the client and the API's types) and the package `omaflake` (`crates/omaflake`, the
+serves to every UI, docs/api.md), `omaflake-core` (the API's types), `omaflake-client` (the client) and the package `omaflake` (`crates/omaflake`, the
 program `omaf` on clap) – all on crates.io: `cargo install omaflake`. Exit codes: 0; 1 for an error, "Error: …" on
 stderr; 64 for a usage error; `doctor` and `sources check` 1 when something is missing or failed; `builder` passes on sudo's code).
 Runs headless or 2D with Homebrew QEMU; with the own build (`qemu/`, `omaf config --qemu …`) also with 3D.

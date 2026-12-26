@@ -2,7 +2,7 @@
 //! `omaf tunnels` (plan B224): a VM's port on the localhost of another VM or of this computer – made by hand, or a
 //! Docker VM's published ports for every other member of its networks (switched on and off here).
 
-use omaflake_sdk::types::TunnelDto;
+use omaflake_client::types::TunnelDto;
 use serde_json::json;
 
 use super::service;
@@ -29,7 +29,7 @@ fn state(t: &TunnelDto) -> &'static str {
 pub fn list() -> Outcome {
     let tunnels: Vec<TunnelDto> = service::rpc_as("tunnels.list", json!({}))?;
     for t in &tunnels {
-        let from = if t.from == omaflake_sdk::networks::HOST { "this computer" } else { t.from.as_str() };
+        let from = if t.from == omaflake_client::networks::HOST { "this computer" } else { t.from.as_str() };
         let what = match &t.container {
             Some(c) => format!("{}:{} ({c})", t.to, t.to_port),
             None => format!("{}:{}", t.to, t.to_port),
@@ -46,9 +46,9 @@ pub fn add(a: &cli::TunnelAdd) -> Outcome {
     let Some((port, to_port)) = ports(&a.port) else {
         return Err(omaflake_vm::vm_err!("\"{}\" is no port: <port> or <port here>:<its port>", a.port).into());
     };
-    let t: omaflake_sdk::networks::Tunnel =
+    let t: omaflake_client::networks::Tunnel =
         service::rpc_as("tunnels.add", json!({"from": a.from, "to": a.to, "port": port, "toPort": to_port}))?;
-    let from = if t.from == omaflake_sdk::networks::HOST { "this computer" } else { t.from.as_str() };
+    let from = if t.from == omaflake_client::networks::HOST { "this computer" } else { t.from.as_str() };
     println!("Tunnel {}: {}:{} on the localhost of {from} at {}.", t.id, t.to, t.to_port, t.port);
     Ok(())
 }

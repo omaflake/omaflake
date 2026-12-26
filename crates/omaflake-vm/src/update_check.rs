@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use crate::error::Result;
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 /// The feed (Swift `UpdateFeed`)
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

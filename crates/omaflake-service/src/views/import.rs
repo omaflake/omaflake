@@ -7,12 +7,12 @@
 use serde_json::json;
 
 use super::text::tf;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::Inspection;
-use omaflake_sdk::views::common::*;
+use omaflake_core::text::Text;
+use omaflake_core::types::Inspection;
+use omaflake_core::views::common::*;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::import::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::import::*;
 
 pub fn page(p: &ImportParams, inspection: Inspection) -> ImportPage {
     let name = p.path.trim_end_matches('/').rsplit('/').next().unwrap_or(&p.path).to_string();

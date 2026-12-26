@@ -8,14 +8,14 @@ use std::collections::VecDeque;
 use serde_json::{Value, json};
 
 use super::text::tf;
-use omaflake_sdk::protocol::RpcError;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::*;
-use omaflake_sdk::views::common::*;
+use omaflake_core::protocol::RpcError;
+use omaflake_core::text::Text;
+use omaflake_core::types::*;
+use omaflake_core::views::common::*;
 use omaflake_vm::models::RecipeId;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::activity::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::activity::*;
 
 /// Entries kept (the app kept 30; a TUI's list may be longer)
 pub const MAX: usize = 100;
@@ -31,7 +31,7 @@ impl ActivityLog {
         self.next += 1;
         self.entries.push_front(ActivityEntry {
             id: self.next,
-            time: omaflake_sdk::time::now(),
+            time: omaflake_core::time::now(),
             level,
             text,
             notification,
@@ -120,7 +120,7 @@ pub fn job_ended(job: &JobDto) -> Option<(Level, Text, Option<Notification>)> {
                     c.iter()
                         .filter(|x| x.get("status").and_then(Value::as_str) == Some("fail"))
                         .filter_map(|x| x.get("id").and_then(Value::as_str))
-                        .map(|id| omaflake_sdk::diagnostics::title(id).to_string())
+                        .map(|id| omaflake_core::diagnostics::title(id).to_string())
                         .collect()
                 })
                 .unwrap_or_default();
@@ -378,12 +378,12 @@ mod tests {
 
     #[test]
     fn calls_are_worded_as_the_app_did() {
-        use omaflake_sdk::text::Arg;
+        use omaflake_core::text::Arg;
         let p = json!({"name": "research"});
         assert_eq!(call_done("vms.remove", &p, &Ok(Value::Null)).unwrap().1.text, "research deleted");
         let created = json!({"name": "research", "kind": "nixos", "sshPort": 2201});
         assert_eq!(call_done("vms.create", &p, &Ok(created)).unwrap().1.text, "research created (SSH port 2201)");
-        let e = RpcError::server(Some(omaflake_sdk::codes::VM_RUNNING), "running – stop it first");
+        let e = RpcError::server(Some(omaflake_core::codes::VM_RUNNING), "running – stop it first");
         let (level, t) = call_done("vms.reset", &p, &Err(e.clone())).unwrap();
         assert_eq!(
             (level, t.text.as_str(), t.key.as_deref()),
@@ -391,7 +391,7 @@ mod tests {
         );
         // A keyed error stays a text of its own, translated by the UI
         let keyed: RpcError =
-            omaflake_vm::vm_err!(omaflake_sdk::codes::VM_STOPPED, "{} is not running", "research").into();
+            omaflake_vm::vm_err!(omaflake_core::codes::VM_STOPPED, "{} is not running", "research").into();
         let t = call_done("vms.stop", &p, &Err(keyed)).unwrap().1;
         assert_eq!(t.args[1], Arg::from(Text::fmt("%@ is not running", vec![Arg::from("research")])));
         assert!(call_done("vms.list", &Value::Null, &Ok(json!({}))).is_none());

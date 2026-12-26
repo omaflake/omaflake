@@ -33,7 +33,7 @@ use crate::shell::{RunOptions, Shell, ShellResult};
 use crate::sockets::{self, Ports};
 use crate::trash::Disposal;
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 /// What `systemextensionsctl list` calls omaflake's camera extension (Sources/omaflake-camera)
 pub const CAMERA_EXTENSION: &str = "app.omaflake.guest.camera";
@@ -300,7 +300,7 @@ impl MacBaseInstaller {
         step: Steps<'_>,
     ) -> Result<crate::image_store::Image> {
         use crate::image_store::ImageStore;
-        if image.kind() != omaflake_sdk::models::GuestKind::Macos {
+        if image.kind() != omaflake_core::models::GuestKind::Macos {
             return Err(vm_err!("{} is not a macOS image", image.name));
         }
         if image.info.unchained {
@@ -337,7 +337,7 @@ impl MacBaseInstaller {
         let _ = Disposal::delete(&[&session.socket, &session.pid_file]);
         let mut info = image.info.clone();
         info.unchained = true;
-        info.created = omaflake_sdk::time::now();
+        info.created = omaflake_core::time::now();
         ImageStore::write_info(&info, &work)?;
         fs::rename(&work, &target).with_path(&target)?;
         Shell::check(
@@ -1027,7 +1027,7 @@ mod tests {
     fn an_images_unchained_copy_has_the_name_of_a_build_from_an_unchained_base() {
         use crate::image_store::{Image, ImageInfo};
         use crate::mac_image_builder::MacImageBuilder;
-        use omaflake_sdk::models::GuestKind;
+        use omaflake_core::models::GuestKind;
         let system = "/nix/store/00000000000000000000000000000000-darwin-system";
         let info = ImageInfo::new(
             "omaflake.macos.minimal",
@@ -1037,7 +1037,7 @@ mod tests {
             "/flake",
             "r",
             Some(system.into()),
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         let image = Image { name: "omaflake.macos.minimal@a".into(), info, path: PathBuf::from("/x") };
         let name = MacBaseInstaller::unchained_image_name(&image);

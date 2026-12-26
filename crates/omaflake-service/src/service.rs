@@ -30,7 +30,7 @@ use serde_json::Value;
 use super::protocol;
 use super::server::{Server, lock};
 use super::stdio::{self, Writer};
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 use omaflake_vm::error::Error;
 use omaflake_vm::paths::Paths;
 use omaflake_vm::qemu_runtime::FileLock;
@@ -217,8 +217,8 @@ impl Listening {
             let events = server.inner.events.clone();
             omaflake_vm::source_tokens::keychain_wait::set_hook(move || {
                 events.message_text(
-                    omaflake_sdk::types::Level::Warning,
-                    omaflake_sdk::text::Text::new(omaflake_vm::source_tokens::keychain_wait::WAITING),
+                    omaflake_core::types::Level::Warning,
+                    omaflake_core::text::Text::new(omaflake_vm::source_tokens::keychain_wait::WAITING),
                 );
             });
         }
@@ -348,8 +348,8 @@ pub fn already_running(e: &Error) -> bool {
 mod tests {
     use super::*;
     use crate::jobs::{JobCtx, JobSpec};
-    use omaflake_sdk::client::Client;
-    use omaflake_sdk::types::JobKind;
+    use omaflake_client::client::Client;
+    use omaflake_core::types::JobKind;
     use omaflake_vm::testing::temp_paths;
     use serde_json::json;
     use std::thread::JoinHandle;
@@ -414,7 +414,7 @@ mod tests {
         }
         // One's log read is the other's too; a message goes only to who subscribed to messages
         assert_eq!(b.call("jobs.log", json!({"id": job.id})).unwrap()["lines"], json!(["copying"]));
-        server.events().message(omaflake_sdk::types::Level::Info, "hello");
+        server.events().message(omaflake_core::types::Level::Info, "hello");
         // (other messages may come first: the temporary data folder has no flake)
         assert!(wait_until(&a, "message", |p| p["text"] == json!("hello")).is_some());
         // shutdown ends one session, not the service
@@ -462,7 +462,7 @@ mod tests {
         let (_d, _s, server, socket, thread) = service(None);
         let _a = client(&socket);
         let b = Client::connect(&socket).unwrap();
-        assert_eq!(b.call("jobs.list", Value::Null).unwrap_err().code, omaflake_sdk::protocol::NOT_INITIALIZED);
+        assert_eq!(b.call("jobs.list", Value::Null).unwrap_err().code, omaflake_core::protocol::NOT_INITIALIZED);
         server.inner.restart.store(true, Ordering::SeqCst);
         assert_eq!(thread.join().unwrap(), Ended::Restart);
     }

@@ -22,12 +22,12 @@ use crate::parts::{CatalogPart, PartKind, PartStore};
 use crate::paths::{Paths, Settings};
 use crate::recipe_sources::{CatalogFile, RecipeCatalog, SourceClient};
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::models::RecipeSourceKind;
+use omaflake_core::codes;
+use omaflake_core::models::GuestKind;
+use omaflake_core::models::RecipeSourceKind;
 
-// The API's kinds (plan B192: in omaflake-sdk)
-use omaflake_sdk::models::ModuleMode;
+// The API's kinds (plan B192: in omaflake-core)
+use omaflake_core::models::ModuleMode;
 
 /// One key or mode, or several: module.toml and keymap.toml write a single one as a string, several as a list
 pub mod one_or_many {
@@ -301,7 +301,7 @@ impl ModuleStore {
         if version < 4 && (!m.fields.is_empty() || m.setup.is_some()) {
             return Err(vm_err!("{}: [[fields]] and [setup] need module/v4", file.display()));
         }
-        if version < 5 && m.fields.iter().any(|f| f.kind == omaflake_sdk::types::FieldType::GithubRunners) {
+        if version < 5 && m.fields.iter().any(|f| f.kind == omaflake_core::types::FieldType::GithubRunners) {
             return Err(vm_err!("{}: type = \"github-runners\" needs module/v5", file.display()));
         }
         if !folder.join("default.nix").exists() {
@@ -449,7 +449,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::recipe_sources::RecipeSource;
     use crate::testing::temp_paths;
-    use omaflake_sdk::models::RecipeSourceKind;
+    use omaflake_core::models::RecipeSourceKind;
 
     pub(crate) fn module_toml(provides: &[&str], needs: &[&str], actions: &[(&str, &str)]) -> String {
         let list = |l: &[&str]| l.iter().map(|x| format!("\"{x}\"")).collect::<Vec<_>>().join(", ");

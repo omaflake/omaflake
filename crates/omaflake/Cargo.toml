@@ -21,7 +21,7 @@ path = "src/main.rs"
 [dependencies]
 omaflake-vm.workspace = true
 omaflake-service.workspace = true
-omaflake-sdk.workspace = true
+omaflake-client.workspace = true
 omaflake-tui.workspace = true
 jiff.workspace = true
 libc.workspace = true

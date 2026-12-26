@@ -64,7 +64,7 @@ key – details and install in [docs/linux.md](docs/linux.md). On a Mac:
 
 The app: [omaflake.app](https://omaflake.app) (Mac) and [docs/linux.md](docs/linux.md) (Linux). The CLI alone, from
 [crates.io](https://crates.io/crates/omaflake): `cargo install omaflake` (the program `omaf`). Tools of your own talk
-to `omaf serve` through the crate [omaflake-sdk](https://crates.io/crates/omaflake-sdk) – the client, the API's
+to `omaf serve` through the crate [omaflake-client](https://crates.io/crates/omaflake-client) – the client, the API's
 types, the page models and texts ([docs/api.md](docs/api.md)).
 
 ## Build
@@ -135,7 +135,7 @@ Details: [docs/cli.md](docs/cli.md), [docs/macos-base.md](docs/macos-base.md).
 | [docs/spec.md](docs/spec.md) | goals, scope, architecture, milestones, open points |
 | [docs/plan.md](docs/plan.md) | verified findings (B…, BM…), milestone checklists |
 | [docs/cli.md](docs/cli.md) | `omaf` and `omaf-runner` commands |
-| [docs/api.md](docs/api.md) | the JSON-RPC API of `omaf serve` and the page models (crate `omaflake-sdk`) |
+| [docs/api.md](docs/api.md) | the JSON-RPC API of `omaf serve` and the page models (crate `omaflake-client`) |
 | [docs/app.md](docs/app.md) | menu bar app |
 | [docs/recipes.md](docs/recipes.md) | recipes, modules and sources |
 | [docs/linux.md](docs/linux.md) | omaflake on a Linux host: requirements, KVM, the Linux app |

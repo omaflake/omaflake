@@ -9,15 +9,15 @@ use serde_json::json;
 use super::Ctx;
 use super::build::log_ref;
 use super::text::tf;
-use omaflake_sdk::diagnostics::{CHECKS, CheckStatus, title};
-use omaflake_sdk::models::{GuestKind, VmStatus};
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::JobState;
-use omaflake_sdk::views::common::*;
+use omaflake_core::diagnostics::{CHECKS, CheckStatus, title};
+use omaflake_core::models::{GuestKind, VmStatus};
+use omaflake_core::text::Text;
+use omaflake_core::types::JobState;
+use omaflake_core::views::common::*;
 use omaflake_vm::diagnostics::OWN_DETAILS;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::diagnostics::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::diagnostics::*;
 
 fn icon(id: &str) -> &'static str {
     match id {

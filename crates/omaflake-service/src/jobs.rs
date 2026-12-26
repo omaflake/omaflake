@@ -18,13 +18,13 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use omaflake_sdk::time::Date;
+use omaflake_core::time::Date;
 use serde_json::Value;
 
 use super::events::{Events, Topic};
-use omaflake_sdk::codes;
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::types::{JobChanged, JobDto, JobKind, JobLines, JobLog, JobProgress, JobState};
+use omaflake_core::codes;
+use omaflake_core::models::GuestKind;
+use omaflake_core::types::{JobChanged, JobDto, JobKind, JobLines, JobLog, JobProgress, JobState};
 use omaflake_vm::build_progress::BuildProgressTracker;
 use omaflake_vm::cancellation::Cancellation;
 use omaflake_vm::error::Result;
@@ -161,7 +161,7 @@ impl Job {
             });
             d.dirty = true;
         }
-        d.last_output = Some(omaflake_sdk::time::now());
+        d.last_output = Some(omaflake_core::time::now());
         if let Some(f) = d.file.as_mut() {
             let _ = f.write_all(format!("{line}\n").as_bytes());
         }
@@ -259,7 +259,7 @@ impl Job {
     fn set_state(&self, state: JobState) {
         let mut d = self.lock();
         if state == JobState::Checking || (state == JobState::Running && d.started.is_none()) {
-            d.started = Some(omaflake_sdk::time::now());
+            d.started = Some(omaflake_core::time::now());
         }
         d.state = state;
         d.dirty = true;
@@ -272,7 +272,7 @@ impl Job {
             return false;
         }
         if d.started.is_none() {
-            d.started = Some(omaflake_sdk::time::now());
+            d.started = Some(omaflake_core::time::now());
         }
         d.state = JobState::Running;
         d.dirty = true;
@@ -308,7 +308,7 @@ impl Job {
             let mut d = self.lock();
             d.file = None;
             d.state = state;
-            d.finished = Some(omaflake_sdk::time::now());
+            d.finished = Some(omaflake_core::time::now());
             d.result = result;
             d.error = error;
             d.cancel_hook = None;
@@ -427,7 +427,7 @@ impl Jobs {
             let _ = writeln!(
                 file,
                 "{gap}=== {} {}",
-                omaflake_sdk::time::iso8601::format(&omaflake_sdk::time::now()),
+                omaflake_core::time::iso8601::format(&omaflake_core::time::now()),
                 spec.title
             );
             Some(file)

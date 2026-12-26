@@ -21,8 +21,8 @@ use crate::paths::Paths;
 use crate::platform::Platform;
 use crate::shell::{RunOptions, Shell, StreamOptions};
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::models::GuestKind;
+use omaflake_core::codes;
+use omaflake_core::models::GuestKind;
 
 pub struct InPlace {
     pub paths: Paths,

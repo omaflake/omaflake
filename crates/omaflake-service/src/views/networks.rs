@@ -9,17 +9,17 @@ use serde_json::json;
 
 use super::Ctx;
 use super::text::tf;
-use omaflake_sdk::models::{GuestKind, NetworkMode, VmStatus};
-use omaflake_sdk::text::{Arg, Text};
-use omaflake_sdk::types::Vm;
-use omaflake_sdk::views::HostOs;
-use omaflake_sdk::views::common::*;
-use omaflake_sdk::views::credentials::{
+use omaflake_core::models::{GuestKind, NetworkMode, VmStatus};
+use omaflake_core::text::{Arg, Text};
+use omaflake_core::types::Vm;
+use omaflake_core::views::HostOs;
+use omaflake_core::views::common::*;
+use omaflake_core::views::credentials::{
     ActionMenu, CredentialDetail, CredentialPage, CredentialRow, CredentialsPage, DetailItem,
 };
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::networks::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::networks::*;
 
 fn running(vm: Option<&Vm>) -> bool {
     vm.is_some_and(|v| v.status == VmStatus::Running)
@@ -84,7 +84,7 @@ pub(crate) fn member_item(info: &NetworkInfo, vm: &str, host: u8, known: Option<
 }
 
 /// "Add VM": every VM not in the network yet, a choice adds it (`networks.join`)
-fn add_menu(ctx: &Ctx, n: &omaflake_sdk::networks::Network) -> ActionMenu {
+fn add_menu(ctx: &Ctx, n: &omaflake_core::networks::Network) -> ActionMenu {
     let actions: Vec<Action> = ctx
         .vms
         .iter()
@@ -172,8 +172,8 @@ fn host_name(ctx: &Ctx) -> Text {
 }
 
 /// Where a tunnel opens: "on localhost:8080 of this Mac" / "… of research"
-fn opens(ctx: &Ctx, t: &omaflake_sdk::types::TunnelDto) -> Text {
-    match (t.from == omaflake_sdk::networks::HOST, ctx.host == HostOs::Macos) {
+fn opens(ctx: &Ctx, t: &omaflake_core::types::TunnelDto) -> Text {
+    match (t.from == omaflake_core::networks::HOST, ctx.host == HostOs::Macos) {
         (true, true) => tf!("on localhost:%lld of this Mac", t.port as i64),
         (true, false) => tf!("on localhost:%lld of this computer", t.port as i64),
         (false, _) => tf!("on localhost:%lld of %@", t.port as i64, t.from.as_str()),
@@ -182,7 +182,7 @@ fn opens(ctx: &Ctx, t: &omaflake_sdk::types::TunnelDto) -> Text {
 
 /// A tunnel as a line of the row "Tunnels" (plan B224): lamp (green: open, orange: it cannot open, grey: off), what
 /// it connects, and switching it on and off or removing it
-fn tunnel_item(ctx: &Ctx, t: &omaflake_sdk::types::TunnelDto) -> DetailItem {
+fn tunnel_item(ctx: &Ctx, t: &omaflake_core::types::TunnelDto) -> DetailItem {
     let (lamp, why) = match t.state.as_str() {
         "open" => (Lamp::new(LampState::On, "Open"), None),
         "off" => (Lamp::new(LampState::Off, "Switched off"), None),
@@ -218,7 +218,7 @@ fn tunnel_item(ctx: &Ctx, t: &omaflake_sdk::types::TunnelDto) -> DetailItem {
             Some(c) => format!("{}:{} ({c})", t.to, t.to_port),
             None => format!("{}:{}", t.to, t.to_port),
         },
-        icon: if t.from == omaflake_sdk::networks::HOST { "globe" } else { "network" }.into(),
+        icon: if t.from == omaflake_core::networks::HOST { "globe" } else { "network" }.into(),
         lamp,
         subtitle,
         badges: if t.auto {
@@ -403,7 +403,7 @@ pub(crate) fn tunnel_page(ctx: &Ctx, p: &TunnelParams) -> CredentialPage {
         })
     };
     let to = v.to.clone().or_else(|| ctx.vms.first().map(|v| v.name.clone())).unwrap_or_default();
-    let from = v.from.clone().unwrap_or_else(|| omaflake_sdk::networks::HOST.to_string());
+    let from = v.from.clone().unwrap_or_else(|| omaflake_core::networks::HOST.to_string());
     let to_port = port_value(&v.to_port);
     let port = port_value(&v.port).or(to_port);
     let mut to_field = Field::new("to", FieldKind::Choice, Text::new("VM"), json!(to))
@@ -428,12 +428,12 @@ pub(crate) fn tunnel_page(ctx: &Ctx, p: &TunnelParams) -> CredentialPage {
         .value_param("from")
         .help(Text::new("Where the port opens: this computer, or a VM in a network with that VM."));
     from_field.choices =
-        std::iter::once(Choice::new(json!(omaflake_sdk::networks::HOST), host_name(ctx)).icon("globe"))
+        std::iter::once(Choice::new(json!(omaflake_core::networks::HOST), host_name(ctx)).icon("globe"))
             .chain(ctx.vms.iter().filter(|v| v.name != to).map(|v| vm_choice(&v.name)))
             .collect();
     if from == to {
         from_field.error = Some(Text::new("A tunnel goes from one VM to another (or from this computer)"));
-    } else if from != omaflake_sdk::networks::HOST
+    } else if from != omaflake_core::networks::HOST
         && !ctx.networks.iter().any(|n| n.network.members.contains_key(&from) && n.network.members.contains_key(&to))
     {
         from_field.error = Some(tf!("%@ and %@ share no network – add both to one first", from.as_str(), to.as_str()));

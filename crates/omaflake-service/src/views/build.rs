@@ -8,13 +8,13 @@ use super::Ctx;
 use super::common::*;
 use super::text::tf;
 use super::vms::{kind_badge, recipe_name};
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::{BuildResult, JobDto, JobProgress, JobState};
-use omaflake_sdk::views::common::*;
+use omaflake_core::models::GuestKind;
+use omaflake_core::text::Text;
+use omaflake_core::types::{BuildResult, JobDto, JobProgress, JobState};
+use omaflake_core::views::common::*;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::build::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::build::*;
 
 /// The credential and look fields of the build form, and the values they have now (the user's, else the defaults)
 fn choice_fields(
@@ -178,7 +178,7 @@ pub(crate) fn page(ctx: &Ctx, p: &BuildParams) -> BuildPage {
     let mut has_build_fields = false;
     for m in parts.map(|x| x.fields.as_slice()).unwrap_or_default() {
         for f in m.fields.iter().filter(|f| {
-            f.when == omaflake_sdk::types::FieldWhen::Build && f.kind != omaflake_sdk::types::FieldType::File
+            f.when == omaflake_core::types::FieldWhen::Build && f.kind != omaflake_core::types::FieldType::File
         }) {
             has_build_fields = true;
             let typed = super::module_fields::typed_of(&p.values.fields, &m.reference, &f.name);
@@ -199,15 +199,15 @@ pub(crate) fn page(ctx: &Ctx, p: &BuildParams) -> BuildPage {
             fields.push(field);
         }
     }
-    let missing = parts.is_some_and(|x| x.issues.iter().any(omaflake_sdk::models::Issue::blocks));
+    let missing = parts.is_some_and(|x| x.issues.iter().any(omaflake_core::models::Issue::blocks));
     let mut notes = parts.map(|x| super::recipes::notes(ctx, &p.recipe, x)).unwrap_or_default();
     // A locale the recipe is not made for: a warning, the build stays possible (plan B141)
     if let (Some(x), Some(l)) = (parts, ctx.locales.iter().find(|l| l.id == locale)) {
         let text = match x.locales.outside(&l.locale) {
-            Some(omaflake_sdk::models::Outside::Languages(langs)) => {
+            Some(omaflake_core::models::Outside::Languages(langs)) => {
                 Some(tf!("This recipe is made for %@ – not for the locale %@", langs.join(", "), &l.name))
             }
-            Some(omaflake_sdk::models::Outside::RightToLeft) => {
+            Some(omaflake_core::models::Outside::RightToLeft) => {
                 Some(tf!("This recipe is not made for right-to-left languages like the locale %@", &l.name))
             }
             None => None,

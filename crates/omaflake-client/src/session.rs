@@ -11,9 +11,9 @@
 //! ```no_run
 //! use std::collections::VecDeque;
 //!
-//! use omaflake_sdk::client::Client;
-//! use omaflake_sdk::session::{Effect, Session};
-//! use omaflake_sdk::views::PageRef;
+//! use omaflake_client::client::Client;
+//! use omaflake_client::session::{Effect, Session};
+//! use omaflake_client::views::PageRef;
 //! use serde_json::{Value, json};
 //!
 //! let omaf = Client::connect(std::path::Path::new("/Users/me/.omaflake/run/omaf.sock"))?;
@@ -29,7 +29,7 @@
 //!         _ => {}
 //!     }
 //! }
-//! # Ok::<(), omaflake_sdk::protocol::RpcError>(())
+//! # Ok::<(), omaflake_client::protocol::RpcError>(())
 //! ```
 //!
 //! What it takes care of:

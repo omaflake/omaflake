@@ -16,10 +16,10 @@ use super::jobs::{JobCtx, JobSpec};
 use super::model::{self, catalog_dto, source_dto};
 use super::protocol::{params, params_map};
 use super::server::{Answer, Reply, Server, lock};
-use omaflake_sdk::codes;
-use omaflake_sdk::models::{DisplayMode, GuestKind, StopResult, VmStatus};
-use omaflake_sdk::protocol::RpcError;
-use omaflake_sdk::types::*;
+use omaflake_core::codes;
+use omaflake_core::models::{DisplayMode, GuestKind, StopResult, VmStatus};
+use omaflake_core::protocol::RpcError;
+use omaflake_core::types::*;
 use omaflake_vm::backend::{Readiness, StartOptions};
 use omaflake_vm::build_progress::BuildLog;
 use omaflake_vm::builder_health::{BuilderHealth, Trust};
@@ -294,7 +294,7 @@ impl Server {
             "tunnels.add" => {
                 let p: TunnelNew = params(p)?;
                 let store = omaflake_vm::instance_store::InstanceStore::new(self.paths(), "qemu-img");
-                for vm in [&p.from, &p.to].into_iter().filter(|v| v.as_str() != omaflake_sdk::networks::HOST) {
+                for vm in [&p.from, &p.to].into_iter().filter(|v| v.as_str() != omaflake_core::networks::HOST) {
                     if !store.exists(vm) {
                         return Err(err(omaflake_vm::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", vm)));
                     }
@@ -379,11 +379,11 @@ impl Server {
             "dataFolder.move" => self.data_folder_move(params(p)?),
             "updates.check" => Answer::of(self.updates_check()?),
             // Views (plan B121, api.md §10)
-            "views.get" => Answer::of(self.view(&params::<omaflake_sdk::views::PageRef>(p)?)?),
+            "views.get" => Answer::of(self.view(&params::<omaflake_core::views::PageRef>(p)?)?),
             "views.subscribe" => {
                 #[derive(Deserialize)]
                 struct P {
-                    pages: Vec<omaflake_sdk::views::PageRef>,
+                    pages: Vec<omaflake_core::views::PageRef>,
                 }
                 self.views_subscribe(params::<P>(p)?.pages)?;
                 Ok(Answer::Value(Value::Null))
@@ -682,7 +682,7 @@ impl Server {
             host: host(),
             data_folder: paths.root.to_string_lossy().into_owned(),
             config_file: paths.config_file.to_string_lossy().into_owned(),
-            core: CoreIdentity::at_start(),
+            core: crate::core_identity::at_start(),
         })
     }
 
@@ -1046,7 +1046,7 @@ impl Server {
     }
 
     /// The module fields of an image's recipe (plan B206); none when its recipe is not here
-    fn fields_of_image(&self, image: &str) -> Result<Vec<omaflake_sdk::types::ModuleFieldsDto>, RpcError> {
+    fn fields_of_image(&self, image: &str) -> Result<Vec<omaflake_core::types::ModuleFieldsDto>, RpcError> {
         let recipe = ImageStore::new(self.paths()).image(image).map_err(err)?.recipe().to_string();
         let recipes = self.recipes().map_err(err)?;
         Ok(recipes.fields_for(&recipe, || model::kept_fields(&self.paths(), image)))
@@ -1225,7 +1225,7 @@ impl Server {
                 let state = self.state().map_err(err)?;
                 let row = state.snap.row(&p.name).ok_or_else(|| {
                     RpcError::from(omaflake_vm::vm_err!(
-                        omaflake_sdk::codes::NOT_FOUND,
+                        omaflake_core::codes::NOT_FOUND,
                         "Instance \"{}\" does not exist",
                         p.name
                     ))
@@ -1833,7 +1833,7 @@ impl Server {
         let recipes = self.recipes().map_err(err)?;
         let d = recipes.defaults.get(&p.recipe).ok_or_else(|| {
             RpcError::from(omaflake_vm::vm_err!(
-                omaflake_sdk::codes::NOT_FOUND,
+                omaflake_core::codes::NOT_FOUND,
                 "Recipe \"{}\" is not in your recipes",
                 p.recipe
             ))
@@ -1848,8 +1848,8 @@ impl Server {
                 x.issues
                     .iter()
                     .filter_map(|i| match i {
-                        omaflake_sdk::models::Issue::MissingModule { reference, .. }
-                        | omaflake_sdk::models::Issue::MissingKeymap { reference, .. } => Some(reference.clone()),
+                        omaflake_core::models::Issue::MissingModule { reference, .. }
+                        | omaflake_core::models::Issue::MissingKeymap { reference, .. } => Some(reference.clone()),
                         _ => None,
                     })
                     .collect()
@@ -2136,7 +2136,7 @@ impl Server {
             _ => None,
         };
         if let Some(n) = &note {
-            self.events().message_text(Level::Warning, omaflake_sdk::text::Text::verbatim(n));
+            self.events().message_text(Level::Warning, omaflake_core::text::Text::verbatim(n));
         }
         Answer::of(CredentialAnswer { credential: dto, note })
     }
@@ -2189,7 +2189,7 @@ impl Server {
         let sources = Settings::load(&self.paths()).recipe_sources();
         let remote: Vec<RecipeSource> = sources
             .into_iter()
-            .filter(|s| s.is_enabled() && s.kind != omaflake_sdk::models::RecipeSourceKind::Folder)
+            .filter(|s| s.is_enabled() && s.kind != omaflake_core::models::RecipeSourceKind::Folder)
             .collect();
         let results: Vec<(String, omaflake_vm::Result<omaflake_vm::recipe_sources::RecipeCatalog>)> =
             std::thread::scope(|scope| {
@@ -2856,7 +2856,7 @@ impl Server {
             Settings::load(&self.paths()).recipe_sources().into_iter().find(|s| s.id() == p.source).ok_or_else(
                 || {
                     RpcError::from(omaflake_vm::vm_err!(
-                        omaflake_sdk::codes::NOT_FOUND,
+                        omaflake_core::codes::NOT_FOUND,
                         "Source \"{}\" is not one of yours",
                         p.source
                     ))
@@ -2938,7 +2938,7 @@ impl Server {
         let mut sources: Vec<RecipeSource> = Settings::load(&self.paths())
             .recipe_sources()
             .into_iter()
-            .filter(|s| s.is_enabled() && s.kind != omaflake_sdk::models::RecipeSourceKind::Folder)
+            .filter(|s| s.is_enabled() && s.kind != omaflake_core::models::RecipeSourceKind::Folder)
             .collect();
         if !sources.iter().any(RecipeSource::is_official) {
             sources.push(RecipeSource::official());
@@ -3209,7 +3209,7 @@ impl Server {
                 PackageKindDto::Recipe => RecipeLibrary::new(paths.clone()).recipes_in(&path).map(|_| ()),
             }
         };
-        let reason = super::jobs::guarded(check).err().map(|e| omaflake_sdk::text::Text::verbatim(e.message()));
+        let reason = super::jobs::guarded(check).err().map(|e| omaflake_core::text::Text::verbatim(e.message()));
         let conflict = if reason.is_none() && !p.external {
             let c =
                 super::jobs::guarded(|| Transfer::new(paths.clone(), "qemu-img", None).conflict(&path)).map_err(err)?;
@@ -4085,7 +4085,7 @@ impl Server {
             *u = super::views::UpdateRecord {
                 state: answer.as_ref().ok().map(|a| a.state),
                 release: answer.as_ref().ok().and_then(|a| a.release.clone()),
-                checked: Some(omaflake_sdk::time::now()),
+                checked: Some(omaflake_core::time::now()),
                 error: answer.as_ref().err().map(|e| e.message.clone()),
                 checking: false,
             };
@@ -4541,7 +4541,7 @@ pub(crate) fn locale_dtos(paths: &Paths) -> Vec<LocaleDto> {
 
 /// `networks.list` (plan B170): every network, its members and – while its switch runs – their traffic
 /// The tunnels with their states (plan B224); B180's forwards become tunnels first
-pub(crate) fn tunnel_dtos(paths: &Paths) -> omaflake_vm::error::Result<Vec<omaflake_sdk::types::TunnelDto>> {
+pub(crate) fn tunnel_dtos(paths: &Paths) -> omaflake_vm::error::Result<Vec<omaflake_core::types::TunnelDto>> {
     let networks = omaflake_vm::networks::Networks::new(paths.clone());
     omaflake_vm::tunnel_runtime::adopt_forwards(
         &omaflake_vm::instance_store::InstanceStore::new(paths.clone(), "qemu-img"),
@@ -4550,7 +4550,7 @@ pub(crate) fn tunnel_dtos(paths: &Paths) -> omaflake_vm::error::Result<Vec<omafl
     let resolved = networks.resolve(&omaflake_vm::tunnel_runtime::published(paths))?;
     Ok(resolved
         .into_iter()
-        .map(|r| omaflake_sdk::types::TunnelDto {
+        .map(|r| omaflake_core::types::TunnelDto {
             auto: r.tunnel.is_auto(),
             state: serde_json::to_value(r.state).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
             id: r.tunnel.id,
@@ -4640,7 +4640,7 @@ struct SaveRecipeParams {
     #[serde(default)]
     keymaps: Vec<String>,
     #[serde(default)]
-    requirements: omaflake_sdk::models::Requirements,
+    requirements: omaflake_core::models::Requirements,
     #[serde(default)]
     vm: BTreeMap<String, Value>,
     /// The recipe edited ("my.nixos.work"): renamed, its old folder goes

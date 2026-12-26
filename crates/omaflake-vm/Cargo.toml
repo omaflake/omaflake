@@ -18,7 +18,7 @@ categories = ["virtualization"]
 testing = ["dep:tempfile"]
 
 [dependencies]
-omaflake-sdk.workspace = true
+omaflake-core.workspace = true
 # vm_err!'s keyed errors (plan B125)
 omaflake-macros.workspace = true
 serde.workspace = true

@@ -25,7 +25,7 @@ use crate::error::{IoContext, Result};
 use crate::file_format::{FileFormat, Step, write_atomic};
 use crate::paths::Paths;
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 /// The namespace signatures are made in (`ssh-keygen -Y sign -n omaflake`)
 pub const NAMESPACE: &str = "omaflake";
@@ -195,8 +195,8 @@ pub struct AuthorKey {
     pub key: String,
     pub fingerprint: String,
     /// When it was first seen
-    #[serde(with = "omaflake_sdk::time::iso8601")]
-    pub seen: omaflake_sdk::time::Date,
+    #[serde(with = "omaflake_core::time::iso8601")]
+    pub seen: omaflake_core::time::Date,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -282,7 +282,7 @@ impl AuthorKeys {
                     vec![AuthorKey {
                         key: key.openssh.clone(),
                         fingerprint: key.fingerprint.clone(),
-                        seen: omaflake_sdk::time::Date::now(),
+                        seen: omaflake_core::time::Date::now(),
                     }],
                 );
                 // Not kept (a read-only data folder, say): still verified this time
@@ -362,10 +362,10 @@ pub fn keep_signature(folder: &Path, signature: Option<&str>) -> Result<()> {
 }
 
 /// What the API says of a check
-pub fn dto(signed: Option<Signed>) -> Option<omaflake_sdk::types::SignatureDto> {
+pub fn dto(signed: Option<Signed>) -> Option<omaflake_core::types::SignatureDto> {
     signed.map(|s| match s {
-        Signed::Verified(k) => omaflake_sdk::types::SignatureDto { fingerprint: k.fingerprint, known: true },
-        Signed::OtherKey(k) => omaflake_sdk::types::SignatureDto { fingerprint: k.fingerprint, known: false },
+        Signed::Verified(k) => omaflake_core::types::SignatureDto { fingerprint: k.fingerprint, known: true },
+        Signed::OtherKey(k) => omaflake_core::types::SignatureDto { fingerprint: k.fingerprint, known: false },
     })
 }
 
@@ -377,7 +377,7 @@ pub fn of_folder(
     id: &str,
     version: &str,
     folder: &Path,
-) -> Option<omaflake_sdk::types::SignatureDto> {
+) -> Option<omaflake_core::types::SignatureDto> {
     dto(check_folder(paths, author, kind, id, version, folder))
 }
 
@@ -391,18 +391,18 @@ pub fn of_entry(
     version: &str,
     hash: &str,
     signature: Option<&str>,
-) -> Option<omaflake_sdk::types::SignatureDto> {
+) -> Option<omaflake_core::types::SignatureDto> {
     dto(AuthorKeys::new(paths.clone()).check(author, kind, id, version, hash, signature))
 }
 
 /// `authors.list`: the keys that ship with omaflake, then every other author's known keys, by author
-pub fn authors_answer(paths: &Paths) -> omaflake_sdk::types::AuthorsAnswer {
+pub fn authors_answer(paths: &Paths) -> omaflake_core::types::AuthorsAnswer {
     let keys = AuthorKeys::new(paths.clone());
     authors_of(&keys)
 }
 
-fn authors_of(keys: &AuthorKeys) -> omaflake_sdk::types::AuthorsAnswer {
-    use omaflake_sdk::types::AuthorKeyDto;
+fn authors_of(keys: &AuthorKeys) -> omaflake_core::types::AuthorsAnswer {
+    use omaflake_core::types::AuthorKeyDto;
     let mut authors: Vec<AuthorKeyDto> = keys
         .shipped
         .iter()
@@ -430,7 +430,7 @@ fn authors_of(keys: &AuthorKeys) -> omaflake_sdk::types::AuthorsAnswer {
             shipped: false,
         }));
     }
-    omaflake_sdk::types::AuthorsAnswer { authors }
+    omaflake_core::types::AuthorsAnswer { authors }
 }
 
 #[cfg(test)]

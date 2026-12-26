@@ -5,7 +5,7 @@
 
 use serde_json::json;
 
-use omaflake_sdk::codes;
+use omaflake_client::codes;
 use omaflake_vm::modules::{Module, ModuleStore};
 use omaflake_vm::paths::Settings;
 

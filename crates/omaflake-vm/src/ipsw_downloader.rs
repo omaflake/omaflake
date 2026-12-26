@@ -20,7 +20,7 @@ use std::time::Duration;
 use crate::cancellation::Cancellation;
 use crate::error::{Error, IoContext, Result};
 use crate::shell::{RunOptions, Shell};
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 /// A macOS release as Apple offers it for this Mac (`omaf-runner latest`, VZMacOSRestoreImage.latestSupported).
 #[derive(Debug, Clone, PartialEq, Eq)]

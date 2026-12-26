@@ -6,7 +6,7 @@
 //!
 //! - `serve_stdio()` is `omaf serve`: a session over stdin/stdout until stdin closes or `shutdown`.
 //! - `service::serve_socket()` is `omaf serve --socket`: the core service, one per user, every client a session on
-//!   the same server (plan B120); `omaflake_sdk::client::Client` talks to it.
+//!   the same server (plan B120); `omaflake_client::client::Client` talks to it.
 //! - `call_once(method, params)` is `omaf call`: one request without a session (no events); a method that starts a
 //!   job waits for it and returns the ended job.
 //! - `Server` is the same dispatcher in-process (a Rust UI): `Server::new(paths, notify)`, then `handle`/`call`.
@@ -18,6 +18,7 @@
 
 #[cfg(test)]
 mod contract;
+pub mod core_identity;
 mod diagnostics;
 pub mod events;
 mod jobs;
@@ -69,7 +70,7 @@ mod tests {
     use super::events::tests::recorder;
     use super::jobs::{JobCtx, JobSpec};
     use super::*;
-    use omaflake_sdk::types::JobKind;
+    use omaflake_core::types::JobKind;
     use omaflake_vm::paths::Settings;
     use omaflake_vm::testing::temp_paths;
 
@@ -134,7 +135,7 @@ mod tests {
         assert_eq!(s.host_keyboard.as_deref(), Some("ch"));
         assert!(server.call("settings.set", json!({"hostKeyboard": "xx"})).is_err());
         let e = server.call("settings.set", json!({"notifications": "yes"})).unwrap_err();
-        assert_eq!(e.code, omaflake_sdk::protocol::INVALID_PARAMS);
+        assert_eq!(e.code, omaflake_core::protocol::INVALID_PARAMS);
         // Updates switched off: no feed is asked
         server.call("settings.set", json!({"checkForUpdates": false})).unwrap();
         assert_eq!(server.call("updates.check", Value::Null).unwrap(), json!({"state": "off"}));
@@ -173,7 +174,7 @@ mod tests {
         {
             match server.call(method, params) {
                 Ok(_) => {}
-                Err(e) => assert!(e.code == omaflake_sdk::protocol::SERVER_ERROR, "{method}: {e:?}"),
+                Err(e) => assert!(e.code == omaflake_core::protocol::SERVER_ERROR, "{method}: {e:?}"),
             }
         }
         assert!(server.call("jobs.list", Value::Null).is_ok());
@@ -197,7 +198,7 @@ mod tests {
         let e = Server::for_tests(temp_paths().1, Arc::new(|_: &str, _: Value| {}))
             .call_and_wait("vms.list", Value::Null)
             .unwrap_err();
-        assert_eq!(e.code, omaflake_sdk::protocol::NOT_INITIALIZED);
+        assert_eq!(e.code, omaflake_core::protocol::NOT_INITIALIZED);
     }
 }
 
@@ -225,7 +226,7 @@ mod integration {
         assert_eq!(server.call("images.list", Value::Null).unwrap(), json!({"images": [], "unreadable": []}));
         assert_eq!(server.call("vms.limits", Value::Null).unwrap()["macRunning"], json!([]));
         let e = server.call("vms.get", json!({"name": "nope"})).unwrap_err();
-        assert_eq!(e.kind, Some(omaflake_sdk::codes::NOT_FOUND));
+        assert_eq!(e.kind, Some(omaflake_core::codes::NOT_FOUND));
         let sources = server.call("sources.list", Value::Null).unwrap();
         assert_eq!(sources[0]["official"], json!(true));
         assert!(server.call("settings.get", Value::Null).unwrap()["choices"]["timeZones"].is_array());

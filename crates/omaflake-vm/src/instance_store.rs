@@ -20,7 +20,7 @@ use crate::shell::{RunOptions, Shell};
 use crate::sockets::Ports;
 use crate::trash::Disposal;
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 #[derive(Debug, Clone)]
 pub struct InstanceStore {
@@ -231,7 +231,7 @@ impl InstanceStore {
             &image.info.system,
             settings,
             ssh_port.unwrap_or_else(|| self.next_ssh_port(&Ports::is_free)),
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         config.identity = Some(OmaflakeId::random_words());
         self.create_disks(&config)?;
@@ -288,8 +288,8 @@ impl InstanceStore {
     /// size, a macOS VM's disk.img its length; none while it has no disk (not started yet, or ephemeral)
     pub fn disk_gb_now(paths: &Paths, config: &InstanceConfig) -> Option<u32> {
         let bytes = match config.guest_kind() {
-            omaflake_sdk::models::GuestKind::Nixos => qcow2_size(&paths.instance(&config.name).disk())?,
-            omaflake_sdk::models::GuestKind::Macos => {
+            omaflake_core::models::GuestKind::Nixos => qcow2_size(&paths.instance(&config.name).disk())?,
+            omaflake_core::models::GuestKind::Macos => {
                 fs::metadata(crate::mac_vm::MacVmBundle::new(paths.instance(&config.name).vm()).disk()).ok()?.len()
             }
         };
@@ -422,7 +422,7 @@ mod tests {
     use super::*;
     use crate::image_store::ImageInfo;
     use crate::testing::config;
-    use omaflake_sdk::models::GuestKind;
+    use omaflake_core::models::GuestKind;
 
     #[test]
     fn other_architectures_do_not_run_here() {
@@ -442,7 +442,7 @@ mod tests {
             "",
             "r",
             None,
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         let image = Image { name: "x".into(), info, path: PathBuf::from("/x") };
         assert!(InstanceStore::check_runs_here(&image).is_err());
@@ -524,7 +524,7 @@ mod tests {
             "/x",
             "abc",
             None,
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         ImageStore::write_info(&info, &dir).unwrap();
         let json = ImageStore::info_file(&dir);
@@ -579,7 +579,7 @@ mod tests {
             "/x",
             "abc",
             Some("/nix/store/x".into()),
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         ImageStore::write_info(&info, &dir).unwrap();
         ImageStore::new(p.clone()).image(name).unwrap()
@@ -617,13 +617,13 @@ mod tests {
                 2,
                 4,
                 20,
-                omaflake_sdk::models::NetworkMode::Shared,
+                omaflake_core::models::NetworkMode::Shared,
                 false,
                 false,
                 None,
             ),
             2222,
-            omaflake_sdk::time::now(),
+            omaflake_core::time::now(),
         );
         c.disk_gb = 120;
         store.grow_disk(&c).unwrap();

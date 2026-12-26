@@ -24,7 +24,7 @@ use crate::paths::{Paths, Settings};
 use crate::prerequisites::Prerequisites;
 use crate::shell::{RunOptions, Shell};
 use crate::vm_err;
-use omaflake_sdk::codes;
+use omaflake_core::codes;
 
 /// What `probe` found
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,7 +102,7 @@ impl BuilderHealth {
         let file = self.checked_file();
         if let Some(dir) = file.parent()
             && fs::create_dir_all(dir).is_ok()
-            && fs::write(&file, omaflake_sdk::time::iso8601::format(&omaflake_sdk::time::now())).is_ok()
+            && fs::write(&file, omaflake_core::time::iso8601::format(&omaflake_core::time::now())).is_ok()
         {
             let me = self.clone();
             std::thread::spawn(move || {
@@ -160,7 +160,7 @@ impl BuilderHealth {
         if let Some(dir) = marker.parent() {
             fs::create_dir_all(dir).with_path(dir)?;
         }
-        let now = omaflake_sdk::time::iso8601::format(&omaflake_sdk::time::now());
+        let now = omaflake_core::time::iso8601::format(&omaflake_core::time::now());
         fs::write(&marker, format!("{now}\n")).with_path(&marker)
     }
 

@@ -10,9 +10,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use omaflake_sdk::models::{DisplayMode, GuestKind, VmStatus};
-use omaflake_sdk::models::{PrerequisiteItem, PrerequisiteStatus};
-use omaflake_sdk::types::*;
+use omaflake_core::models::{DisplayMode, GuestKind, VmStatus};
+use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};
+use omaflake_core::types::*;
 use omaflake_vm::Result;
 use omaflake_vm::agent_protocol::AgentState;
 use omaflake_vm::backend::Backends;
@@ -192,7 +192,7 @@ pub(crate) fn watched_folders(paths: &Paths) -> Vec<PathBuf> {
         folders.push(paths.root.join(kind));
     }
     for s in settings.recipe_sources() {
-        if s.is_enabled() && s.kind == omaflake_sdk::models::RecipeSourceKind::Folder {
+        if s.is_enabled() && s.kind == omaflake_core::models::RecipeSourceKind::Folder {
             folders.push(PathBuf::from(&s.location));
         }
     }
@@ -374,7 +374,7 @@ pub(crate) struct Doctor {
     pub builder_system_is_omaflakes: bool,
     /// The `omaf` command's link (plan B122)
     pub cli: Option<CliLinkDto>,
-    pub checked: omaflake_sdk::time::Date,
+    pub checked: omaflake_core::time::Date,
 }
 
 impl Doctor {
@@ -422,13 +422,13 @@ pub(crate) fn doctor_issues<'a>(all: impl Iterator<Item = &'a Prerequisite>) -> 
 
 /// What a check is about, in English (OmaflakeApp.swift `RequirementText.title`); on a Linux host its own host line
 pub(crate) fn requirement_title(item: PrerequisiteItem) -> &'static str {
-    requirement_title_on(item, omaflake_sdk::views::HostOs::this())
+    requirement_title_on(item, omaflake_core::views::HostOs::this())
 }
 
-pub(crate) fn requirement_title_on(item: PrerequisiteItem, host: omaflake_sdk::views::HostOs) -> &'static str {
+pub(crate) fn requirement_title_on(item: PrerequisiteItem, host: omaflake_core::views::HostOs) -> &'static str {
     use PrerequisiteItem::*;
     match item {
-        Host if host == omaflake_sdk::views::HostOs::Linux => "Linux with x86_64 or aarch64",
+        Host if host == omaflake_core::views::HostOs::Linux => "Linux with x86_64 or aarch64",
         Host => "Mac with Apple silicon, macOS 27",
         Kvm => "KVM (hardware virtualization)",
         Nix => "Nix",
@@ -515,7 +515,7 @@ pub(crate) fn check_doctor(paths: &Paths) -> Doctor {
         has_mac_base: MacImageBuilder::newest_base_in(paths).is_some(),
         builder_system_is_omaflakes: omaflake_vm::builder_maintenance::BuilderMaintenance::new(paths.clone())
             .system_is_omaflakes(),
-        checked: omaflake_sdk::time::now(),
+        checked: omaflake_core::time::now(),
     }
 }
 
@@ -552,7 +552,7 @@ pub(crate) fn offered<'a>(
     let mut seen: HashSet<String> = recipes.defaults.keys().cloned().collect();
     let lines: HashSet<String> = recipes.origins.iter().map(|(id, s)| RecipeId::line_key(id, s)).collect();
     let mut out = Vec::new();
-    for s in sources.iter().filter(|s| s.is_enabled() && s.kind != omaflake_sdk::models::RecipeSourceKind::Folder) {
+    for s in sources.iter().filter(|s| s.is_enabled() && s.kind != omaflake_core::models::RecipeSourceKind::Folder) {
         let Some(catalog) = catalogs.get(&s.id()) else { continue };
         for r in &catalog.recipes {
             if !developer_mode && r.lab.unwrap_or(false) {
@@ -923,9 +923,9 @@ pub(crate) fn version_dto(v: &Version, words: usize) -> VersionDto {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omaflake_sdk::models::NetworkMode;
-    use omaflake_sdk::models::RecipeSourceKind;
-    use omaflake_sdk::time::parse_date;
+    use omaflake_core::models::NetworkMode;
+    use omaflake_core::models::RecipeSourceKind;
+    use omaflake_core::time::parse_date;
     use omaflake_vm::image_store::ImageInfo;
     use omaflake_vm::testing::{config, dev_defaults};
 
@@ -1130,7 +1130,7 @@ mod tests {
             has_mac_base: false,
             builder_system_is_omaflakes: false,
             cli: None,
-            checked: omaflake_sdk::time::now(),
+            checked: omaflake_core::time::now(),
         };
         let report = doctor_report(&d);
         assert!(report.requirements_missing);
@@ -1201,7 +1201,7 @@ mod tests {
         recipes.origins.insert(installed_id.clone(), official.id());
         recipes.installed.insert(
             installed_id.clone(),
-            Installed { source: official.id(), version: "1".into(), installed: omaflake_sdk::time::now() },
+            Installed { source: official.id(), version: "1".into(), installed: omaflake_core::time::now() },
         );
         let offers = offered(&sources, &catalogs, &recipes, false, &hash);
         // dev: its line is here (an update instead); lab: hidden; minimal: once (the first source wins)

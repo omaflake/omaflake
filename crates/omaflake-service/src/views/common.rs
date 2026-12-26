@@ -5,11 +5,11 @@
 use serde_json::json;
 
 use super::text::tf;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::PrerequisiteDto;
+use omaflake_core::text::Text;
+use omaflake_core::types::PrerequisiteDto;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::common::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::common::*;
 
 /// The rows of a catalog tab shown at once (plan B148)
 pub const BROWSE_PAGE: usize = 10;
@@ -183,9 +183,9 @@ pub fn filtered_out(page: &str) -> Hint {
     ))
 }
 
-/// The Doctor's blockers as a page's box, None when there are none – in the core, not in omaflake-sdk with
+/// The Doctor's blockers as a page's box, None when there are none – here, not in omaflake-core with
 /// `Blockers`: the hints are the Doctor's (plan B192)
-pub fn blockers_of(blockers: &[PrerequisiteDto], host: omaflake_sdk::views::HostOs) -> Option<Blockers> {
+pub fn blockers_of(blockers: &[PrerequisiteDto], host: omaflake_core::views::HostOs) -> Option<Blockers> {
     (!blockers.is_empty()).then(|| Blockers {
         title: Text::new("Not possible yet – the Doctor reports:"),
         items: blockers
@@ -198,7 +198,7 @@ pub fn blockers_of(blockers: &[PrerequisiteDto], host: omaflake_sdk::views::Host
 
 /// The author's signature of a recipe or part (plan B211): "verified" when it is valid and made with the key known for
 /// its author, a warning when it is valid but made with another key; nothing without one. It changes nothing else.
-pub fn signature_badge(signature: Option<&omaflake_sdk::types::SignatureDto>) -> Option<Badge> {
+pub fn signature_badge(signature: Option<&omaflake_core::types::SignatureDto>) -> Option<Badge> {
     let s = signature?;
     Some(if s.known {
         Badge::new("verified", "verified", tf!("Signed by its author – key %@", &s.fingerprint), Tone::Accent)
@@ -217,7 +217,7 @@ pub fn signature_badge(signature: Option<&omaflake_sdk::types::SignatureDto>) ->
 /// A recipe's signature badge (plan B211): as `signature_badge`, and without a signature a warning "unverified" –
 /// unless the setting `allowUnverifiedAuthors` is on. A warning only: such a recipe is used as any other.
 pub fn recipe_signature_badge(
-    signature: Option<&omaflake_sdk::types::SignatureDto>,
+    signature: Option<&omaflake_core::types::SignatureDto>,
     allow_unverified: bool,
 ) -> Option<Badge> {
     match signature {
@@ -247,9 +247,9 @@ mod tests {
         let warning = recipe_signature_badge(None, false).unwrap();
         assert_eq!((warning.icon.as_str(), warning.tone), ("warning", Tone::Warning));
         assert!(recipe_signature_badge(None, true).is_none());
-        let known = omaflake_sdk::types::SignatureDto { fingerprint: "SHA256:x".into(), known: true };
+        let known = omaflake_core::types::SignatureDto { fingerprint: "SHA256:x".into(), known: true };
         assert_eq!(recipe_signature_badge(Some(&known), true).unwrap().tone, Tone::Accent);
-        let other = omaflake_sdk::types::SignatureDto { fingerprint: "SHA256:x".into(), known: false };
+        let other = omaflake_core::types::SignatureDto { fingerprint: "SHA256:x".into(), known: false };
         assert_eq!(recipe_signature_badge(Some(&other), true).unwrap().tone, Tone::Warning);
     }
 

@@ -119,7 +119,7 @@ jobs:
             curl -fsS -A "omaflake release (https://github.com/omaflake/omaflake)" \
               "https://crates.io/api/v1/crates/$1/$VERSION" >/dev/null 2>&1
           }
-          for name in omaflake-macros omaflake-i18n omaflake-sdk omaflake-vm omaflake-service omaflake-tui omaflake omaflake-gui; do
+          for name in omaflake-macros omaflake-i18n omaflake-core omaflake-client omaflake-vm omaflake-service omaflake-tui omaflake omaflake-gui; do
             if there "$name"; then echo "$name $VERSION is on crates.io already"; continue; fi
             cargo publish --locked --no-verify -p "$name"
           done

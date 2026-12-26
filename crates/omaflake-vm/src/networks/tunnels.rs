@@ -10,8 +10,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use omaflake_sdk::codes;
-use omaflake_sdk::networks::{AUTO, HOST, Network, Tunnel};
+use omaflake_core::codes;
+use omaflake_core::networks::{AUTO, HOST, Network, Tunnel};
 use serde::Serialize;
 
 use super::Networks;

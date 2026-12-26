@@ -26,9 +26,9 @@ use crate::file_format::{FileFormat, Step, write_atomic};
 use crate::paths::Paths;
 use crate::source_tokens::Tokens;
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::time::Date;
-use omaflake_sdk::types::{GithubOrgDto, GithubPendingDto, GithubStatusDto};
+use omaflake_core::codes;
+use omaflake_core::time::Date;
+use omaflake_core::types::{GithubOrgDto, GithubPendingDto, GithubStatusDto};
 
 /// omaflake's GitHub App's client ID – public, not a secret (the app "omaflake" of the organisation omaflake, created
 /// 2026-12-16, plan B212); `OMAFLAKE_GITHUB_CLIENT_ID` sets another one for development.
@@ -80,7 +80,7 @@ pub struct Account {
     pub login: String,
     #[serde(default)]
     pub orgs: Vec<GithubOrgDto>,
-    #[serde(with = "omaflake_sdk::time::iso8601")]
+    #[serde(with = "omaflake_core::time::iso8601")]
     pub checked: Date,
 }
 
@@ -248,7 +248,7 @@ impl Github {
             device_code,
             user_code,
             verification_uri: text("verification_uri").unwrap_or_else(|| DEVICE_PAGE.to_string()),
-            expires: omaflake_sdk::time::now() + Duration::from_secs(expires_in),
+            expires: omaflake_core::time::now() + Duration::from_secs(expires_in),
             interval: r.body.get("interval").and_then(Value::as_u64).unwrap_or(5).max(1),
         };
         // Shown from now on (the settings page, `github.status`) – `finish` takes it away
@@ -288,7 +288,7 @@ impl Github {
                 }
                 std::thread::sleep(Duration::from_millis(100));
             }
-            if omaflake_sdk::time::now() > code.expires {
+            if omaflake_core::time::now() > code.expires {
                 return Err(vm_err!("The code ran out – sign in again"));
             }
             let r = self.http.form(
@@ -417,7 +417,7 @@ impl Github {
             page += 1;
         }
         orgs.sort_by_key(|o| o.login.to_lowercase());
-        let account = Account { login, orgs, checked: omaflake_sdk::time::now() };
+        let account = Account { login, orgs, checked: omaflake_core::time::now() };
         self.write_account(&account)?;
         Ok(account)
     }

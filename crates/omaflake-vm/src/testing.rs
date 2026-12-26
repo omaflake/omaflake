@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! What tests of this crate and of omaflake-service start from (feature `testing`): a data folder of their own, a VM.
 
-use omaflake_sdk::models::{GuestKind, NetworkMode};
-use omaflake_sdk::time::parse_date;
+use omaflake_core::models::{GuestKind, NetworkMode};
+use omaflake_core::time::parse_date;
 
 use crate::models::{InstanceConfig, RecipeDefaults};
 use crate::paths::Paths;

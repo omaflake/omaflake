@@ -20,17 +20,17 @@ use serde_json::{Value, json};
 use super::Ctx;
 use super::keys::{caps, key_caps, mode_title, ways};
 use super::text::tf;
-use omaflake_sdk::models::GuestKind;
-use omaflake_sdk::models::{Binding, Issue};
-use omaflake_sdk::text::Text;
-use omaflake_sdk::views::common::*;
+use omaflake_core::models::GuestKind;
+use omaflake_core::models::{Binding, Issue};
+use omaflake_core::text::Text;
+use omaflake_core::views::common::*;
 use omaflake_vm::composition::{Composition, PartRef, RecipeSpec, parse_key};
 use omaflake_vm::keymaps::{KeyEntry, Keymap, KeymapStore, Keys};
 use omaflake_vm::modules::{Module, ModuleStore};
 use omaflake_vm::my_recipes::MyRecipes;
 
-// The page's model (plan B192: in omaflake-sdk); this file builds it
-use omaflake_sdk::views::keymap_studio::*;
+// The page's model (plan B192: in omaflake-core); this file builds it
+use omaflake_core::views::keymap_studio::*;
 
 pub const PAGE: &str = "keymapStudio";
 
@@ -78,7 +78,7 @@ fn set_values(
 const DRAFTS: [&str; 4] = ["edit", "draft", "draftText", "draftAfter"];
 
 /// The keys a key is put together from: `value` as written, `label` as the cap shows it on this host
-fn key_groups(host: omaflake_sdk::views::HostOs) -> Vec<KeyChoiceGroup> {
+fn key_groups(host: omaflake_core::views::HostOs) -> Vec<KeyChoiceGroup> {
     let choice = |v: &str| KeyChoice { value: v.to_string(), label: caps(v, host)[0][0].clone() };
     let group = |title: &str, keys: Vec<String>| KeyChoiceGroup {
         title: Text::new(title),

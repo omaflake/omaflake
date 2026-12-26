@@ -2,7 +2,7 @@
 //! `omaf looks` (plan B141): how the guests look – installed from the sources' catalogs (or used from a local folder
 //! source), one of them the default for new images; `omaf build --look` chooses another.
 
-use omaflake_sdk::models::RecipeSourceKind;
+use omaflake_client::models::RecipeSourceKind;
 use omaflake_vm::Settings;
 use omaflake_vm::looks::LookStore;
 use omaflake_vm::recipe_sources::{RecipeSource, SourceClient};

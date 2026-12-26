@@ -9,10 +9,10 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::views::activity::ActivityLog;
-use omaflake_sdk::text::Text;
-use omaflake_sdk::types::{Level, Message};
-use omaflake_sdk::views::PageRef;
-use omaflake_sdk::views::activity::{ActivityEntry, Notification};
+use omaflake_core::text::Text;
+use omaflake_core::types::{Level, Message};
+use omaflake_core::views::PageRef;
+use omaflake_core::views::activity::{ActivityEntry, Notification};
 
 /// Receives the server's notifications: (method, params). The stdio transport writes them as JSON-RPC
 /// notifications; a Rust UI linking the server in-process gets them directly.

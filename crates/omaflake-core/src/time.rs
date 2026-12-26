@@ -46,7 +46,7 @@ pub fn parse_date(text: &str) -> Option<Date> {
 }
 
 /// Swift's `.iso8601` date strategy: `2026-10-21T10:00:00Z` (whole seconds, UTC). Use as
-/// `#[serde(with = "omaflake_sdk::time::iso8601")]`; `iso8601::option` for `Option<Date>`.
+/// `#[serde(with = "omaflake_core::time::iso8601")]`; `iso8601::option` for `Option<Date>`.
 pub mod iso8601 {
     use super::*;
     use serde::{Deserialize, Deserializer, Serializer};

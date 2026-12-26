@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use omaflake_sdk::client::Client;
-use omaflake_sdk::protocol::RpcError;
+use omaflake_client::client::Client;
+use omaflake_client::protocol::RpcError;
 use omaflake_service::Server;
 use serde_json::{Value, json};
 
@@ -74,7 +74,7 @@ pub fn from_client(client: Client, via: &str) -> Connection {
     // The session in the TUI's language (initialize again: recipe descriptions, the pages' language)
     let _ = client.call(
         "initialize",
-        json!({"client": "omaf ui", "clientVersion": omaflake_sdk::VERSION, "apiVersion": 1,
+        json!({"client": "omaf ui", "clientVersion": omaflake_client::VERSION, "apiVersion": 1,
                "language": crate::text::lang().code()}),
     );
     let client = Arc::new(client);
@@ -117,7 +117,7 @@ pub fn in_process(paths: omaflake_vm::Paths, client: &str) -> Result<Connection,
     );
     server.call(
         "initialize",
-        json!({"client": client, "clientVersion": omaflake_sdk::VERSION, "apiVersion": 1,
+        json!({"client": client, "clientVersion": omaflake_client::VERSION, "apiVersion": 1,
                "language": crate::text::lang().code()}),
     )?;
     Ok(Connection { core: Arc::new(Local(server)), events: rx, via: "in-process".into() })

@@ -28,8 +28,8 @@ use crate::instance_store::InstanceStore;
 use crate::models::{InstanceConfig, VolumeMount};
 use crate::paths::Paths;
 use crate::vm_err;
-use omaflake_sdk::codes;
-use omaflake_sdk::time::Date;
+use omaflake_core::codes;
+use omaflake_core::time::Date;
 
 // v2 (0.9.4): `vault` (plan B188) – a field an older omaflake would ignore, and so show a vault's empty folder
 static VOLUMES_STEPS: [Step; 2] = [|_| Ok(()), |_| Ok(())];
@@ -48,7 +48,7 @@ pub struct Volume {
     /// The folder the user chose; None: `share/<name>` in the data folder
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
-    #[serde(with = "omaflake_sdk::time::iso8601")]
+    #[serde(with = "omaflake_core::time::iso8601")]
     pub created: Date,
     /// A vault (plan B188): its files are in an encrypted container, at its folder only while it is unlocked
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -209,12 +209,12 @@ impl Volumes {
     }
 
     /// A VM's volumes for the API
-    pub fn dtos_of(&self, c: &InstanceConfig, instances: &[InstanceConfig]) -> Vec<omaflake_sdk::types::VmVolumeDto> {
+    pub fn dtos_of(&self, c: &InstanceConfig, instances: &[InstanceConfig]) -> Vec<omaflake_core::types::VmVolumeDto> {
         c.volume_mounts()
             .into_iter()
             .map(|m| {
                 let folder = self.folder(&m.volume, instances);
-                omaflake_sdk::types::VmVolumeDto {
+                omaflake_core::types::VmVolumeDto {
                     mount: Self::mount_name(&m, &folder),
                     named: m.mount.is_some(),
                     folder: folder.to_string_lossy().into_owned(),
@@ -225,15 +225,15 @@ impl Volumes {
     }
 
     /// Every volume for the API (`volumes.list`)
-    pub fn dtos(&self, instances: &[InstanceConfig]) -> Vec<omaflake_sdk::types::VolumeDto> {
+    pub fn dtos(&self, instances: &[InstanceConfig]) -> Vec<omaflake_core::types::VolumeDto> {
         self.list(instances)
             .into_iter()
-            .map(|v| omaflake_sdk::types::VolumeDto {
+            .map(|v| omaflake_core::types::VolumeDto {
                 vms: v
                     .vms
                     .iter()
                     .filter_map(|vm| instances.iter().find(|c| &c.name == vm))
-                    .map(|c| omaflake_sdk::types::VolumeVmDto {
+                    .map(|c| omaflake_core::types::VolumeVmDto {
                         vm: c.name.clone(),
                         mount: c
                             .volume_mounts()
@@ -267,7 +267,7 @@ impl Volumes {
         f.volumes.push(Volume {
             name: name.into(),
             path: path.map(|p| p.to_string_lossy().into_owned()),
-            created: omaflake_sdk::time::now(),
+            created: omaflake_core::time::now(),
             vault: false,
         });
         self.write(&f)?;
@@ -320,7 +320,7 @@ impl Volumes {
         std::fs::create_dir_all(dir).with_path(dir)?;
         vault_tool::create(&container, name, password)?;
         let mut f = self.read();
-        f.volumes.push(Volume { name: name.into(), path: None, created: omaflake_sdk::time::now(), vault: true });
+        f.volumes.push(Volume { name: name.into(), path: None, created: omaflake_core::time::now(), vault: true });
         self.write(&f)?;
         self.unlock(name, password)?;
         let folder = self.paths.share(name);
@@ -527,7 +527,7 @@ mod vault_tool {
     use crate::error::Result;
     use crate::shell::{RunOptions, Shell};
     use crate::vm_err;
-    use omaflake_sdk::codes;
+    use omaflake_core::codes;
 
     fn run(exe: &str, args: &[&str], password: Option<&str>) -> Result<crate::shell::ShellResult> {
         let opts = RunOptions { input: password.map(str::as_bytes), ..RunOptions::default() };
@@ -764,7 +764,7 @@ mod tests {
         .unwrap();
         assert_eq!(v.read().volumes.len(), 1, "version 1 is read");
         let mut f = v.read();
-        f.volumes.push(Volume { name: "secret".into(), path: None, created: omaflake_sdk::time::now(), vault: true });
+        f.volumes.push(Volume { name: "secret".into(), path: None, created: omaflake_core::time::now(), vault: true });
         v.write(&f).unwrap();
         let text = std::fs::read_to_string(p.root.join("volumes.json")).unwrap();
         assert!(text.contains("volumes/v2.json") && text.contains("\"vault\" : true"), "{text}");

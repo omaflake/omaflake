@@ -20,7 +20,7 @@ use crate::models::InstanceConfig;
 use crate::networks::Networks;
 use crate::paths::Paths;
 use crate::qmp_client::QmpClient;
-use omaflake_sdk::models::{GuestKind, VmStatus};
+use omaflake_core::models::{GuestKind, VmStatus};
 
 /// A NixOS guest's address on QEMU's user network (QEMU's default `10.0.2.15`)
 pub const QEMU_GUEST: &str = "10.0.2.15";

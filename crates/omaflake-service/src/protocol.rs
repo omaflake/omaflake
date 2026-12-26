@@ -5,8 +5,8 @@
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
-// The answers' errors (plan B192: in omaflake-sdk; made from an `Error` in omaflake-vm's error.rs)
-use omaflake_sdk::protocol::RpcError;
+// The answers' errors (plan B192: in omaflake-core; made from an `Error` in omaflake-vm's error.rs)
+use omaflake_core::protocol::RpcError;
 
 /// A line from the client, classified
 #[derive(Debug, Clone, PartialEq)]
@@ -85,8 +85,8 @@ pub(crate) fn params_map(params: Value) -> Result<Map<String, Value>, RpcError> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omaflake_sdk::codes;
-    use omaflake_sdk::protocol::{INVALID_PARAMS, INVALID_REQUEST, PARSE_ERROR};
+    use omaflake_core::codes;
+    use omaflake_core::protocol::{INVALID_PARAMS, INVALID_REQUEST, PARSE_ERROR};
 
     #[test]
     fn parses_requests_notifications_and_garbage() {
