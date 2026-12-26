@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [package]
 name = "omaflake-core"
-description = "omaflake's core without I/O: the types of its API – what a VM, an image, a recipe is, page models, errors and texts"
+description = "omaflake's core without I/O: the types of its API and its domain – recipes, modules, looks, VMs, QEMU's arguments, the agent's protocol"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Porting OmaflakeCore to Rust
 
-This crate and `omaflake-service` (its `api` module until 2026-12) are the Rust port of `Sources/OmaflakeCore` – every Swift file except `Brand.swift` and
-`BrandAssets.swift` (AppKit; they stay with the Swift app). `crates/omaf` becomes the CLI and the JSON-RPC server
+This crate, `omaflake-service` (its `api` module until 2026-12) and the domain in `omaflake-core` are the Rust port of
+`Sources/OmaflakeCore` – every Swift file except `Brand.swift` and `BrandAssets.swift` (AppKit; they stay with the Swift
+app). Since plan B226 what needs no file, network or process is in `omaflake-core`; the table below says where each
+module is. `crates/omaf` becomes the CLI and the JSON-RPC server
 (`omaf serve`, docs/api.md). The Swift sources stay untouched until the port is complete.
 
 The foundation is ported (real code and tests). Every other module is a **skeleton**: all types complete (with the
@@ -17,7 +19,7 @@ packages F1–F5 fill in the bodies **in parallel** – the signatures are the c
 2. **Port faithfully**: read the Swift file completely; same file names, JSON keys, defaults, error texts, migration
    steps, edge cases. Carry the doc comments over (they hold design decisions, plan/spec references).
 3. **Port the Swift tests** of your modules from `Tests/OmaflakeCoreTests/*.swift` into `#[cfg(test)] mod tests` of
-   the module (helpers: `crate::paths::tests::temp_paths()`, `crate::models::tests::{config, dev_defaults}`).
+   the module (helpers: `crate::paths::tests::temp_paths()`, `omaflake_core::testing::{config, dev_defaults}`).
 4. When a module is done, remove its `#![allow(unused_variables, dead_code)]` line and the "Skeleton" note in its
    module doc, and mark it *done* in the table below.
 5. `cargo fmt --all` (rustfmt.toml at the root; every file is formatted, so it only touches what you changed),
@@ -30,15 +32,15 @@ packages F1–F5 fill in the bodies **in parallel** – the signatures are the c
 
 ## Conventions
 
-- **Errors**: one type, `crate::Error` (= Swift `VMError`): a message (`Display`) and an optional
-  `code: Option<&'static str>` – the error kind of docs/api.md §3 (`crate::error::codes`, kebab-case: `not-found`,
+- **Errors**: one type, `omaflake_core::Error` (= Swift `VMError`): a message (`Display`) and an optional
+  `code: Option<&'static str>` – the error kind of docs/api.md §3 (`omaflake_core::codes`, kebab-case: `not-found`,
   `exists`, `vm-running`, `vm-stopped`, `in-use`, `mac-limit`, `unsupported-system`, `unreadable-file`, `newer-file`,
   `cancelled`, `prerequisite`, `network`, `auth`, `internal`). `pub type Result<T> = std::result::Result<T, Error>`.
   Build them with `vm_err!("… {}", x)` or `vm_err!(codes::X, "… {name}")` – the format string becomes the message's
   key (`{…}` → `%@`) and needs German in `App/Resources/de.lproj/Localizable.strings` (test `translated` in omaflake-service, plan
   B125); `Error::new`/`Error::with_code(codes::X, …)` only for a message without a key (built at run time),
   `Error::cancelled()`, `Error::unsupported(what)`. `From` exists for `io::Error` (message = strerror text),
-  `serde_json`, `toml`, `ureq`; `IoContext::with_path(&p)` adds the path; `error::os_text(&e)` is Swift's
+  `serde_json`, `toml`; `IoContext::with_path(&p)` adds the path; `error::os_text(&e)` is Swift's
   `strerror(errno)`. Give your errors the api.md kind where one fits (e.g. "Instance … does not exist" → `not-found`).
 - **Localization**: Swift's `String(localized:)` texts become plain English strings. Translation moves to the UIs,
   keyed on `code` – OPEN.
@@ -58,14 +60,14 @@ packages F1–F5 fill in the bodies **in parallel** – the signatures are the c
   (`skip_serializing_if`, = `encodeIfPresent`). Files with a schema go through `FileFormat`: `decode::<T>(&bytes)`
   → `(T, migrated)` (write back when migrated), `encode(&T)` → pretty, sorted keys, `$schema` first, slashes not
   escaped (Swift `[.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]`), `check_writable(path)` before writing
-  (refuses a newer version), `write_atomic(path, bytes)` (= `.atomic`). Other JSON Swift wrote with a plain
+  (refuses a newer version; the trait `file_format::FormatFiles` here), `write_atomic(path, bytes)` (= `.atomic`). Other JSON Swift wrote with a plain
   `JSONEncoder` `[.prettyPrinted, .sortedKeys]` (guest/settings.json, agent.json) uses
   `json::to_pretty(value, escape_slashes: true)` – Swift escapes `/` as `\/` there. Every reader accepts files the
   Swift version wrote (fixtures in `testdata/`).
 - **Migrations**: a `FileFormat` is a `const` with `&'static [Step]`, `Step = fn(&mut Map<String, Value>) -> Result<()>`
   (see `InstanceConfig::FILE_FORMAT`, `ImageInfo::FILE_FORMAT`, `Settings::FILE_FORMAT`,
   `MacVmConfig::FILE_FORMAT`, `PackageManifest::FILE_FORMAT`, `RecipeLibrary::FILE_FORMAT`). `$schema` handling and
-  the version checks are in `file_format.rs` (done).
+  the version checks are in `omaflake-core`'s `file_format.rs` (done).
 - **Cancellation**: Swift's task-local `Cancellation.current` is an explicit `&Cancellation` parameter on long-running
   functions (`ImageStore::build`, `MacImageBuilder::build`, …); `Cancellation` is a cheap clone (`Arc` inside),
   `Cancellation::new()` is a token nobody cancels. Hand it to `Shell` via `RunOptions { cancel: Some(c), .. }` /
@@ -104,12 +106,12 @@ packages F1–F5 fill in the bodies **in parallel** – the signatures are the c
 
 | Swift file | Rust module | Status | Package |
 |---|---|---|---|
-| Models.swift | `models` | done | foundation |
-| FileFormat.swift | `file_format` | done | foundation |
-| Platform.swift | `platform` (+ user/home/path helpers) | done | foundation |
-| Paths.swift | `paths` (`Paths`, `InstancePaths`, `Settings`) | done | foundation |
-| OmaflakeID.swift | `omaflake_id` | done | foundation |
-| WordList.swift | `word_list` | done | foundation |
+| Models.swift | `omaflake-core`: `models`, `recipes`, `instances` | done | foundation |
+| FileFormat.swift | `omaflake-core`: `file_format`; here `file_format` (`FormatFiles`, `write_atomic`) | done | foundation |
+| Platform.swift | `omaflake-core`: `platform` (`Platform`); here `platform` (user/home/path helpers) | done | foundation |
+| Paths.swift | `paths` (`Paths`, `Settings`); `omaflake-core`: `instance_paths` (`InstancePaths`) | done | foundation |
+| OmaflakeID.swift | `omaflake-core`: `omaflake_id`; here `omaflake_id` (random words, the lengths in use) | done | foundation |
+| WordList.swift | `omaflake-core`: `word_list` | done | foundation |
 | Shell.swift | `shell` | done | foundation |
 | Spawn.swift | `spawn` | done | foundation |
 | Cancellation.swift | `cancellation` | done | foundation |
@@ -117,19 +119,19 @@ packages F1–F5 fill in the bodies **in parallel** – the signatures are the c
 | Sockets.swift | `sockets` | done | foundation |
 | SSHCommand.swift | `ssh_command` | done | foundation |
 | Packages.swift | `packages` | done | foundation |
-| – (Foundation behaviour) | `error`, `json` | done | foundation |
+| – (Foundation behaviour) | `omaflake-core`: `error`, `json` | done | foundation |
 | InstanceStore.swift | `instance_store` | done | F1 stores |
 | ImageStore.swift | `image_store` | done | F1 stores |
 | ImageMigration.swift | `image_migration` | done | F1 stores |
 | DataFolder.swift | `data_folder` | done | F1 stores |
 | Transfer.swift | `transfer` | done | F1 stores |
 | QMPClient.swift | `qmp_client` | done | F2 runtime |
-| QEMUCommand.swift | `qemu_command` | done | F2 runtime |
+| QEMUCommand.swift | `omaflake-core`: `qemu_command` | done | F2 runtime |
 | QEMURuntime.swift | `qemu_runtime` | done (+ `set_main_screen_resolution`) | F2 runtime |
 | Backend.swift | `backend` | done | F2 runtime |
-| AgentProtocol.swift | `agent_protocol` | done | F2 runtime |
+| AgentProtocol.swift | `omaflake-core`: `agent_protocol` (frames, messages, `AgentState`); here `agent_protocol` (the link) | done | F2 runtime |
 | BuildProgress.swift | `build_progress` | done | F2 runtime |
-| RecipeSources.swift | `recipe_sources` | done | F3 recipes |
+| RecipeSources.swift | `omaflake-core`: `recipe_sources`, `catalog`; here `recipe_sources` (fetching, installing) | done | F3 recipes |
 | GuestSettings.swift | `guest_settings` | done | F3 recipes |
 | GuestChoices.swift | `guest_choices` | done | F3 recipes |
 | UpdateCheck.swift | `update_check` | done | F3 recipes |
@@ -176,7 +178,7 @@ SetupCommandTests, NixInstallerPinTests.
 
 | Swift | Rust |
 |---|---|
-| `VMError` | `crate::Error` (`vm_err!`) |
+| `VMError` | `omaflake_core::Error` (`vm_err!`) |
 | `QEMUCommand`, `QEMURuntime`, `QEMUBackend`, `QEMUCapabilities` | `QemuCommand`, `QemuRuntime`, `QemuBackend`, `QemuCapabilities` |
 | `QMPClient(socket:timeout:)` | `QmpClient::connect(socket, timeout)` |
 | `VZBackend`, `VMBackend`, `VMStatus`, `GLBackend` | `VzBackend`, trait `VmBackend`, `VmStatus`, `GlBackend` |
@@ -190,7 +192,7 @@ SetupCommandTests, NixInstallerPinTests.
 | `OmaflakeID`, `.Kind`, `.Lengths`, `.list`, `.length` | `OmaflakeId`, `OmaflakeIdKind`, `Lengths`, `OmaflakeId::list()`, `OmaflakeId::LENGTH` |
 | `OmaflakeID.words(_:count:)`, `words(hex:)`, `words(of:)` | `OmaflakeId::words(&bytes, n)`, `words_hex`, `words_of` |
 | `OmaflakeID.parse(_:)` (tuple) | `OmaflakeId::parse` → `ParsedId { kind, identifier, words }` |
-| `OmaflakeID.recipe/image/vm(_:words:)` | `OmaflakeId::recipe(id, n)`, `image(&img, n)`, `vm(&c, n)` (Swift default n = `LENGTH`) |
+| `OmaflakeID.recipe/image/vm(_:words:)` | `OmaflakeId::recipe(id, n)`, `image(name, recipe, n)`, `vm(&c, n)` (Swift default n = `LENGTH`) |
 | `RecipeID.make(author:kind:name:)`, `make(base:contentHash:words:)` | `RecipeId::make`, `RecipeId::make_with_hash(base, hash, n)` |
 | `RecipeID.parts` (tuple), `name(ofID:)` | `RecipeId::parts` → `RecipeParts`, `RecipeId::name_of_id` |
 | `RecipeID.candidates(_:in:)`, `candidates(_:among:)` | `RecipeId::candidates_in(input, &map)`, `RecipeId::candidates(input, &ids)` |

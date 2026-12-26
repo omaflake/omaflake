@@ -22,7 +22,8 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   a window with 3D.
 - For developers: the crate `omaflake-core` is split. The service behind the interfaces (the methods, events and jobs of
   the API) is `omaflake-service`; what works with VMs, images and files is `omaflake-vm`; `omaflake-core` keeps what
-  needs no files, network or processes, first of all the API's types. `omaflake-sdk` is now `omaflake-client`: the same
+  needs no files, network or processes: the API's types, recipes, modules, looks, key bindings and catalogs as data,
+  QEMU's arguments, the agent's protocol. `omaflake-sdk` is now `omaflake-client`: the same
   modules under the new name (`omaflake_client::client`, `omaflake_client::types`, …). Only `CoreIdentity::of`,
   `current` and `at_start` left it, as they read files. Commands, the API, file formats and paths stay as they are.
 

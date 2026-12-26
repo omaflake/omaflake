@@ -84,7 +84,9 @@ versions at least 14 days old, `cargo deny`). It deviates where it has a reason:
 Cargo.toml, crates/        Rust, every crate on crates.io with omaflake's version (plan B192): omaflake (the program
                            `omaf`: CLI and `omaf serve`, the JSON-RPC API: docs/api.md), omaflake-vm (the engine:
                            VMs, images, recipes, stores), omaflake-service (builds and serves the API), omaflake-core (no
-                           files, network, database or processes: the API's types, page models, texts, errors),
+                           files, network, database or processes: the API's types, page models, texts, errors, and
+                           the domain – recipes, modules, looks, keys, catalogs as data, QEMU's arguments, the agent's
+                           protocol; what reads their files is the omaflake-vm module of the same name),
                            omaflake-client (what every interface and others' tools use: the client, the session,
                            omaflake-core's types passed on; the design tokens in its module `brand`, generated from
                            brand/tokens.toml)

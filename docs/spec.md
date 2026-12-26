@@ -229,7 +229,7 @@ While a required value is missing the VM's row says so.
 
 **Rust workspace** (repo root, `Cargo.toml`; every crate on crates.io with omaflake's version, plan B192):
 `omaflake-vm` (the engine), `omaflake-service` (the API's methods, jobs and page models), `omaflake` (the program `omaf`: the CLI and, with `omaf serve`, the JSON-RPC interface every
-UI uses – docs/api.md), `omaflake-core` (the API's types, page models, texts; no I/O), `omaflake-client` (the client, an interface's session, design tokens; passes on `omaflake-core`'s types),
+UI uses – docs/api.md), `omaflake-core` (the API's types, page models, texts, and the domain: recipes, modules, looks, QEMU's arguments, the agent's protocol; no I/O), `omaflake-client` (the client, an interface's session, design tokens; passes on `omaflake-core`'s types),
 `omaflake-tui` (`omaf ui`), `omaflake-gui` (the Linux app), `omaflake-i18n`, `omaflake-macros`; the guest agent
 `nix/agent` is `omaflake-agent`. **Swift package** (`Package.swift`): `OmaflakeKit`
 (the client of `omaf serve` with the API's types, the agent protocol and macOS VM bundle for the runner, the brand

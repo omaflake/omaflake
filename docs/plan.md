@@ -556,6 +556,30 @@ OPEN where it is described:
    script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
    end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
+**B226 (2026-12-26, the maintainer: `omaflake-core` is split up): crates named for what they are.** The same words mean the
+same in all of falkOSS's projects: `-core` is the domain without I/O, `-service` serves the API, `-client` talks to it.
+In the branch `crate-names`, not released.
+
+- *`omaflake-service`:* the former `omaflake_core::api` – methods, events, jobs, page models, the socket.
+- *`omaflake-vm`:* the engine – everything that touches files, the network, processes or devices.
+- *`omaflake-core`:* the API's types (from the client's crate) and the domain, taken out of the engine module by
+  module: errors, JSON, file formats, IDs, recipes, modules and their fields, looks, key bindings, compositions, catalogs,
+  locales, profiles, VM configurations, QEMU's arguments, the agent's protocol. No files, network, database or processes.
+- *Reading apart from understanding:* `ModuleStore::read` reads module.toml, `Module::parse` checks its text (likewise
+  keymaps, looks, recipes). Where a type of the core also has to touch the computer, a trait in the engine's module of
+  the same name adds it (`FormatFiles`, `LocalSource`, `LocalFile`, `SetupFile`, `AgentStateFile`). Messages, their keys
+  and the order of the checks are the same.
+- *`omaflake-client`:* the client's crate under its new name (the old one: changelog), without `CoreIdentity::of`,
+  `current` and `at_start` (they read files; now in the service). It passes on the API's types; every other
+  crate names the crate a type comes from.
+- *Left in the engine on purpose:* `signing` (its `ring` would come to every client), `networks::packets` (the switch's
+  own frames), `build_progress` (Nix's log lines), `recovery_screen`, `guest_choices` (reads the time zone database), and
+  every `…Store`, client and runner.
+- *OPEN before the next release:* `omaflake-vm`, `omaflake-service` and `omaflake-client` are new on crates.io; Trusted
+  Publishing needs a first version published by hand. A last version of the client's old crate that points
+  to `omaflake-client`.
+- *OPEN:* not tried with a real VM; for Linux only type-checked from a Mac (aarch64), no test run there.
+
 **B225 (2026-12-25, the maintainer: every module and recipe current): the image flake's inputs raised.** `nixpkgs`
 55bfb4d (2026-10-14) → 23bf328 (2026-12-16, nixos-unstable's head on that day), `home-manager`, `nix-darwin`
 (2026-12-24), `nix-homebrew` (2026-11-27); `omaflake` stays. In main since 2026-12-25, not released.

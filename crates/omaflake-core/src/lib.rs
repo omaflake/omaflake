@@ -5,6 +5,10 @@
 //! - [`types`]: the API's types (docs/api.md §2–§7), [`models`], [`networks`], [`diagnostics`]: the kinds they use
 //! - [`views`]: the page models (§10) – what each page shows; an interface only draws them
 //! - [`protocol`], [`codes`]: errors and their kinds; [`text`]: texts with their translation keys; [`time`]: dates
+//! - the domain: [`recipes`], [`composition`], [`modules`], [`module_fields`], [`looks`], [`keymaps`], [`locales`],
+//!   [`profiles`], [`catalog`], [`instances`], [`qemu_command`], [`agent_protocol`] – what they are, read from text and
+//!   checked. Reading their files is the module of the same name in `omaflake-vm`.
+//! - [`error`], [`file_format`], [`json`], [`encoding`], [`url`]: what these share
 //!
 //! The service builds and serves the API's types; they change only with the API's version (`apiVersion`).
 
