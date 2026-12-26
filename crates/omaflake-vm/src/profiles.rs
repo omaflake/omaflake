@@ -5,41 +5,17 @@
 //! (`[requirements]`); a smaller profile gets a warning, the VM can still be created. The disk belongs to the VM:
 //! the recipe's size, changed when it is created.
 
-use serde::{Deserialize, Serialize};
+use omaflake_core::profiles::{Profile, ProfileChange};
 
 use crate::paths::{Paths, Settings};
 use omaflake_core::error::Result;
 use omaflake_core::{codes, vm_err};
-
-/// One profile in config.json
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Profile {
-    /// Stable ID ("p-…")
-    pub id: String,
-    /// The user's own name for it ("Small", "Big")
-    pub name: String,
-    pub cpus: u32,
-    #[serde(rename = "memoryGB")]
-    pub memory_gb: u32,
-}
-
-/// What a profile's fields are changed to: None leaves a field as it is
-#[derive(Debug, Clone, Default)]
-pub struct ProfileChange {
-    pub name: Option<String>,
-    pub cpus: Option<u32>,
-    pub memory_gb: Option<u32>,
-}
 
 pub struct Profiles {
     paths: Paths,
 }
 
 impl Profiles {
-    /// The most a profile gives (the New VM page's ranges)
-    pub const MAX_CPUS: u32 = 64;
-    pub const MAX_MEMORY_GB: u32 = 512;
-
     pub fn new(paths: Paths) -> Profiles {
         Profiles { paths }
     }
@@ -68,35 +44,13 @@ impl Profiles {
         s.default_profile.and_then(|id| all.iter().find(|p| p.id == id).cloned()).or_else(|| all.into_iter().next())
     }
 
-    fn check(p: &Profile) -> Result<()> {
-        if p.name.trim().is_empty() {
-            return Err(vm_err!("A profile needs a name"));
-        }
-        if p.cpus == 0 || p.cpus > Self::MAX_CPUS || p.memory_gb == 0 || p.memory_gb > Self::MAX_MEMORY_GB {
-            return Err(vm_err!("A profile has 1 to 64 CPU cores and 1 to 512 GB of RAM"));
-        }
-        Ok(())
-    }
-
-    fn apply(p: &mut Profile, c: &ProfileChange) {
-        if let Some(v) = &c.name {
-            p.name = v.trim().to_string();
-        }
-        if let Some(v) = c.cpus {
-            p.cpus = v;
-        }
-        if let Some(v) = c.memory_gb {
-            p.memory_gb = v;
-        }
-    }
-
     /// A new profile (the first one becomes the default)
     pub fn add(&self, change: ProfileChange) -> Result<Profile> {
         let mut s = Settings::load(&self.paths);
         let mut all = s.profiles.clone().unwrap_or_default();
         let mut p = Profile { id: random_id(), ..Default::default() };
-        Self::apply(&mut p, &change);
-        Self::check(&p)?;
+        p.apply(&change);
+        p.check()?;
         if all.iter().any(|x| x.name.eq_ignore_ascii_case(&p.name)) {
             return Err(vm_err!(codes::EXISTS, "There is a profile \"{}\" already", p.name));
         }
@@ -117,8 +71,8 @@ impl Profiles {
             return Err(vm_err!(codes::NOT_FOUND, "No profile \"{}\"", id));
         };
         let mut p = all[i].clone();
-        Self::apply(&mut p, &change);
-        Self::check(&p)?;
+        p.apply(&change);
+        p.check()?;
         if all.iter().any(|x| x.id != id && x.name.eq_ignore_ascii_case(&p.name)) {
             return Err(vm_err!(codes::EXISTS, "There is a profile \"{}\" already", p.name));
         }
@@ -163,6 +117,7 @@ pub fn random_id() -> String {
 mod tests {
     use super::*;
     use crate::testing::temp_paths;
+    use omaflake_core::profiles::ProfileChange;
 
     fn change(name: &str, cpus: u32, memory_gb: u32) -> ProfileChange {
         ProfileChange { name: Some(name.into()), cpus: Some(cpus), memory_gb: Some(memory_gb) }

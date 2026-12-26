@@ -3,6 +3,7 @@
 //! Same shapes as the Credentials page and form, so every UI draws them as it draws those. A new VM is created with
 //! the default profile unless the New VM page chooses another (or custom values).
 
+use omaflake_core::profiles::Profile;
 use serde_json::json;
 
 use super::Ctx;
@@ -11,7 +12,6 @@ use omaflake_core::text::Text;
 use omaflake_core::types::ProfileDto;
 use omaflake_core::views::common::*;
 use omaflake_core::views::credentials::{CredentialDetail, CredentialPage, CredentialRow, CredentialsPage};
-use omaflake_vm::profiles::Profiles;
 
 // The page's model (plan B192: in omaflake-core); this file builds it
 use omaflake_core::views::profiles::*;
@@ -97,11 +97,11 @@ pub(crate) fn profile_page(ctx: &Ctx, p: &ProfileParams) -> Option<CredentialPag
         Field::new("cpus", FieldKind::Number, tf!("CPU cores: %lld", cpus), json!(cpus))
             .param("cpus")
             .value_param("cpus")
-            .range(1, Profiles::MAX_CPUS as i64, 1),
+            .range(1, Profile::MAX_CPUS as i64, 1),
         Field::new("memoryGB", FieldKind::Number, tf!("RAM: %lld GB", memory), json!(memory))
             .param("memoryGB")
             .value_param("memoryGB")
-            .range(1, Profiles::MAX_MEMORY_GB as i64, 1),
+            .range(1, Profile::MAX_MEMORY_GB as i64, 1),
     ];
     let error = name_field.error.clone();
     let mut params = json!({"name": name.trim(), "cpus": cpus, "memoryGB": memory});

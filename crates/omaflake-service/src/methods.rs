@@ -148,7 +148,7 @@ impl Server {
                 let p: ProfileParamsIn = params(p)?;
                 let profiles = omaflake_vm::profiles::Profiles::new(self.paths());
                 let change =
-                    omaflake_vm::profiles::ProfileChange { name: p.name, cpus: p.cpus, memory_gb: p.memory_gb };
+                    omaflake_core::profiles::ProfileChange { name: p.name, cpus: p.cpus, memory_gb: p.memory_gb };
                 let x = if method == "profiles.update" {
                     let id = p.id.ok_or_else(|| RpcError::invalid_params("id is needed"))?;
                     profiles.update(&id, change).map_err(err)?
@@ -332,7 +332,7 @@ impl Server {
             "locales.add" | "locales.update" => {
                 let p: LocaleParamsIn = params(p)?;
                 let locales = omaflake_vm::locales::Locales::new(self.paths());
-                let change = omaflake_vm::locales::LocaleChange {
+                let change = omaflake_core::locales::LocaleChange {
                     name: p.name,
                     locale: p.locale,
                     time_zone: p.time_zone,

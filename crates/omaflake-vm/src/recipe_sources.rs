@@ -1838,7 +1838,7 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
             flake: Some("/f".into()),
             sources: Some(vec![RecipeSource::official()]),
             host_keyboard: Some("us".into()),
-            locales: Some(vec![crate::locales::GuestLocale {
+            locales: Some(vec![omaflake_core::locales::GuestLocale {
                 id: "l-1".into(),
                 name: "German".into(),
                 locale: "de_DE.UTF-8".into(),
@@ -1846,7 +1846,7 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
                 keyboards: vec!["de".into(), "ru".into()],
             }]),
             default_locale: Some("l-1".into()),
-            profiles: Some(vec![crate::profiles::Profile {
+            profiles: Some(vec![omaflake_core::profiles::Profile {
                 id: "p-1".into(),
                 name: "Small".into(),
                 cpus: 2,

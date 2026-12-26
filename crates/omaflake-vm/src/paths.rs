@@ -444,7 +444,7 @@ pub struct Settings {
     pub default_look: Option<String>,
     /// Locales – language, region, time zone, the guest's keyboards (plan B141, settings v5)
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub locales: Option<Vec<crate::locales::GuestLocale>>,
+    pub locales: Option<Vec<omaflake_core::locales::GuestLocale>>,
     #[serde(rename = "defaultLocale", default, skip_serializing_if = "Option::is_none")]
     pub default_locale: Option<String>,
     /// This computer's keyboard (XKB name): the physical one, preset for new locales; None: as the system says
@@ -452,7 +452,7 @@ pub struct Settings {
     pub host_keyboard: Option<String>,
     /// Profiles – CPU cores and RAM a new VM gets (plan B141, B142; settings v5)
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub profiles: Option<Vec<crate::profiles::Profile>>,
+    pub profiles: Option<Vec<omaflake_core::profiles::Profile>>,
     #[serde(rename = "defaultProfile", default, skip_serializing_if = "Option::is_none")]
     pub default_profile: Option<String>,
     /// Data folder; None = ~/.omaflake. Only read from ~/.omaflake/config.json; change it with `DataFolder::move_to`.

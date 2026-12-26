@@ -349,7 +349,7 @@ fn command_output(exe: &str, args: &[&str]) -> Option<String> {
 pub struct BuildChoice {
     pub credential: Option<Credential>,
     pub look: Option<String>,
-    pub locale: Option<crate::locales::GuestLocale>,
+    pub locale: Option<omaflake_core::locales::GuestLocale>,
     /// The modules' build fields given (plan B206), by module ("author/name") and field; what is not given is the
     /// field's default
     pub fields: BTreeMap<String, BTreeMap<String, serde_json::Value>>,

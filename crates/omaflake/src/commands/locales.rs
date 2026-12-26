@@ -2,8 +2,9 @@
 //! `omaf locales` (plan B141): where a guest lives – language and region, time zone, one to three keyboards. Created
 //! like credentials, kept in config.json; an image is built with one (`omaf build --locale`), the default otherwise.
 
+use omaflake_core::locales::{GuestLocale, LocaleChange};
 use omaflake_vm::guest_settings::GuestSettings;
-use omaflake_vm::locales::{GuestLocale, LocaleChange, Locales};
+use omaflake_vm::locales::Locales;
 use omaflake_vm::{GuestChoices, Settings};
 
 use serde_json::json;

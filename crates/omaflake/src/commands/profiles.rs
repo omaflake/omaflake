@@ -2,7 +2,8 @@
 //! `omaf profiles` (plan B142): how big a new VM is – CPU cores and RAM –, the default one used by `omaf new` unless
 //! `--profile` names another.
 
-use omaflake_vm::profiles::{Profile, Profiles};
+use omaflake_core::profiles::Profile;
+use omaflake_vm::profiles::Profiles;
 use serde_json::json;
 
 use super::service;

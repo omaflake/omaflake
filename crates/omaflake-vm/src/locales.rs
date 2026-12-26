@@ -5,44 +5,17 @@
 //! unless the build chooses another). The host's own keyboard is a setting of its own (`hostKeyboard`): the physical
 //! keyboard, preset for new locales. Without any locale an image gets this computer's values.
 
-use serde::{Deserialize, Serialize};
+use omaflake_core::locales::{GuestLocale, LocaleChange};
 
 use crate::paths::{Paths, Settings};
 use omaflake_core::error::Result;
 use omaflake_core::{codes, vm_err};
-
-/// One locale in config.json
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct GuestLocale {
-    /// Stable ID ("l-…"), what images name
-    pub id: String,
-    /// The user's own name for it ("German", "Work US")
-    pub name: String,
-    /// The system language and region: "de_DE.UTF-8"
-    pub locale: String,
-    #[serde(rename = "timeZone")]
-    pub time_zone: String,
-    /// XKB names ("de", "ru"); the first is the default
-    pub keyboards: Vec<String>,
-}
-
-/// What a locale's fields are changed to: None leaves a field as it is
-#[derive(Debug, Clone, Default)]
-pub struct LocaleChange {
-    pub name: Option<String>,
-    pub locale: Option<String>,
-    pub time_zone: Option<String>,
-    pub keyboards: Option<Vec<String>>,
-}
 
 pub struct Locales {
     paths: Paths,
 }
 
 impl Locales {
-    /// At most this many keyboards in one guest
-    pub const MAX_KEYBOARDS: usize = 3;
-
     pub fn new(paths: Paths) -> Locales {
         Locales { paths }
     }
@@ -71,48 +44,13 @@ impl Locales {
         s.default_locale.and_then(|id| all.iter().find(|l| l.id == id).cloned()).or_else(|| all.into_iter().next())
     }
 
-    fn check(l: &GuestLocale) -> Result<()> {
-        if l.name.trim().is_empty() {
-            return Err(vm_err!("A locale needs a name"));
-        }
-        if l.locale.trim().is_empty() || l.time_zone.trim().is_empty() {
-            return Err(vm_err!("A locale needs a language and a time zone"));
-        }
-        if l.keyboards.is_empty() || l.keyboards.len() > Self::MAX_KEYBOARDS {
-            return Err(vm_err!("A locale has one to three keyboards"));
-        }
-        let mut seen = Vec::new();
-        for k in &l.keyboards {
-            if seen.contains(k) {
-                return Err(vm_err!("The keyboard {} is there twice", k));
-            }
-            seen.push(k.clone());
-        }
-        Ok(())
-    }
-
-    fn apply(l: &mut GuestLocale, c: &LocaleChange) {
-        if let Some(v) = &c.name {
-            l.name = v.trim().to_string();
-        }
-        if let Some(v) = &c.locale {
-            l.locale = v.trim().to_string();
-        }
-        if let Some(v) = &c.time_zone {
-            l.time_zone = v.trim().to_string();
-        }
-        if let Some(v) = &c.keyboards {
-            l.keyboards = v.iter().map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect();
-        }
-    }
-
     /// A new locale (the first one becomes the default)
     pub fn add(&self, change: LocaleChange) -> Result<GuestLocale> {
         let mut s = Settings::load(&self.paths);
         let mut all = s.locales.clone().unwrap_or_default();
         let mut l = GuestLocale { id: random_id(), ..Default::default() };
-        Self::apply(&mut l, &change);
-        Self::check(&l)?;
+        l.apply(&change);
+        l.check()?;
         if all.iter().any(|x| x.name.eq_ignore_ascii_case(&l.name)) {
             return Err(vm_err!(codes::EXISTS, "There is a locale \"{}\" already", l.name));
         }
@@ -132,8 +70,8 @@ impl Locales {
             return Err(vm_err!(codes::NOT_FOUND, "No locale \"{}\"", id));
         };
         let mut l = all[i].clone();
-        Self::apply(&mut l, &change);
-        Self::check(&l)?;
+        l.apply(&change);
+        l.check()?;
         if all.iter().any(|x| x.id != id && x.name.eq_ignore_ascii_case(&l.name)) {
             return Err(vm_err!(codes::EXISTS, "There is a locale \"{}\" already", l.name));
         }
@@ -181,13 +119,7 @@ impl Locales {
     /// Whether `change` may be made: images carry the locale's values – while used, only the name can change
     pub fn check_change(&self, id: &str, change: &LocaleChange) -> Result<()> {
         let Some(current) = self.get(id) else { return Ok(()) };
-        let changes = change.locale.as_ref().is_some_and(|v| v.trim() != current.locale)
-            || change.time_zone.as_ref().is_some_and(|v| v.trim() != current.time_zone)
-            || change.keyboards.as_ref().is_some_and(|v| {
-                v.iter().map(|k| k.trim()).filter(|k| !k.is_empty()).collect::<Vec<_>>()
-                    != current.keyboards.iter().map(String::as_str).collect::<Vec<_>>()
-            });
-        if changes && !self.images_with(id).is_empty() {
+        if current.differs(change) && !self.images_with(id).is_empty() {
             return Err(vm_err!(codes::IN_USE, "Images are built with this locale – only its name can change"));
         }
         Ok(())
@@ -203,6 +135,7 @@ pub fn random_id() -> String {
 mod tests {
     use super::*;
     use crate::testing::temp_paths;
+    use omaflake_core::locales::LocaleChange;
 
     fn change(name: &str, keyboards: &[&str]) -> LocaleChange {
         LocaleChange {
