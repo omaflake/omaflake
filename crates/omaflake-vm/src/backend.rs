@@ -10,15 +10,17 @@ use std::time::Duration;
 use crate::agent_protocol::AgentState;
 use crate::image_store::Image;
 use crate::instance_store::InstanceStore;
-use crate::models::{GlBackend, InstanceConfig, RecipeDefaults};
 use crate::paths::Paths;
+use crate::qemu_command::GlBackend;
 use crate::qemu_runtime::QemuRuntime;
 use crate::spawn::Pid;
 use crate::ssh_command::SshCommand;
 use crate::vz_backend::VzBackend;
 use omaflake_core::codes;
 use omaflake_core::error::{Error, Result};
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
+use omaflake_core::recipes::RecipeDefaults;
 use omaflake_core::vm_err;
 
 /// Options for `start`; `gl` only matters for QEMU windows with 3D.
@@ -199,8 +201,8 @@ impl Backends {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::config;
     use crate::testing::temp_paths;
+    use omaflake_core::testing::config;
 
     fn backend() -> (tempfile::TempDir, QemuBackend) {
         let (t, p) = temp_paths();

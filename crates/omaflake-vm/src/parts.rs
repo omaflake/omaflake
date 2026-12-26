@@ -8,6 +8,7 @@
 //! is read by `looks`, `modules` and `keymaps`.
 
 use crate::file_format::FormatFiles;
+use crate::recipe_sources::LocalSource;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -16,13 +17,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::file_format::write_atomic;
 use crate::paths::{Paths, Settings};
-use crate::recipe_sources::{CatalogFile, RecipeRef, SourceClient};
+use crate::recipe_sources::{CatalogFile, SourceClient};
 use crate::trash::Disposal;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::models::GuestKind;
 use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::recipes::RecipeRef;
 use omaflake_core::time::Date;
 use omaflake_core::vm_err;
 
@@ -476,7 +478,7 @@ impl PartStore {
 pub fn install_recipe_parts(
     paths: &Paths,
     spec: &crate::composition::RecipeSpec,
-    catalogs: &[(crate::recipe_sources::RecipeSource, crate::recipe_sources::RecipeCatalog)],
+    catalogs: &[(omaflake_core::recipe_sources::RecipeSource, crate::recipe_sources::RecipeCatalog)],
     log: &mut dyn FnMut(&str),
 ) -> Result<Vec<String>> {
     let settings = Settings::load(paths);
@@ -575,14 +577,14 @@ pub fn adopt_catalog_signatures(paths: &Paths, catalog: &crate::recipe_sources::
 /// `install_recipe_parts` outside the core service, which keeps the catalogs it fetched)
 pub fn fetch_part_catalogs(
     settings: &Settings,
-) -> Vec<(crate::recipe_sources::RecipeSource, crate::recipe_sources::RecipeCatalog)> {
-    let mut sources: Vec<crate::recipe_sources::RecipeSource> = settings
+) -> Vec<(omaflake_core::recipe_sources::RecipeSource, crate::recipe_sources::RecipeCatalog)> {
+    let mut sources: Vec<omaflake_core::recipe_sources::RecipeSource> = settings
         .recipe_sources()
         .into_iter()
         .filter(|s| s.is_enabled() && s.kind != RecipeSourceKind::Folder)
         .collect();
-    if !sources.iter().any(crate::recipe_sources::RecipeSource::is_official) {
-        sources.push(crate::recipe_sources::RecipeSource::official());
+    if !sources.iter().any(omaflake_core::recipe_sources::RecipeSource::is_official) {
+        sources.push(omaflake_core::recipe_sources::RecipeSource::official());
     }
     sources.into_iter().filter_map(|s| SourceClient::new(s.clone(), None).catalog().ok().map(|c| (s, c))).collect()
 }
@@ -672,7 +674,7 @@ PbU4J2PAupHj2Qjn30ex7/f7OVCQ==
         let mut s = Settings::load(&paths);
         s.sources = Some(vec![]);
         s.save(&paths).unwrap();
-        let source = crate::recipe_sources::RecipeSource::new(
+        let source = omaflake_core::recipe_sources::RecipeSource::new(
             RecipeSourceKind::Folder,
             &root.to_string_lossy(),
             None,
@@ -711,7 +713,7 @@ PbU4J2PAupHj2Qjn30ex7/f7OVCQ==
         let mut s = Settings::load(&paths);
         s.sources = Some(vec![]);
         s.save(&paths).unwrap();
-        let source = crate::recipe_sources::RecipeSource::new(
+        let source = omaflake_core::recipe_sources::RecipeSource::new(
             RecipeSourceKind::Folder,
             &root.to_string_lossy(),
             None,

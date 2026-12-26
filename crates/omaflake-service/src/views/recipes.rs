@@ -14,10 +14,10 @@ use super::text::tf;
 use super::vms::{kind_badge, unreadable};
 use omaflake_core::models::Issue;
 use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::recipes::RecipeId;
 use omaflake_core::text::{Arg, Text};
 use omaflake_core::types::{CatalogRecipeDto, RecipeDto, RecipePartsDto, VersionDto};
 use omaflake_core::views::common::*;
-use omaflake_vm::models::RecipeId;
 
 // The page's model (plan B192: in omaflake-core); this file builds it
 use omaflake_core::views::recipes::*;
@@ -550,7 +550,7 @@ fn version_row(v: &VersionDto, words: usize) -> VersionRow {
         .enabled_if(v.images.is_empty(), Some(Text::new("Kept while images built from it are there")));
     VersionRow {
         id: v.id.clone(),
-        words: omaflake_vm::omaflake_id::OmaflakeId::short(RecipeId::words(&v.id).unwrap_or("?"), words),
+        words: omaflake_core::omaflake_id::OmaflakeId::short(RecipeId::words(&v.id).unwrap_or("?"), words),
         state: if parts.is_empty() { Text::verbatim("") } else { Text::joined(parts) },
         actions: vec![
             Action::call(

@@ -3,6 +3,7 @@
 //! Secrets (`password`, `token`) are never logged and kept only as long as the work needs them (api.md §8).
 
 use omaflake_core::vm_err;
+use omaflake_vm::recipe_sources::LocalSource;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -18,9 +19,13 @@ use super::protocol::{params, params_map};
 use super::server::{Answer, Reply, Server, lock};
 use omaflake_core::codes;
 use omaflake_core::error::Error;
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, StopResult, VmStatus};
+use omaflake_core::omaflake_id::OmaflakeId;
 use omaflake_core::platform::Platform;
 use omaflake_core::protocol::RpcError;
+use omaflake_core::recipe_sources::RecipeSource;
+use omaflake_core::recipes::{RecipeDefaults, RecipeId};
 use omaflake_core::types::*;
 use omaflake_vm::backend::{Readiness, StartOptions};
 use omaflake_vm::build_progress::BuildLog;
@@ -36,14 +41,13 @@ use omaflake_vm::ipsw_downloader::MacOsRelease;
 use omaflake_vm::linux_builder::LinuxBuilder;
 use omaflake_vm::mac_base_installer::{BaseOutcome, BaseRequest, MacBaseInstaller};
 use omaflake_vm::mac_image_builder::{BuildRequest, MacImageBuilder};
-use omaflake_vm::models::{GlBackend, InstanceConfig, RecipeDefaults, RecipeId};
-use omaflake_vm::omaflake_id::OmaflakeId;
 use omaflake_vm::packages::{Package, PackageKind};
 use omaflake_vm::paths::{Paths, Settings};
 use omaflake_vm::platform;
 use omaflake_vm::prerequisites::Prerequisites;
+use omaflake_vm::qemu_command::GlBackend;
 use omaflake_vm::qemu_runtime::{InstanceLock, QemuRuntime, tail};
-use omaflake_vm::recipe_sources::{RecipeLibrary, RecipeSource, SourceClient, SourceTokens};
+use omaflake_vm::recipe_sources::{RecipeLibrary, SourceClient, SourceTokens};
 use omaflake_vm::transfer::{Conflict, Transfer};
 use omaflake_vm::update_check::UpdateCheck;
 use omaflake_vm::vz_backend::VzBackend;
@@ -1020,7 +1024,7 @@ impl Server {
             } else if settings.share
                 && let Some(share) = &p.share_path
             {
-                let own = omaflake_vm::volumes::Volumes::own_name(&p.name);
+                let own = omaflake_core::instances::own_volume_name(&p.name);
                 if !volumes.list(&backends.store.list()).iter().any(|v| v.name == own) {
                     volumes.create(&own, Some(Path::new(share)), &backends.store.list())?;
                 }
@@ -1810,7 +1814,7 @@ impl Server {
                 let step = move |n: u32, title: &str| job.set_step(n, omaflake_vm::mac_base_unchain::STEPS, title);
                 let copy =
                     installer.unchain_image(&image, &login.user, &login.password, tools.as_deref(), &*log, &step)?;
-                ctx.log(&format!("✓ Image {} ready – unchained", OmaflakeId::image(&copy, 3)));
+                ctx.log(&format!("✓ Image {} ready – unchained", OmaflakeId::image(&copy.name, copy.recipe(), 3)));
                 result(BuildResult { image: copy.name, removed: vec![] })
             }),
         );
@@ -2091,7 +2095,7 @@ impl Server {
                 }
             }
         };
-        ctx.log(&format!("✓ Image {} ready", OmaflakeId::image(&image, 3)));
+        ctx.log(&format!("✓ Image {} ready", OmaflakeId::image(&image.name, image.recipe(), 3)));
         // Retention: current + one before + those in use (plan B52)
         // Not while a VM's file cannot be read: its image is not known, and must not go
         let store = self.store();

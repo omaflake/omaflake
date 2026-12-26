@@ -16,6 +16,11 @@
 //! sorted order (Swift: the file system's), so of several files over the limit the first by name is named.
 
 use crate::file_format::FormatFiles;
+use omaflake_core::recipe_sources::RecipeSource;
+use omaflake_core::recipes::RecipeRef;
+use omaflake_core::url::UrlParts;
+use omaflake_core::url::percent_decode;
+use omaflake_core::url::percent_encode_segment;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -29,8 +34,6 @@ use sha2::{Digest, Sha256};
 
 use crate::file_format::write_atomic;
 use crate::image_store::ImageStore;
-use crate::models::{RecipeDefaults, RecipeId};
-use crate::omaflake_id::OmaflakeId;
 use crate::packages::{Manifest, Package, PackageKind};
 use crate::paths::{Paths, Settings};
 use crate::platform::{abbreviate_tilde, expand_tilde, standardize};
@@ -39,102 +42,23 @@ use omaflake_core::codes;
 use omaflake_core::error::{Error, IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step, UnreadableFile};
 use omaflake_core::models::GuestKind;
+use omaflake_core::omaflake_id::OmaflakeId;
 use omaflake_core::platform::Platform;
+use omaflake_core::recipes::{RecipeDefaults, RecipeId};
 use omaflake_core::time::Date;
 use omaflake_core::vm_err;
 
-/// Where recipes come from. Kept in config.json (`sources`); a token for a private repository lives in the Keychain (Linux: the keyring, else a 0600 file – `SourceTokens`).
-/// JSON keys: kind, location, branch, private, enabled (None fields left out).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct RecipeSource {
-    pub kind: RecipeSourceKind,
-    /// github: "owner/repo"; url: the HTTPS URL of catalog.json; folder: an absolute path
-    pub location: String,
-    /// github: the branch (None = main)
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub branch: Option<String>,
-    /// github: the repository is private – requests carry the token from the Keychain/keyring (`SourceTokens`)
-    #[serde(rename = "private", default, skip_serializing_if = "Option::is_none")]
-    pub is_private: Option<bool>,
-    /// None = on
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
+/// A `RecipeSource` on this computer: a folder is one that is there, named with "~"
+pub trait LocalSource: Sized {
+    /// What the user typed: a GitHub repository or an HTTPS URL (`RecipeSource::of_address`), or a folder on the Mac
+    fn parse(input: &str, is_private: bool) -> Result<Self>;
+    /// Short name for lists: `RecipeSource::address_name`, a folder "~/…"
+    fn display_name(&self) -> String;
 }
 
-impl RecipeSource {
-    pub fn new(
-        kind: RecipeSourceKind,
-        location: &str,
-        branch: Option<String>,
-        is_private: Option<bool>,
-        enabled: Option<bool>,
-    ) -> Self {
-        RecipeSource { kind, location: location.into(), branch, is_private, enabled }
-    }
-
-    /// The default source: omaflake's catalog – recipes and looks (plan B140; omaflake/recipes before)
-    pub fn official() -> Self {
-        Self::new(RecipeSourceKind::Github, "omaflake/catalog", None, None, None)
-    }
-
-    /// "github:<owner/repo lowercased>@<branch>", "url:<location>", "folder:<path>"
-    pub fn id(&self) -> String {
-        match self.kind {
-            RecipeSourceKind::Github => {
-                format!("github:{}@{}", self.location.to_lowercase(), self.branch.as_deref().unwrap_or("main"))
-            }
-            RecipeSourceKind::Url => format!("url:{}", self.location),
-            RecipeSourceKind::Folder => format!("folder:{}", self.location),
-        }
-    }
-
-    /// Short, file-name-safe key of the source in recipe IDs (plan B110): the first 8 hex digits of SHA-256 of `id`
-    pub fn tag(&self) -> String {
-        Self::tag_for_key(&self.id())
-    }
-
-    /// Swift `tag(forKey:)`
-    pub fn tag_for_key(key: &str) -> String {
-        omaflake_core::encoding::hex(&Sha256::digest(key.as_bytes())[..4])
-    }
-
-    pub fn is_enabled(&self) -> bool {
-        self.enabled.unwrap_or(true)
-    }
-
-    pub fn is_private_repository(&self) -> bool {
-        self.kind == RecipeSourceKind::Github && self.is_private.unwrap_or(false)
-    }
-
-    /// omaflake/catalog on GitHub – its entries by `omaflake` are marked as official (an author name alone is not
-    /// enough). The former omaflake/recipes is retired (plan B140); settings naming it are migrated to the catalog.
-    pub fn is_official(&self) -> bool {
-        self.kind == RecipeSourceKind::Github && self.location.eq_ignore_ascii_case("omaflake/catalog")
-    }
-
-    /// Short name for lists: "owner/repo (branch)", "<host><folder of catalog.json>", "~/…"
-    pub fn display_name(&self) -> String {
-        match self.kind {
-            RecipeSourceKind::Github => match &self.branch {
-                Some(b) => format!("{} ({b})", self.location),
-                None => self.location.clone(),
-            },
-            RecipeSourceKind::Url => match UrlParts::parse(&self.location) {
-                // Swift: host + deletingLastPathComponent().path
-                Some(u) => format!("{}{}", u.host, percent_decode(&parent_path(u.path))),
-                None => self.location.clone(),
-            },
-            RecipeSourceKind::Folder => abbreviate_tilde(&self.location),
-        }
-    }
-
-    /// What the user typed: a GitHub repository ("https://github.com/owner/repo", "github.com/owner/repo/tree/branch",
-    /// "owner/repo"), an HTTPS URL of a catalog.json (or of its folder), or a folder on the Mac.
-    pub fn parse(input: &str, is_private: bool) -> Result<RecipeSource> {
+impl LocalSource for RecipeSource {
+    fn parse(input: &str, is_private: bool) -> Result<RecipeSource> {
         let text = input.trim();
-        if text.is_empty() {
-            return Err(vm_err!("Enter a GitHub repository, an HTTPS URL or a folder"));
-        }
         if text.starts_with('/') || text.starts_with('~') || text.starts_with("file://") {
             let path = match text.strip_prefix("file://") {
                 Some(_) => UrlParts::parse(text).map(|u| percent_decode(u.path)).unwrap_or_else(|| text.to_string()),
@@ -146,73 +70,14 @@ impl RecipeSource {
             }
             return Ok(RecipeSource::new(RecipeSourceKind::Folder, &url.to_string_lossy(), None, None, None));
         }
-        let private = is_private.then_some(true);
-        if let Some((owner, repo, branch)) = Self::github_url(text) {
-            // Swift: replacingOccurrences(of: ".git", with: "")
-            let repo = repo.replace(".git", "");
-            return Ok(RecipeSource::new(
-                RecipeSourceKind::Github,
-                &format!("{owner}/{repo}"),
-                branch.map(str::to_string),
-                private,
-                None,
-            ));
-        }
-        if let Some((owner, repo)) = text.split_once('/')
-            && Self::github_name(owner)
-            && Self::github_name(repo)
-        {
-            return Ok(RecipeSource::new(RecipeSourceKind::Github, text, None, private, None));
-        }
-        let invalid = || vm_err!("Only HTTPS addresses, GitHub repositories and folders can be recipe sources");
-        if text.chars().any(|c| c.is_whitespace() || c.is_control()) {
-            return Err(invalid());
-        }
-        let Some(url) = UrlParts::parse(text) else { return Err(invalid()) };
-        if url.scheme.to_lowercase() != "https" || url.host.is_empty() {
-            return Err(invalid());
-        }
-        let last = url.path.split('/').rfind(|s| !s.is_empty()).unwrap_or("");
-        if last == "catalog.json" {
-            return Ok(RecipeSource::new(RecipeSourceKind::Url, text, None, None, None));
-        }
-        let path = format!("{}/catalog.json", url.path.trim_end_matches('/'));
-        let location = format!("{}://{}{}{}", url.scheme, url.authority, path, url.suffix);
-        Ok(RecipeSource::new(RecipeSourceKind::Url, &location, None, None, None))
+        RecipeSource::of_address(text, is_private)
     }
 
-    /// `[A-Za-z0-9][A-Za-z0-9._-]*` – an owner or repository name as Swift's pattern took it
-    fn github_name(s: &str) -> bool {
-        let mut chars = s.chars();
-        match chars.next() {
-            Some(c) if c.is_ascii_alphanumeric() => {}
-            _ => return false,
+    fn display_name(&self) -> String {
+        match self.kind {
+            RecipeSourceKind::Folder => abbreviate_tilde(&self.location),
+            _ => self.address_name(),
         }
-        chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
-    }
-
-    /// Swift's `^(?:https?://)?(?:www\.)?github\.com/(name)/(name)(?:\.git)?(?:/tree/([^/?#]+))?/?$` →
-    /// (owner, repository, branch)
-    fn github_url(text: &str) -> Option<(&str, &str, Option<&str>)> {
-        let rest = text.strip_prefix("https://").or_else(|| text.strip_prefix("http://")).unwrap_or(text);
-        let rest = rest.strip_prefix("www.").unwrap_or(rest);
-        let rest = rest.strip_prefix("github.com/")?;
-        let rest = rest.strip_suffix('/').unwrap_or(rest);
-        let parts: Vec<&str> = rest.split('/').collect();
-        let (owner, repo, branch) = match parts.as_slice() {
-            [o, r] => (*o, *r, None),
-            [o, r, "tree", b] => (*o, *r, Some(*b)),
-            _ => return None,
-        };
-        if !Self::github_name(owner) || !Self::github_name(repo) {
-            return None;
-        }
-        if let Some(b) = branch
-            && (b.is_empty() || b.contains(['?', '#']))
-        {
-            return None;
-        }
-        Some((owner, repo, branch))
     }
 }
 
@@ -221,82 +86,6 @@ impl Settings {
     pub fn recipe_sources(&self) -> Vec<RecipeSource> {
         self.sources.clone().unwrap_or_else(|| vec![RecipeSource::official()])
     }
-}
-
-/// An absolute URL taken apart: `<scheme>://<authority><path><suffix>` (suffix = `?query#fragment`)
-struct UrlParts<'a> {
-    scheme: &'a str,
-    authority: &'a str,
-    host: &'a str,
-    path: &'a str,
-    suffix: &'a str,
-}
-
-impl<'a> UrlParts<'a> {
-    fn parse(s: &'a str) -> Option<UrlParts<'a>> {
-        let (scheme, rest) = s.split_once("://")?;
-        let mut sc = scheme.chars();
-        if !sc.next().is_some_and(|c| c.is_ascii_alphabetic())
-            || !sc.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
-        {
-            return None;
-        }
-        let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-        let (authority, after) = rest.split_at(end);
-        let pend = after.find(['?', '#']).unwrap_or(after.len());
-        let (path, suffix) = after.split_at(pend);
-        let hostport = authority.rsplit_once('@').map(|x| x.1).unwrap_or(authority);
-        let host = if hostport.starts_with('[') {
-            hostport.split_inclusive(']').next().unwrap_or(hostport)
-        } else {
-            hostport.split(':').next().unwrap_or("")
-        };
-        Some(UrlParts { scheme, authority, host, path, suffix })
-    }
-}
-
-/// Swift `deletingLastPathComponent().path`: "/a/b/catalog.json" → "/a/b", "/catalog.json" → "/"
-fn parent_path(path: &str) -> String {
-    let trimmed = path.trim_end_matches('/');
-    let parent = match trimmed.rfind('/') {
-        Some(i) => &trimmed[..i],
-        None => "",
-    };
-    if parent.is_empty() { "/".into() } else { parent.to_string() }
-}
-
-/// "%20" → " " (invalid sequences stay as they are)
-fn percent_decode(s: &str) -> String {
-    let b = s.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            let digit = |c: u8| (c as char).to_digit(16);
-            if let (Some(h), Some(l)) = (digit(b[i + 1]), digit(b[i + 2])) {
-                out.push((h * 16 + l) as u8);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(b[i]);
-        i += 1;
-    }
-    String::from_utf8(out).unwrap_or_else(|_| s.to_string())
-}
-
-/// Swift `addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)` for one path segment
-pub(crate) fn percent_encode_segment(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for b in s.bytes() {
-        let c = b as char;
-        if c.is_ascii_alphanumeric() || "!$&'()*+,-.:;=@_~".contains(c) {
-            out.push(c);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
 }
 
 /// A random UUID-like text (Swift `UUID().uuidString`) for work folder names
@@ -502,43 +291,6 @@ impl RecipeCatalog {
             looks: vec![],
             capabilities: BTreeMap::new(),
         }
-    }
-}
-
-/// (author, kind, name) of a recipe reference
-pub type RefParts = (String, GuestKind, String);
-
-/// "<author>/<kind>/<name>" or "<author>.<kind>.<name>" – both forms a recipe is named by
-pub enum RecipeRef {}
-
-impl RecipeRef {
-    /// Lowercase letters, digits and "-", not starting with "-"
-    pub fn valid_name(s: &str) -> bool {
-        match s.chars().next() {
-            None | Some('-') => false,
-            Some(_) => s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
-        }
-    }
-
-    /// (author, kind, name) if the reference is well formed
-    pub fn parts(r: &str) -> Option<RefParts> {
-        let sep = if r.contains('/') { '/' } else { '.' };
-        let p: Vec<&str> = r.split(sep).collect();
-        if p.len() != 3 || !Self::valid_name(p[0]) || !Self::valid_name(p[2]) {
-            return None;
-        }
-        let kind = GuestKind::parse(p[1])?;
-        Some((p[0].to_string(), kind, p[2].to_string()))
-    }
-
-    /// "<author>.<kind>.<name>" of a reference
-    pub fn id(r: &str) -> Option<String> {
-        Self::parts(r).map(|(a, k, n)| format!("{a}.{}.{n}", k.as_str()))
-    }
-
-    /// For the CLI and the app: the internal ID of "<author>/<kind>/<name>" (or of an ID), None if not well formed
-    pub fn public_id(r: &str) -> Option<String> {
-        Self::id(r)
     }
 }
 
@@ -755,7 +507,7 @@ pub struct Version {
 
 impl Version {
     pub fn line(&self) -> String {
-        crate::models::RecipeId::line_key(&self.id, &self.source)
+        omaflake_core::recipes::RecipeId::line_key(&self.id, &self.source)
     }
 }
 
@@ -1107,12 +859,12 @@ impl RecipeLibrary {
 
     /// Every version's line and place in it (0 = newest) – what a name without words resolves to
     /// (`RecipeId::resolve_newest`, plan B111)
-    pub fn places(&self, settings: &Settings) -> HashMap<String, crate::models::LinePlace> {
-        let mut out: HashMap<String, crate::models::LinePlace> = HashMap::new();
+    pub fn places(&self, settings: &Settings) -> HashMap<String, omaflake_core::recipes::LinePlace> {
+        let mut out: HashMap<String, omaflake_core::recipes::LinePlace> = HashMap::new();
         for (line, list) in self.versions(settings) {
             for (rank, v) in list.into_iter().enumerate() {
                 // the same content in a folder and as a kept copy: its best place
-                let place = out.entry(v.id).or_insert(crate::models::LinePlace { line: line.clone(), rank });
+                let place = out.entry(v.id).or_insert(omaflake_core::recipes::LinePlace { line: line.clone(), rank });
                 place.rank = place.rank.min(rank);
             }
         }
@@ -1684,20 +1436,6 @@ mod tests {
     }
 
     #[test]
-    fn source_ids_and_tags() {
-        let s = RecipeSource::official();
-        assert_eq!(s.id(), "github:omaflake/catalog@main");
-        assert_eq!(s.tag().len(), 8);
-        assert_eq!(s.tag(), RecipeSource::tag_for_key("github:omaflake/catalog@main"));
-        // The retired omaflake/recipes is not official any more (plan B140)
-        assert!(!RecipeSource::new(RecipeSourceKind::Github, "omaflake/recipes", None, None, None).is_official());
-        assert!(s.is_official() && s.is_enabled() && !s.is_private_repository());
-        let json =
-            serde_json::to_string(&RecipeSource::new(RecipeSourceKind::Github, "a/b", None, Some(true), None)).unwrap();
-        assert_eq!(json, r#"{"kind":"github","location":"a/b","private":true}"#);
-    }
-
-    #[test]
     fn parses_what_users_type() {
         let a = RecipeSource::parse("https://github.com/omaflake/catalog", false).unwrap();
         assert!(a.kind == RecipeSourceKind::Github && a.location == "omaflake/catalog" && a.branch.is_none());
@@ -1756,15 +1494,6 @@ mod tests {
             client(private).url("catalog.json").unwrap(),
             "https://api.github.com/repos/a/b/contents/catalog.json?ref=main"
         );
-    }
-
-    #[test]
-    fn references() {
-        assert_eq!(RecipeRef::id("omaflake/nixos/minimal").as_deref(), Some("omaflake.nixos.minimal"));
-        assert_eq!(RecipeRef::id("omaflake.macos.lab").as_deref(), Some("omaflake.macos.lab"));
-        for bad in ["omaflake/linux/x", "../nixos/x", "a/nixos/B", "a/nixos", "-a/nixos/x", "Omaflake/nixos/minimal"] {
-            assert!(RecipeRef::id(bad).is_none(), "{bad}");
-        }
     }
 
     /// The content hash of a folder – the same as Swift's `RecipeLibrary.contentHash` (and tools/catalog.py's file
@@ -2241,7 +1970,7 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
     fn every_version_has_its_schema() {
         let formats = [
             ImageInfo::FILE_FORMAT,
-            crate::models::InstanceConfig::FILE_FORMAT,
+            omaflake_core::instances::InstanceConfig::FILE_FORMAT,
             Settings::FILE_FORMAT,
             RecipeLibrary::FILE_FORMAT,
             crate::mac_vm::MacVmConfig::FILE_FORMAT,
@@ -2277,10 +2006,10 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
         );
         matches(&ImageInfo::FILE_FORMAT.encode(&info).unwrap());
         matches(&crate::source_tokens::sample_file());
-        let mut c = crate::testing::config("t1");
+        let mut c = omaflake_core::testing::config("t1");
         c.identity = Some("a-b-c".into());
         c.share_path = Some("/s".into());
-        matches(&crate::models::InstanceConfig::FILE_FORMAT.encode(&c).unwrap());
+        matches(&omaflake_core::instances::InstanceConfig::FILE_FORMAT.encode(&c).unwrap());
         let s = Settings {
             flake: Some("/f".into()),
             sources: Some(vec![RecipeSource::official()]),

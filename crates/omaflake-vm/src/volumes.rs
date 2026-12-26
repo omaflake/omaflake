@@ -25,11 +25,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::file_format::write_atomic;
 use crate::instance_store::InstanceStore;
-use crate::models::{InstanceConfig, VolumeMount};
 use crate::paths::Paths;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::instances::{InstanceConfig, VolumeMount};
 use omaflake_core::time::Date;
 use omaflake_core::vm_err;
 
@@ -38,8 +38,6 @@ static VOLUMES_STEPS: [Step; 2] = [|_| Ok(()), |_| Ok(())];
 
 /// Most volumes a NixOS VM can have: one PCI slot each (qemu_command.rs `slot::VOLUMES`)
 pub const MAX_PER_VM: usize = 8;
-/// A volume's name (it is a folder's name in `share/`)
-pub const MAX_NAME: usize = 31;
 /// A mount name is a virtio-9p tag in NixOS guests: at most 31 bytes (Virtualization.framework takes 36)
 pub const MAX_MOUNT: usize = 31;
 
@@ -115,7 +113,7 @@ impl Volumes {
     /// 1 to 31 characters a–z, 0–9, "-", not starting with "-"
     pub fn validate_name(name: &str) -> Result<()> {
         let ok = !name.is_empty()
-            && name.len() <= MAX_NAME
+            && name.len() <= omaflake_core::instances::MAX_VOLUME_NAME
             && !name.starts_with('-')
             && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
         if !ok {
@@ -152,11 +150,6 @@ impl Volumes {
             .unwrap_or_else(|| m.volume.clone())
     }
 
-    /// The name of a VM's own volume: the VM's name, cut to a volume name's length
-    pub fn own_name(vm: &str) -> String {
-        vm.chars().take(MAX_NAME).collect::<String>().trim_end_matches('-').to_string()
-    }
-
     /// A volume's folder: its record's, else – for a VM's own volume from before volumes – that VM's `sharePath`, else
     /// `share/<name>`
     pub fn folder(&self, name: &str, instances: &[InstanceConfig]) -> PathBuf {
@@ -165,7 +158,7 @@ impl Volumes {
         }
         instances
             .iter()
-            .find(|c| Self::own_name(&c.name) == name && c.share_path.is_some())
+            .find(|c| omaflake_core::instances::own_volume_name(&c.name) == name && c.share_path.is_some())
             .and_then(|c| c.share_path.clone())
             .map(PathBuf::from)
             .unwrap_or_else(|| self.paths.share(name))
@@ -641,7 +634,7 @@ mod tests {
     use crate::testing::temp_paths;
 
     fn vm(name: &str, volumes: Option<Vec<&str>>, share: bool) -> InstanceConfig {
-        let mut c = crate::testing::config(name);
+        let mut c = omaflake_core::testing::config(name);
         c.share = share;
         c.volumes = volumes.map(|v| v.into_iter().map(|n| VolumeMount::new(n, None)).collect());
         c
@@ -667,8 +660,6 @@ mod tests {
         for bad in ["", "-a", "A", "a b", "a_b", &"x".repeat(32)] {
             assert!(Volumes::validate_name(bad).is_err(), "{bad}");
         }
-        assert_eq!(Volumes::own_name("work"), "work");
-        assert_eq!(Volumes::own_name(&format!("{}-b", "a".repeat(30))), "a".repeat(30));
     }
 
     #[test]

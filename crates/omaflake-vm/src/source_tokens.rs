@@ -12,14 +12,15 @@
 //! Keychain or keyring.
 
 use crate::file_format::FormatFiles;
+use crate::recipe_sources::LocalSource;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::recipe_sources::RecipeSource;
 use omaflake_core::error::{Error, IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::recipe_sources::RecipeSource;
 
 /// Where a token was put
 #[derive(Debug, Clone, PartialEq, Eq)]

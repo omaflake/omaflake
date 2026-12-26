@@ -32,13 +32,13 @@ use serde_json::Value;
 use crate::backend::VmBackend;
 use crate::cancellation::Cancellation;
 use crate::file_format::write_atomic;
-use crate::models::InstanceConfig;
 use crate::needed_files::NeededFile;
 use crate::shell::{RunOptions, Shell};
 use crate::source_tokens::Tokens;
 use omaflake_core::codes;
 use omaflake_core::error::Result;
 use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::time::Date;
 use omaflake_core::types::{FieldType, FieldWhen, GithubRunnerRow, ModuleFieldDto, ModuleFieldsDto, VmModuleDto};
 use omaflake_core::vm_err;
@@ -692,7 +692,7 @@ pub fn missing(fields: &[ModuleFieldDto], st: &ModuleState) -> Vec<String> {
 pub fn account(vm: &InstanceConfig, module: &str, field: &str) -> String {
     format!(
         "vm-field:{}:{module}:{field}",
-        crate::omaflake_id::OmaflakeId::vm(vm, crate::omaflake_id::OmaflakeId::LENGTH)
+        omaflake_core::omaflake_id::OmaflakeId::vm(vm, omaflake_core::omaflake_id::OmaflakeId::LENGTH)
     )
 }
 
@@ -1085,7 +1085,7 @@ mod tests {
             store: Box::new(NoStore),
             file: Some(crate::source_tokens::TokenFile::under(Some(dir.path().to_path_buf()), dir.path())),
         };
-        let d: crate::models::RecipeDefaults = serde_json::from_str(r#"{"systems":["aarch64-linux"],"cpus":2,"memory_gb":4,"disk_gb":40,"network":"shared","share":false,"ephemeral":false}"#).unwrap();
+        let d: omaflake_core::recipes::RecipeDefaults = serde_json::from_str(r#"{"systems":["aarch64-linux"],"cpus":2,"memory_gb":4,"disk_gb":40,"network":"shared","share":false,"ephemeral":false}"#).unwrap();
         let vm = InstanceConfig::new("r", "f", "i", "/i", "aarch64-linux", &d, 2222, omaflake_core::time::now());
         let modules = runner();
         let module = "omaflake/github-runner";

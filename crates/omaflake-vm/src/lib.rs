@@ -39,7 +39,6 @@ pub mod mac_base_unchain;
 pub mod mac_disk;
 pub mod mac_image_builder;
 pub mod mac_vm;
-pub mod models;
 pub mod module_fields;
 pub mod modules;
 pub mod my_recipes;
@@ -77,7 +76,6 @@ pub mod tunnel_runtime;
 pub mod update_check;
 pub mod volumes;
 pub mod vz_backend;
-pub mod word_list;
 
 /// omaflake's version (the workspace version, kept equal to App/Info.plist's CFBundleShortVersionString)
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -104,15 +102,13 @@ pub use ipsw_downloader::{IpswDownloader, KeepAwake, MacOsRelease, free_space, g
 pub use mac_base_installer::MacBaseInstaller;
 pub use mac_image_builder::MacImageBuilder;
 pub use mac_vm::{DhcpLeases, MacAddress, MacVmBundle, MacVmConfig, RunnerClient};
-pub use models::{GlBackend, InstanceConfig, LinePlace, QemuCapabilities, RecipeDefaults, RecipeId};
-pub use omaflake_id::{Lengths, OmaflakeId, OmaflakeIdKind};
 pub use packages::{Manifest as PackageManifest, Package, PackageKind};
 pub use paths::{InstancePaths, Paths, Settings};
 pub use prerequisites::{Prerequisite, Prerequisites};
 pub use qemu_command::QemuCommand;
 pub use qemu_runtime::{FileLock, InstanceLock, QemuRuntime, tail};
 pub use qmp_client::QmpClient;
-pub use recipe_sources::{RecipeCatalog, RecipeLibrary, RecipeRef, RecipeSource, SourceClient, SourceTokens};
+pub use recipe_sources::{RecipeCatalog, RecipeLibrary, SourceClient, SourceTokens};
 pub use shell::{RunOptions, Shell, ShellResult, StreamOptions};
 pub use sockets::{Ports, connect_unix};
 pub use spawn::Pid;

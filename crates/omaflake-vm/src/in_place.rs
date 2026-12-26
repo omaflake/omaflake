@@ -15,11 +15,11 @@
 //! The VM's image stays its disk's base; `InstanceConfig::system_image` names the image whose system runs now.
 
 use crate::image_store::{Image, ImageStore};
-use crate::models::InstanceConfig;
 use crate::paths::Paths;
 use crate::shell::{RunOptions, Shell, StreamOptions};
 use omaflake_core::codes;
 use omaflake_core::error::Result;
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::GuestKind;
 use omaflake_core::platform::Platform;
 use omaflake_core::vm_err;
@@ -86,7 +86,7 @@ impl InPlace {
             Some(p) => format!("{host}:{p}"),
             None => host.to_string(),
         };
-        let mut url = format!("ssh-ng://{}@{at}?ssh-key={key}", c.guest_user());
+        let mut url = format!("ssh-ng://{}@{at}?ssh-key={key}", crate::platform::guest_user(c));
         // Non-interactive SSH into macOS has no Nix in PATH (BM19)
         if c.guest_kind() == GuestKind::Macos {
             url.push_str("&remote-program=/nix/var/nix/profiles/default/bin/nix-daemon");
@@ -159,7 +159,7 @@ impl InPlace {
         if kind == GuestKind::Macos {
             log("Letting the guest's Nix take the new system");
             let mut args = rest.to_vec();
-            args.push(Self::trust_command(&c.guest_user()));
+            args.push(Self::trust_command(&crate::platform::guest_user(c)));
             let r = Shell::run(program, &args, &RunOptions { input: input.as_deref(), ..Default::default() })?;
             for line in format!("{}{}", r.stdout, r.stderr).lines().filter(|l| !l.trim().is_empty()) {
                 log(line);
@@ -247,7 +247,7 @@ mod tests {
         let t = tempfile::tempdir().unwrap();
         let p = Paths::new(t.path().join("data with space"), None);
         let up = InPlace::new(p.clone());
-        let mut c = crate::testing::config("dev");
+        let mut c = omaflake_core::testing::config("dev");
         c.user = Some("me".into());
         let url = up.store_url(&c, "127.0.0.1", Some(2222));
         assert!(url.starts_with("ssh-ng://me@127.0.0.1:2222?ssh-key="), "{url}");

@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 
 use super::text::tf;
 use omaflake_core::protocol::RpcError;
+use omaflake_core::recipes::RecipeId;
 use omaflake_core::text::Text;
 use omaflake_core::types::*;
 use omaflake_core::views::common::*;
-use omaflake_vm::models::RecipeId;
 
 // The page's model (plan B192: in omaflake-core); this file builds it
 use omaflake_core::views::activity::*;

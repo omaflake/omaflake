@@ -8,6 +8,7 @@
 //! There is always a default look while one is installed (settings `defaultLook`, else the first). The Doctor wants
 //! at least one (`PrerequisiteItem::Look`) and recommends omaflake's own and Catppuccin.
 
+use crate::recipe_sources::LocalSource;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -336,9 +337,9 @@ impl LookStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::recipe_sources::RecipeSource;
     use crate::testing::temp_paths;
     use omaflake_core::models::RecipeSourceKind;
+    use omaflake_core::recipe_sources::RecipeSource;
 
     const LOOK: &str = r##""$schema" = "https://omaflake.dev/schema/look/v1.json"
 author = "alice"

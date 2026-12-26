@@ -14,18 +14,19 @@ use crate::data_folder::DataFolder;
 use crate::image_store::{ImageInfo, ImageStore};
 use crate::instance_store::InstanceStore;
 use crate::mac_vm::MacVmBundle;
-use crate::models::RecipeId;
-use crate::omaflake_id::OmaflakeId;
 use crate::packages::Package;
 use crate::paths::{InstancePaths, Settings};
 use crate::platform::resolve_symlinks;
 use crate::qemu_runtime::QemuRuntime;
-use crate::recipe_sources::{RecipeLibrary, RecipeRef};
+use crate::recipe_sources::RecipeLibrary;
 use crate::shell::{RunOptions, Shell};
 use crate::spawn::live_pid;
 use crate::trash::Disposal;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::models::GuestKind;
+use omaflake_core::omaflake_id::OmaflakeId;
+use omaflake_core::recipes::RecipeId;
+use omaflake_core::recipes::RecipeRef;
 use omaflake_core::time::Date;
 
 /// Entry names of a folder (empty when it cannot be read), sorted – Swift's `contentsOfDirectory` order is unspecified
@@ -285,7 +286,7 @@ impl ImageStore {
                 .map(|i| i.split('-').filter(|w| !w.is_empty()).map(str::to_string).collect())
                 .unwrap_or_default();
             if have.len() != OmaflakeId::LENGTH {
-                let more = OmaflakeId::random_words();
+                let more = crate::omaflake_id::random_words();
                 let words: Vec<String> = have
                     .into_iter()
                     .chain(more.split('-').filter(|w| !w.is_empty()).map(str::to_string))
@@ -472,8 +473,8 @@ impl ImageStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::config;
     use crate::testing::temp_paths;
+    use omaflake_core::testing::config;
     use std::os::unix::fs::PermissionsExt;
 
     #[test]

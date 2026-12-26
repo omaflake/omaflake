@@ -7,13 +7,12 @@ use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
 use omaflake_client::time::Date;
+use omaflake_core::omaflake_id::{OmaflakeId, OmaflakeIdKind};
+use omaflake_core::recipes::RecipeRef;
+use omaflake_core::recipes::{LinePlace, RecipeDefaults, RecipeId};
 use omaflake_core::{Error, Result};
 use omaflake_vm::platform::{expand_tilde, standardize};
-use omaflake_vm::recipe_sources::RecipeRef;
-use omaflake_vm::{
-    Backends, ImageStore, LinePlace, OmaflakeId, OmaflakeIdKind, Paths, RecipeDefaults, RecipeId, RecipeLibrary,
-    Settings,
-};
+use omaflake_vm::{Backends, ImageStore, Paths, RecipeLibrary, Settings};
 
 /// How a command fails, and the exit code (swift-argument-parser's behaviour)
 #[derive(Debug)]

@@ -9,11 +9,52 @@
 //! own architecture with KVM – TCG when /dev/kvm cannot be used – in GTK windows on PipeWire or PulseAudio. Everything
 //! else (disk, network, share, agent ports, QMP, serial log) is the same on every host.
 use crate::agent_protocol::AgentProtocol;
-use crate::models::{GlBackend, InstanceConfig, QemuCapabilities};
 use crate::networks::Attachment;
 use crate::networks::packets::mac_text;
 use crate::paths::InstancePaths;
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, NetworkMode};
+use serde::Deserialize;
+use serde::Serialize;
+
+/// OpenGL path for `-display cocoa,gl=…`: native macOS OpenGL (CGL, default) or ANGLE (OpenGL ES over Metal).
+/// With ANGLE, virgl offers the guest only GLSL 130 (GL 3.0) – kitty then fails to start (plan B22).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GlBackend {
+    /// ANGLE
+    Es,
+    /// CGL
+    #[default]
+    On,
+}
+
+impl GlBackend {
+    pub const ALL: [GlBackend; 2] = [GlBackend::Es, GlBackend::On];
+
+    /// The value for `gl=` (Swift `rawValue`)
+    pub fn as_str(self) -> &'static str {
+        match self {
+            GlBackend::Es => "es",
+            GlBackend::On => "on",
+        }
+    }
+}
+
+/// What the QEMU binary supports (custom build vs. Homebrew).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct QemuCapabilities {
+    /// `virtio-gpu-gl-pci` available
+    pub gl: bool,
+    /// 9p option `guest_owner_uid/gid` (patch qemu-9p-guest-owner, plan B18)
+    pub guest_owner: bool,
+    /// The loading image of patch qemu-cocoa-loading-image (`OMAFLAKE_LOADING_IMAGE`, patchset 6, plan B155) – an
+    /// omaflake QEMU without it is older than 0.7.1
+    pub loading_image: bool,
+    /// A window per display of patch qemu-cocoa-displays (patchset 7, plan B171) – an omaflake QEMU without it shows
+    /// further displays only through its View menu, in the one window
+    pub displays: bool,
+}
 
 /// The guest's architecture (always the host's: guests run natively, plan B114)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -422,7 +463,7 @@ fn opt(path: impl AsRef<std::path::Path>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::config as base_config;
+    use omaflake_core::testing::config as base_config;
     use std::collections::HashSet;
     use std::path::PathBuf;
 

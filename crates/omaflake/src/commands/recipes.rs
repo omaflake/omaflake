@@ -2,18 +2,18 @@
 //! Recipes and builds – port of `RecipesList` and `Build` (Sources/omaf/Omaf.swift) and of `RecipesAvailable`,
 //! `RecipesInstall`, `RecipesRemove`, `RecipesVersions` (Sources/omaf/Sources.swift).
 
+use omaflake_vm::recipe_sources::LocalSource;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use omaflake_client::models::{GuestKind, RecipeSourceKind};
 use omaflake_core::Error;
+use omaflake_core::omaflake_id::{Lengths, OmaflakeId};
 use omaflake_core::platform::Platform;
+use omaflake_core::recipes::{RecipeDefaults, RecipeId, RecipeRef};
 use omaflake_vm::MacBaseInstaller;
 use omaflake_vm::mac_image_builder::BuildRequest;
-use omaflake_vm::{
-    BuildLog, Cancellation, Lengths, MacImageBuilder, OmaflakeId, RecipeDefaults, RecipeId, RecipeLibrary, RecipeRef,
-    SourceClient,
-};
+use omaflake_vm::{BuildLog, Cancellation, MacImageBuilder, RecipeLibrary, SourceClient};
 
 use omaflake_client::client::Client;
 use omaflake_client::codes;
@@ -87,12 +87,12 @@ pub fn list(a: &cli::RecipesList) -> Outcome {
     let library = RecipeLibrary::new(env.paths.clone());
     let distinctions = library.distinctions(&settings);
     let places = library.places(&settings);
-    let lengths = Lengths::current(&env.paths);
+    let lengths = omaflake_vm::omaflake_id::current_lengths(&env.paths);
     let origins = if a.long { origins(&env) } else { HashMap::new() };
     let folders: HashMap<String, PathBuf> =
         library.available(&settings).into_iter().map(|r| (r.id, r.folder)).collect();
     let mark = |id: &str| -> &'static str {
-        let base = omaflake_vm::recipe_sources::RecipeRef::id(RecipeId::base(id)).unwrap_or_default();
+        let base = omaflake_core::recipes::RecipeRef::id(RecipeId::base(id)).unwrap_or_default();
         let author = base.split('.').next().unwrap_or_default().to_string();
         match folders.get(id) {
             Some(f) => authors::recipe_mark(
@@ -213,10 +213,10 @@ fn build_in_service(
         JobState::Finished => {
             let result: BuildResult = serde_json::from_value(ended.result.unwrap_or_default())
                 .map_err(|e| Error::new(format!("The service's build result: {e}")))?;
-            let n = Lengths::current(&env.paths);
+            let n = omaflake_vm::omaflake_id::current_lengths(&env.paths);
             let built = env.images().image(&result.image);
             let image = match &built {
-                Ok(image) => OmaflakeId::image(image, n.image),
+                Ok(image) => OmaflakeId::image(&image.name, image.recipe(), n.image),
                 Err(_) => result.image.clone(),
             };
             if built.is_ok_and(|i| i.info.unchained) {
@@ -367,18 +367,18 @@ pub fn build(a: &cli::Build) -> Outcome {
     };
     drop(interrupts);
     let image = built?;
-    let n = Lengths::current(&env.paths);
+    let n = omaflake_vm::omaflake_id::current_lengths(&env.paths);
     if image.info.unchained {
         // Never the recipe's current image (plan B184): its VMs are made from it by name
         println!(
             "Image {} ready – unchained, System Integrity Protection off. A VM from it: omaf new <name> --image {}",
-            OmaflakeId::image(&image, n.image),
+            OmaflakeId::image(&image.name, image.recipe(), n.image),
             image.name
         );
     } else {
         println!(
             "Image {} ready – new VMs of {} use it.",
-            OmaflakeId::image(&image, n.image),
+            OmaflakeId::image(&image.name, image.recipe(), n.image),
             OmaflakeId::recipe(&recipe, n.recipe)
         );
     }
@@ -583,7 +583,7 @@ pub fn show(a: &cli::RecipesShow) -> Outcome {
         &modules.capabilities(&settings),
     );
     println!("{} ({})", RecipeId::qualified(&id), spec.platform.as_str());
-    let base = omaflake_vm::recipe_sources::RecipeRef::id(RecipeId::base(&id)).unwrap_or_default();
+    let base = omaflake_core::recipes::RecipeRef::id(RecipeId::base(&id)).unwrap_or_default();
     let author = base.split('.').next().unwrap_or_default();
     match omaflake_vm::signing::of_folder(&env.paths, author, SignedKind::Recipe, &base, "", &entry.folder) {
         Some(s) if s.known => println!("signed by its author, verified – key {}", s.fingerprint),

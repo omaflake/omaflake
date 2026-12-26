@@ -15,13 +15,14 @@ use serde_json::Value;
 use crate::composition::{PartRef, RecipeSpec};
 use crate::file_format::write_atomic;
 use crate::paths::{Paths, Settings};
-use crate::recipe_sources::{RecipeRef, RecipeSource};
 use crate::trash::Disposal;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::models::GuestKind;
 use omaflake_core::models::RecipeSourceKind;
 use omaflake_core::models::{LocaleRules, Requirements};
+use omaflake_core::recipe_sources::RecipeSource;
+use omaflake_core::recipes::RecipeRef;
 use omaflake_core::vm_err;
 
 /// A recipe as the editor has it

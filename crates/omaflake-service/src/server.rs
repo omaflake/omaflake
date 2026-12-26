@@ -792,7 +792,7 @@ impl Server {
     }
 
     /// A failed helper start, once per VM run: a line in the instance's runner.log and the activity list
-    fn log_helper_failure(&self, c: &omaflake_vm::models::InstanceConfig, pid: Pid, why: &str) {
+    fn log_helper_failure(&self, c: &omaflake_core::instances::InstanceConfig, pid: Pid, why: &str) {
         {
             let mut cb = lock(&self.inner.clipboard);
             if cb.logged.get(&c.name) == Some(&pid) {

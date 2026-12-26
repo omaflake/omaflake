@@ -556,7 +556,7 @@ pub(crate) fn page(ctx: &Ctx, p: &KeymapStudioParams) -> KeymapStudioPage {
     let mut name_field = Field::new("name", FieldKind::Text, Text::new("Name"), json!(name))
         .value_param("name")
         .help(Text::new("lowercase letters, digits and - – recipes name the set my/<name>"));
-    if name.is_empty() || !omaflake_vm::recipe_sources::RecipeRef::valid_name(&name) {
+    if name.is_empty() || !omaflake_core::recipes::RecipeRef::valid_name(&name) {
         name_field.error = Some(Text::new("A name is lowercase letters, digits and -"));
     } else if taken {
         name_field.error = Some(tf!("There are key bindings \"%@\" of yours already", &name));

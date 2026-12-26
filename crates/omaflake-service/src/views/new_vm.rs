@@ -117,7 +117,7 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
     let share_path = v.share_path.clone().filter(|p| !p.is_empty());
     // Its volume (plan B187): none, a new one (by default when the recipe shares a folder) or one there is
     let volume = v.volume.clone().unwrap_or_else(|| if get_bool("share") { "+".into() } else { String::new() });
-    let own = omaflake_vm::volumes::Volumes::own_name(&name);
+    let own = omaflake_core::instances::own_volume_name(&name);
     let volume_name = v.volume_name.clone().unwrap_or_else(|| own.clone());
     let volume_name = volume_name.trim().to_string();
     let mount_as = v.mount_as.clone().unwrap_or_default().trim().to_string();
@@ -194,7 +194,7 @@ pub(crate) fn page(ctx: &Ctx, p: &NewVmParams) -> Option<NewVmPage> {
             Field::new("displays", FieldKind::Number, tf!("Displays: %lld", displays), json!(displays))
                 .param("settings.displays")
                 .value_param("displays")
-                .range(1, omaflake_vm::models::InstanceConfig::MAX_DISPLAYS as i64, 1)
+                .range(1, omaflake_core::instances::InstanceConfig::MAX_DISPLAYS as i64, 1)
                 .help(Text::new("Each display in a window of its own")),
         );
     }

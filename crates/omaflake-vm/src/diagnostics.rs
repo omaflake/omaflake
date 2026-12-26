@@ -15,8 +15,8 @@ use serde_json::{Value, json};
 
 use crate::agent_protocol::AgentState;
 use crate::cancellation::Cancellation;
-use crate::models::InstanceConfig;
 use crate::paths::Paths;
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{GuestKind, NetworkMode};
 
 // In omaflake-core (plan B192): part of the API's page models
@@ -882,9 +882,9 @@ mod tests {
     fn every_check_in_order_with_switches() {
         let dir = tempfile::tempdir().unwrap();
         let f = fake(dir.path());
-        let mut c = crate::testing::config("t1");
+        let mut c = omaflake_core::testing::config("t1");
         c.clipboard = Some(true);
-        c.set_volumes(vec![crate::models::VolumeMount::new("t1", None)]);
+        c.set_volumes(vec![omaflake_core::instances::VolumeMount::new("t1", None)]);
         c.audio = Some(true);
         c.midi = Some(true);
         c.microphone = Some(false);
@@ -932,7 +932,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut f = fake(dir.path());
         f.state = Some(ready_state(&["status"]));
-        let mut c = crate::testing::config("t1");
+        let mut c = omaflake_core::testing::config("t1");
         c.audio = Some(true);
         let (r, _, _) = run(&c, &f);
         assert_eq!(status(&r, "agent").0, CheckStatus::Pass);
@@ -944,7 +944,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut f = fake(dir.path());
         f.answers.insert("clipboard-read", ("pass", "", json!({"text": "stale"})));
-        let mut c = crate::testing::config("t1");
+        let mut c = omaflake_core::testing::config("t1");
         c.clipboard = Some(true);
         let (r, _, _) = run(&c, &f);
         let (s, d) = status(&r, "clipboard");
@@ -965,7 +965,7 @@ mod tests {
         std::fs::write(&b, "y").unwrap();
         std::fs::write(paths.logs().join("diagnostics-dev-2-20990101-000000.log"), "other VM").unwrap();
         assert_eq!(newest_log(&paths, "dev"), Some(b));
-        let c = crate::testing::config("dev");
+        let c = omaflake_core::testing::config("dev");
         assert_eq!(run_id(&paths, &c), None);
         let ip = paths.instance("dev");
         std::fs::create_dir_all(&ip.run).unwrap();

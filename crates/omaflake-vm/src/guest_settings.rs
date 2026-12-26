@@ -546,7 +546,7 @@ mod tests {
             "\"$schema\" = \"https://omaflake.dev/schema/look/v1.json\"\nauthor = \"alice\"\nlicense = \"MIT\"\ntitle = \"Plain\"\ndescription = \"x\"\ntags = [\"plain\"]\nplain = true\n",
         )
         .unwrap();
-        let folder = crate::recipe_sources::RecipeSource::new(
+        let folder = omaflake_core::recipe_sources::RecipeSource::new(
             omaflake_core::models::RecipeSourceKind::Folder,
             &src.path().to_string_lossy(),
             None,

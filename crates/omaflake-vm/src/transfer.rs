@@ -22,8 +22,6 @@ use crate::data_folder::DataFolder;
 use crate::file_format::write_atomic;
 use crate::image_store::ImageStore;
 use crate::instance_store::InstanceStore;
-use crate::models::InstanceConfig;
-use crate::omaflake_id::OmaflakeId;
 use crate::packages::{Manifest, Package, PackageKind};
 use crate::paths::Paths;
 use crate::platform::standardize;
@@ -33,6 +31,7 @@ use crate::sockets::Ports;
 use crate::trash::Disposal;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::GuestKind;
 use omaflake_core::platform::Platform;
 use omaflake_core::vm_err;
@@ -402,7 +401,7 @@ impl Transfer {
                 }
             }
             if new_identity || c.identity.is_none() {
-                c.identity = Some(OmaflakeId::random_words());
+                c.identity = Some(crate::omaflake_id::random_words());
             }
             write_atomic(&partial.join("instance.json"), &InstanceConfig::FILE_FORMAT.encode(&c)?)?;
             fs::rename(&partial, &dest).with_path(&dest)?;
@@ -552,11 +551,12 @@ fn network_volume(_path: &Path) -> bool {
 mod tests {
     use super::*;
     use crate::image_store::ImageInfo;
-    use crate::models::RecipeDefaults;
     use crate::packages::Manifest;
     use crate::paths::Settings;
     use crate::testing::temp_paths;
     use omaflake_core::models::NetworkMode;
+    use omaflake_core::omaflake_id::OmaflakeId;
+    use omaflake_core::recipes::RecipeDefaults;
     use std::os::unix::fs::PermissionsExt;
 
     fn quiet() -> &'static Log<'static> {
@@ -732,7 +732,7 @@ mod tests {
             omaflake_core::time::now(),
         );
         ImageStore::write_info(&info, &image_dir).unwrap();
-        let mut c = crate::testing::config("n1");
+        let mut c = omaflake_core::testing::config("n1");
         c.image = "omaflake.nixos.minimal@a".into();
         c.system = system.into();
         let ip = p.instance("n1");
@@ -754,7 +754,7 @@ mod tests {
         assert!(logged.contains("rebase -u -F qcow2 -b image.omaflake-image/disk.qcow2"), "{logged}");
         // run from the stick: its SSH port moves while another VM here uses it
         Disposal::delete(&[&ip.dir]).unwrap();
-        let mut other = crate::testing::config("n2");
+        let mut other = omaflake_core::testing::config("n2");
         other.ssh_port = c.ssh_port;
         fs::create_dir_all(p.instance("n2").dir).unwrap();
         InstanceStore::new(p.clone(), "/usr/bin/false").save(&other).unwrap();
@@ -772,7 +772,7 @@ mod tests {
         assert_eq!(Transfer::kind_of(Path::new("/a/x.omaflake-vm")), PackageKind::Vm);
         assert_eq!(Transfer::kind_of(Path::new("/a/x.omaflake-image")), PackageKind::Image);
         assert_eq!(Transfer::kind_of(Path::new("/a/folder")), PackageKind::Recipe);
-        let mut c = crate::testing::config("x");
+        let mut c = omaflake_core::testing::config("x");
         assert!(Transfer::carries_image(&c, false));
         c.kind = GuestKind::Macos;
         assert!(!Transfer::carries_image(&c, false) && Transfer::carries_image(&c, true));
@@ -804,10 +804,13 @@ mod tests {
         let mut ids = library.import_recipes(&p.root.join("src")).unwrap();
         ids.sort();
         assert_eq!(
-            ids.iter().map(|i| crate::models::RecipeId::base(i)).collect::<Vec<_>>(),
+            ids.iter().map(|i| omaflake_core::recipes::RecipeId::base(i)).collect::<Vec<_>>(),
             ["me.nixos.base", "me.nixos.desk"]
         );
-        assert!(ids.iter().all(|i| crate::models::RecipeId::words(i).is_some_and(|w| OmaflakeId::is_words(w, true))));
+        assert!(
+            ids.iter()
+                .all(|i| omaflake_core::recipes::RecipeId::words(i).is_some_and(|w| OmaflakeId::is_words(w, true)))
+        );
         let desk = ids[1].clone();
         assert_eq!(library.installed()[&desk].source, RecipeLibrary::IMPORTED_SOURCE);
         assert!(p.recipes().join(format!("{desk}/recipe.toml")).exists());
@@ -836,10 +839,17 @@ mod tests {
         .unwrap();
         assert_eq!(tq.conflict(&pkg).unwrap(), Conflict::None);
         let second = tq.import_package(&pkg, None, false, quiet()).unwrap().names;
-        assert!(second.len() == 1 && crate::models::RecipeId::base(&second[0]) == "me.nixos.desk" && second[0] != desk);
+        assert!(
+            second.len() == 1
+                && omaflake_core::recipes::RecipeId::base(&second[0]) == "me.nixos.desk"
+                && second[0] != desk
+        );
         let lq = RecipeLibrary::new(q.clone());
         let available: Vec<String> = lq.available(&Settings::load(&q)).into_iter().map(|a| a.id).collect();
-        assert_eq!(available.iter().filter(|i| crate::models::RecipeId::base(i) == "me.nixos.desk").count(), 2);
+        assert_eq!(
+            available.iter().filter(|i| omaflake_core::recipes::RecipeId::base(i) == "me.nixos.desk").count(),
+            2
+        );
         assert!(lq.distinctions(&Settings::load(&q)).is_empty());
         let staged = lq.stage(&Settings::load(&q)).unwrap();
         let mapping: std::collections::HashMap<String, serde_json::Value> =

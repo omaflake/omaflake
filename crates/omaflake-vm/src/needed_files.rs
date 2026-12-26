@@ -299,7 +299,7 @@ pub fn to_add(paths: &crate::paths::Paths, recipe: &str) -> Result<Vec<(NeededFi
             return Err(vm_err!(
                 codes::PREREQUISITE,
                 "{} needs {} ({}), which is not on this computer yet – download it{}, then build again: it is found in {}, or choose it on the build page (omaf files add {} <file>)",
-                crate::models::RecipeId::qualified(recipe),
+                omaflake_core::recipes::RecipeId::qualified(recipe),
                 f.title(),
                 module,
                 f.url.as_deref().map(|u| format!(" ({u})")).unwrap_or_default(),

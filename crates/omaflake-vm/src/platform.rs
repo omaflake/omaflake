@@ -222,6 +222,11 @@ pub fn host_tool(macos_path: &str) -> String {
     }
 }
 
+/// User for SSH: the recipe's `user`, otherwise the user running omaflake on the Mac.
+pub fn guest_user(c: &omaflake_core::instances::InstanceConfig) -> String {
+    c.user.clone().unwrap_or_else(user_name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -49,8 +49,8 @@ impl PartRef {
             _ => return None,
         };
         let (author, name) = r.id.split_once('/')?;
-        let ok = crate::recipe_sources::RecipeRef::valid_name(author)
-            && crate::recipe_sources::RecipeRef::valid_name(name)
+        let ok = omaflake_core::recipes::RecipeRef::valid_name(author)
+            && omaflake_core::recipes::RecipeRef::valid_name(name)
             && [&r.version, &r.min, &r.max].into_iter().flatten().all(|v| version(v).is_some());
         ok.then_some(r)
     }

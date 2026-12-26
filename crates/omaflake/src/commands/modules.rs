@@ -4,11 +4,13 @@
 //! one by hand.
 
 use omaflake_client::models::RecipeSourceKind;
+use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_vm::Settings;
 use omaflake_vm::keymaps::KeymapStore;
 use omaflake_vm::modules::ModuleStore;
 use omaflake_vm::parts::PartKind;
-use omaflake_vm::recipe_sources::{RecipeCatalog, RecipeSource, SourceClient};
+use omaflake_vm::recipe_sources::LocalSource;
+use omaflake_vm::recipe_sources::{RecipeCatalog, SourceClient};
 
 use serde_json::json;
 

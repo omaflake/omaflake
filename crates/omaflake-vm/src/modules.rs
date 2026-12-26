@@ -9,6 +9,7 @@
 //! which are exclusive (two providers in one recipe are incompatible). omaflake keeps the last catalog's list it saw
 //! (`<data>/modules/.capabilities.json`) and reads a local folder's `capabilities.toml`.
 
+use crate::recipe_sources::LocalSource;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -448,9 +449,9 @@ impl ModuleStore {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::recipe_sources::RecipeSource;
     use crate::testing::temp_paths;
     use omaflake_core::models::RecipeSourceKind;
+    use omaflake_core::recipe_sources::RecipeSource;
 
     pub(crate) fn module_toml(provides: &[&str], needs: &[&str], actions: &[(&str, &str)]) -> String {
         let list = |l: &[&str]| l.iter().map(|x| format!("\"{x}\"")).collect::<Vec<_>>().join(", ");

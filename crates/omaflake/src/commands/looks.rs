@@ -3,9 +3,11 @@
 //! source), one of them the default for new images; `omaf build --look` chooses another.
 
 use omaflake_client::models::RecipeSourceKind;
+use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_vm::Settings;
 use omaflake_vm::looks::LookStore;
-use omaflake_vm::recipe_sources::{RecipeSource, SourceClient};
+use omaflake_vm::recipe_sources::LocalSource;
+use omaflake_vm::recipe_sources::SourceClient;
 
 use serde_json::json;
 

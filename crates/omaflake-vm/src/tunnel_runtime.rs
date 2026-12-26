@@ -15,11 +15,11 @@ use serde_json::{Value, json};
 use crate::backend::Backends;
 use crate::diagnostics::{control_request, relay_socket};
 use crate::instance_store::InstanceStore;
-use crate::models::InstanceConfig;
 use crate::networks::Networks;
 use crate::paths::Paths;
 use crate::qmp_client::QmpClient;
 use omaflake_core::error::Result;
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{GuestKind, VmStatus};
 
 /// A NixOS guest's address on QEMU's user network (QEMU's default `10.0.2.15`)

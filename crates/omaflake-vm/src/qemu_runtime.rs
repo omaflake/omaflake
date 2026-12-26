@@ -33,12 +33,12 @@ use serde_json::Value;
 use crate::agent_protocol::AgentState;
 use crate::backend::Readiness;
 use crate::instance_store::InstanceStore;
-use crate::models::{GlBackend, InstanceConfig, QemuCapabilities};
 use crate::nix_gl;
 use crate::paths::{InstancePaths, Paths, Settings};
 use crate::platform::{is_executable_file, resolve_symlinks};
 use crate::prerequisites::Prerequisites;
 use crate::qemu_command::{Accel, Arch, QemuCommand, Target};
+use crate::qemu_command::{GlBackend, QemuCapabilities};
 use crate::qemu_host::{Firmware, descriptor_dirs, host_accel, linux_audio};
 use crate::qmp_client::QmpClient;
 use crate::shell::{RunOptions, Shell};
@@ -48,6 +48,7 @@ use crate::ssh_command::SshCommand;
 use crate::vz_backend::VzBackend;
 use omaflake_core::codes;
 use omaflake_core::error::{Error, IoContext, Result, os_text};
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
 use omaflake_core::platform::Platform;
 use omaflake_core::vm_err;
@@ -790,7 +791,7 @@ mod tests {
         assert!(!file.exists());
     }
 
-    use crate::testing::config;
+    use omaflake_core::testing::config;
     use std::io::Write;
     use std::os::unix::fs::PermissionsExt;
 

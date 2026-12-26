@@ -25,7 +25,6 @@ use crate::ipsw_downloader::{IpswDownloader, MacOsRelease, free_space, gigabytes
 use crate::linux_builder::{LinuxBuilder, Stage};
 use crate::mac_base_installer::MacBaseInstaller;
 use crate::mac_image_builder::MacImageBuilder;
-use crate::models::RecipeId;
 use crate::paths::{Paths, Settings};
 use crate::platform::{expand_tilde, home_dir, is_executable_file, kernel_release, machine};
 use crate::qemu_host::KvmState;
@@ -34,6 +33,7 @@ use crate::shell::{RunOptions, Shell};
 use crate::shell_setup::ShellSetup;
 use crate::sockets::{DEFAULT_TIMEOUT, Ports};
 use omaflake_core::models::GuestKind;
+use omaflake_core::recipes::RecipeId;
 
 // The API's kinds (plan B192: in omaflake-core)
 use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};

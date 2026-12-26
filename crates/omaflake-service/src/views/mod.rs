@@ -57,9 +57,9 @@ use super::protocol::params;
 use super::server::{Server, lock};
 use omaflake_core::models::GuestKind;
 use omaflake_core::protocol::RpcError;
+use omaflake_core::recipes::RecipeId;
 use omaflake_core::time::Date;
 use omaflake_core::types::*;
-use omaflake_vm::models::RecipeId;
 use omaflake_vm::paths::Paths;
 
 // What every page names (plan B192: in omaflake-core)

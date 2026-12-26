@@ -14,9 +14,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::backend::Backends;
-use crate::models::InstanceConfig;
 use crate::networks::Networks;
 use crate::shell::{RunOptions, Shell};
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::VmStatus;
 
 /// The lines around omaflake's block in `authorized_keys` and `known_hosts`

@@ -134,7 +134,7 @@ pub(crate) fn page(ctx: &Ctx, p: &StudioParams) -> Option<RecipeStudioPage> {
         .param("name")
         .value_param("name")
         .help(Text::new("lowercase letters, digits and - – it is the guest's host name too"));
-    if name.is_empty() || !omaflake_vm::recipe_sources::RecipeRef::valid_name(&name) {
+    if name.is_empty() || !omaflake_core::recipes::RecipeRef::valid_name(&name) {
         name_field.error = Some(Text::new("A recipe's name is lowercase letters, digits and -"));
     } else if taken {
         name_field.error = Some(tf!("There is a recipe \"%@\" of yours already", &name));

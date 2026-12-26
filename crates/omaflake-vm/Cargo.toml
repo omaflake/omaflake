@@ -15,7 +15,7 @@ categories = ["virtualization"]
 
 [features]
 # Data folders and VMs made up for tests, here and in omaflake-service
-testing = ["dep:tempfile"]
+testing = ["dep:tempfile", "omaflake-core/testing"]
 
 [dependencies]
 omaflake-core.workspace = true
@@ -46,6 +46,7 @@ security-framework.workspace = true
 secret-service = { version = "=5.2.0", default-features = false, features = ["rt-async-io-crypto-rust"] }
 
 [dev-dependencies]
+omaflake-core = { workspace = true, features = ["testing"] }
 tempfile.workspace = true
 
 [lints]

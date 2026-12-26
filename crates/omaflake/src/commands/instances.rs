@@ -10,17 +10,18 @@ use std::time::{Duration, Instant};
 use omaflake_client::models::{DisplayMode, GuestKind, NetworkMode, PrerequisiteStatus, VmStatus};
 use omaflake_client::types::{DataMoveResult, RecipeSettings, StopAnswer};
 use omaflake_core::Error;
+use omaflake_core::instances::InstanceConfig;
+use omaflake_core::omaflake_id::OmaflakeId;
+use omaflake_core::recipes::{RecipeDefaults, RecipeId};
 use omaflake_vm::builder_health::{BuilderHealth, Trust};
 use omaflake_vm::builder_maintenance::BuilderMaintenance;
 use omaflake_vm::cli_link::CliLink;
 use omaflake_vm::guest_choices::GuestChoices;
 use omaflake_vm::linux_builder::LinuxBuilder;
 use omaflake_vm::qemu_command::Accel;
+use omaflake_vm::qemu_command::GlBackend;
 use omaflake_vm::volumes::Volumes;
-use omaflake_vm::{
-    AgentState, GlBackend, GuestSettings, InstanceConfig, Lengths, MacOsRelease, OmaflakeId, Paths, Prerequisite,
-    Prerequisites, RecipeDefaults, RecipeId, VmBackend,
-};
+use omaflake_vm::{AgentState, GuestSettings, MacOsRelease, Paths, Prerequisite, Prerequisites, VmBackend};
 use serde_json::json;
 
 use super::service;
@@ -87,14 +88,14 @@ pub fn images_list() -> Outcome {
     let backends = env.backends()?;
     let instances = backends.store.list();
     let images = env.images();
-    let lengths = Lengths::current(&env.paths);
+    let lengths = omaflake_vm::omaflake_id::current_lengths(&env.paths);
     for image in images.list() {
         let current =
             if images.current(image.recipe()).is_some_and(|c| c.name == image.name) { "  (current)" } else { "" };
         let users: Vec<&str> = instances.iter().filter(|c| c.image == image.name).map(|c| c.name.as_str()).collect();
         let used = if users.is_empty() { "–".to_string() } else { users.join(", ") };
         println!("{}{current}", image.name);
-        println!("    ID:        {}", OmaflakeId::image(&image, lengths.image));
+        println!("    ID:        {}", OmaflakeId::image(&image.name, image.recipe(), lengths.image));
         println!(
             "    Recipe:    {}   revision {}, {}",
             RecipeId::qualified(image.recipe()),
@@ -624,7 +625,7 @@ pub fn list(a: &cli::List) -> Outcome {
         println!("No instances. Create one with: omaf new <name> --recipe <recipe>");
         return Ok(());
     }
-    let lengths = Lengths::current(&env.paths);
+    let lengths = omaflake_vm::omaflake_id::current_lengths(&env.paths);
     println!("{}", list_header());
     for c in &all {
         let mut used = gib(allocated_size(&env.paths.instance(&c.name).disk()));

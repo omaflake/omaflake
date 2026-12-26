@@ -16,9 +16,10 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::recipe_sources::{RecipeRef, percent_encode_segment};
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
+use omaflake_core::recipes::RecipeRef;
+use omaflake_core::url::percent_encode_segment;
 use omaflake_core::vm_err;
 
 /// The catalog whose template `init` takes by default

@@ -1134,7 +1134,7 @@ fn keys_page_by_module_and_mode() {
 #[test]
 fn keymap_studio_changes_keys_and_modes() {
     use omaflake_core::models::RecipeSourceKind;
-    use omaflake_vm::recipe_sources::RecipeSource;
+    use omaflake_core::recipe_sources::RecipeSource;
     let (_t, paths) = omaflake_vm::testing::temp_paths();
     let src = tempfile::tempdir().unwrap();
     let module = src.path().join("modules/alice/nixos/mux");

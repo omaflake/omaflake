@@ -5,6 +5,7 @@
 //! the sources' catalogs (`keymaps/<author>/<name>/`) and are installed into `<data>/keymaps/` (`parts::PartStore`),
 //! or used as they are on disk from a local folder source.
 
+use crate::recipe_sources::LocalSource;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -283,9 +284,9 @@ impl KeymapStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::recipe_sources::RecipeSource;
     use crate::testing::temp_paths;
     use omaflake_core::models::RecipeSourceKind;
+    use omaflake_core::recipe_sources::RecipeSource;
 
     #[test]
     fn a_local_set() {

@@ -24,8 +24,6 @@ use crate::backend::{StartOptions, VmBackend};
 use crate::image_store::Image;
 use crate::instance_store::InstanceStore;
 use crate::mac_vm::{DhcpLeases, MacVmBundle, RunnerClient};
-use crate::models::{InstanceConfig, RecipeDefaults};
-use crate::omaflake_id::OmaflakeId;
 use crate::paths::{Paths, Settings};
 use crate::platform::{expand_tilde, is_executable_file, resolve_symlinks, standardize};
 use crate::qemu_runtime::tail;
@@ -36,7 +34,9 @@ use crate::ssh_command::SshCommand;
 use crate::trash::Disposal;
 use omaflake_core::codes;
 use omaflake_core::error::{Error, Result};
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
+use omaflake_core::recipes::RecipeDefaults;
 use omaflake_core::vm_err;
 
 #[derive(Debug, Clone)]
@@ -397,7 +397,7 @@ impl VmBackend for VzBackend {
             22,
             omaflake_core::time::now(),
         );
-        config.identity = Some(OmaflakeId::random_words());
+        config.identity = Some(crate::omaflake_id::random_words());
         // Never smaller than the image's disk – its clone has that (plan B217)
         if let Ok(len) = std::fs::metadata(MacVmBundle::new(&image.path).disk()).map(|m| m.len()) {
             config.disk_gb = config.disk_gb.max(len.div_ceil(1 << 30) as u32);
@@ -829,7 +829,7 @@ pub(crate) mod tests {
         assert_eq!(args[1..3], ["-p", "22"]);
         assert_eq!(args[args.len() - 2..], ["test@192.168.64.5", "uptime"]);
         // NixOS default unchanged: port forwarding on 127.0.0.1
-        let n = SshCommand::arguments(&crate::testing::config("t1"), &p, SshCommand::DEFAULT_HOST, None, &[]);
+        let n = SshCommand::arguments(&omaflake_core::testing::config("t1"), &p, SshCommand::DEFAULT_HOST, None, &[]);
         assert!(n[1..3] == ["-p", "2230"] && n.last().unwrap().ends_with("@127.0.0.1"));
 
         let vz = backend(&p, "/usr/bin/false");
@@ -963,7 +963,7 @@ pub(crate) mod tests {
         let mut c = mac_config("m1", NetworkMode::None);
         c.microphone = Some(true);
         c.clipboard = Some(false);
-        c.set_volumes(vec![crate::models::VolumeMount::new("m1", None)]);
+        c.set_volumes(vec![omaflake_core::instances::VolumeMount::new("m1", None)]);
         let ip = p.instance("m1");
         let a = vz.runner_arguments(&c, StartOptions::new(DisplayMode::Window), &[]).unwrap();
         let s = |x: &Path| x.to_string_lossy().into_owned();

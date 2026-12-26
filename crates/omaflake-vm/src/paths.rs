@@ -11,9 +11,9 @@ use serde_json::{Map, Value};
 use crate::file_format::write_atomic;
 use crate::packages::{Package, PackageKind};
 use crate::platform::{expand_tilde, home_dir, standardize};
-use crate::recipe_sources::RecipeSource;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_core::vm_err;
 
 /// Data storage (spec §5): by default ~/.omaflake. Deliberately not in Documents/Desktop – those are

@@ -78,7 +78,7 @@ pub(crate) fn recipe_name(ctx: &Ctx, id: &str) -> String {
             Some(d) => format!("{} ({d})", r.display_name),
             None => r.display_name.clone(),
         },
-        None => omaflake_vm::models::RecipeId::name_of_id(id),
+        None => omaflake_core::recipes::RecipeId::name_of_id(id),
     }
 }
 
@@ -327,7 +327,7 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
                 tf!("Displays: %lld", v.displays),
                 v.displays,
                 1,
-                omaflake_vm::models::InstanceConfig::MAX_DISPLAYS,
+                omaflake_core::instances::InstanceConfig::MAX_DISPLAYS,
             )
             .help(Text::new("Each display in a window of its own")),
         );
@@ -347,7 +347,7 @@ fn detail(ctx: &Ctx, v: &Vm) -> VmDetail {
         .iter()
         .find(|r| r.id == v.recipe)
         .map(|r| r.label.clone())
-        .unwrap_or_else(|| omaflake_vm::models::RecipeId::qualified(&v.recipe));
+        .unwrap_or_else(|| omaflake_core::recipes::RecipeId::qualified(&v.recipe));
     info.push(InfoLine::new("Recipe", Text::verbatim(recipe_label)).full(&v.recipe));
     // The credential and the look come with the image (plan B135, B137)
     if let Some(image) = ctx.images.iter().find(|i| i.name == v.image) {
@@ -575,7 +575,7 @@ fn guest_line(s: &AgentStatus) -> Text {
 /// The first `count` words of an omaflake ID ("vm:research:amber-lake-quiet", 1 → "vm:research:amber"; `IDText.short`)
 pub fn short_id(id: &str, count: usize) -> String {
     match id.rfind([':', '@']) {
-        Some(cut) => format!("{}{}", &id[..=cut], omaflake_vm::omaflake_id::OmaflakeId::short(&id[cut + 1..], count)),
+        Some(cut) => format!("{}{}", &id[..=cut], omaflake_core::omaflake_id::OmaflakeId::short(&id[cut + 1..], count)),
         None => id.to_string(),
     }
 }

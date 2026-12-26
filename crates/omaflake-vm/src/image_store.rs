@@ -24,8 +24,6 @@ use crate::file_format::write_atomic;
 use crate::guest_settings::BuildChoice;
 use crate::instance_store::InstanceStore;
 use crate::ipsw_downloader::KeepAwake;
-use crate::models::{RecipeDefaults, RecipeId};
-use crate::omaflake_id::OmaflakeId;
 use crate::packages::{Package, PackageKind};
 use crate::paths::{Paths, Settings};
 use crate::platform::{is_writable, resolve_symlinks};
@@ -38,7 +36,9 @@ use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step, UnreadableFile};
 use omaflake_core::models::GuestKind;
+use omaflake_core::omaflake_id::OmaflakeId;
 use omaflake_core::platform::Platform;
+use omaflake_core::recipes::{RecipeDefaults, RecipeId};
 use omaflake_core::time::Date;
 use omaflake_core::vm_err;
 
@@ -809,8 +809,8 @@ impl ImageStore {
 mod tests {
     use super::*;
     use crate::platform::is_writable;
-    use crate::testing::config;
     use crate::testing::temp_paths;
+    use omaflake_core::testing::config;
 
     fn info(recipe: &str, kind: GuestKind, created: Date) -> ImageInfo {
         let system = if kind == GuestKind::Macos { "aarch64-darwin" } else { "aarch64-linux" };

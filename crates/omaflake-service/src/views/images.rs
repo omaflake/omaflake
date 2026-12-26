@@ -11,11 +11,11 @@ use super::common::*;
 use super::text::tf;
 use super::vms::{kind_badge, recipe_name, unreadable};
 use omaflake_core::models::GuestKind;
+use omaflake_core::recipes::RecipeId;
 use omaflake_core::text::{Arg, Text};
 use omaflake_core::types::{ImageDto, JobDto, JobKind, JobState};
 use omaflake_core::views::common::*;
 use omaflake_vm::guest_choices::GuestChoices;
-use omaflake_vm::models::RecipeId;
 
 // The page's model (plan B192: in omaflake-core); this file builds it
 use omaflake_core::views::images::*;

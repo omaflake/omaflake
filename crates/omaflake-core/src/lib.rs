@@ -15,14 +15,22 @@ pub mod diagnostics;
 pub mod encoding;
 pub mod error;
 pub mod file_format;
+pub mod instances;
 pub mod json;
 pub mod models;
 pub mod networks;
+pub mod omaflake_id;
 pub mod platform;
 pub mod protocol;
+pub mod recipe_sources;
+pub mod recipes;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 pub mod text;
 pub mod time;
 pub mod types;
+pub mod url;
 pub mod views;
+pub mod word_list;
 
 pub use error::{Error, Result};

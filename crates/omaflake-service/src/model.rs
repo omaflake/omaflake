@@ -6,29 +6,31 @@
 //! The functions here read the data folder (`RecipeCache::load`, `Snapshot::read`) or are pure (everything else) and
 //! build the API's types (`View`). The server (server.rs) keeps the results and decides when to read again.
 
+use omaflake_vm::recipe_sources::LocalSource;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use omaflake_core::Result;
 use omaflake_core::file_format::UnreadableFile;
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, VmStatus};
 use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};
+use omaflake_core::omaflake_id::{Lengths, OmaflakeId};
+use omaflake_core::recipe_sources::RecipeSource;
+use omaflake_core::recipes::RecipeRef;
+use omaflake_core::recipes::{RecipeDefaults, RecipeId};
 use omaflake_core::types::*;
 use omaflake_vm::agent_protocol::AgentState;
 use omaflake_vm::backend::Backends;
 use omaflake_vm::image_store::{Image, ImageStore};
 use omaflake_vm::ipsw_downloader::MacOsRelease;
 use omaflake_vm::mac_image_builder::MacImageBuilder;
-use omaflake_vm::models::{InstanceConfig, RecipeDefaults, RecipeId};
-use omaflake_vm::omaflake_id::{Lengths, OmaflakeId};
 use omaflake_vm::paths::{Paths, Settings};
 use omaflake_vm::prerequisites::Prerequisite;
 use omaflake_vm::qemu_runtime::QemuRuntime;
 use omaflake_vm::recipe_parts::recipe_parts;
-use omaflake_vm::recipe_sources::{
-    CatalogRecipe, Installed, RecipeCatalog, RecipeLibrary, RecipeRef, RecipeSource, Version,
-};
+use omaflake_vm::recipe_sources::{CatalogRecipe, Installed, RecipeCatalog, RecipeLibrary, Version};
 use omaflake_vm::vz_backend::VzBackend;
 
 // MARK: Recipes (AppModel.loadRecipes)
@@ -721,7 +723,7 @@ impl View<'_> {
             volumes,
             ephemeral: c.ephemeral,
             ssh_port: (c.kind == GuestKind::Nixos).then_some(c.ssh_port),
-            user: c.guest_user(),
+            user: omaflake_vm::platform::guest_user(c),
             audio: c.sound_on(),
             microphone: c.microphone_on(),
             clipboard: c.clipboard_on(),
@@ -771,8 +773,8 @@ impl View<'_> {
             line,
             path: i.path.to_string_lossy().into_owned(),
             size_bytes: if size { ImageStore::disk_usage(i) } else { None },
-            label: OmaflakeId::image(i, self.snap.lengths.image),
-            omaflake_id: OmaflakeId::image(i, OmaflakeId::LENGTH),
+            label: OmaflakeId::image(&i.name, i.recipe(), self.snap.lengths.image),
+            omaflake_id: OmaflakeId::image(&i.name, i.recipe(), OmaflakeId::LENGTH),
             outdated: self.expected.get(i.recipe()).map(|e| i.info.store_path.as_deref() != Some(e.as_str())),
             look: i.info.look.clone(),
             credential: i.info.credential.clone(),
@@ -925,9 +927,9 @@ mod tests {
     use super::*;
     use omaflake_core::models::NetworkMode;
     use omaflake_core::models::RecipeSourceKind;
+    use omaflake_core::testing::{config, dev_defaults};
     use omaflake_core::time::parse_date;
     use omaflake_vm::image_store::ImageInfo;
-    use omaflake_vm::testing::{config, dev_defaults};
 
     fn image(recipe: &str, source: Option<&str>, name: &str, created: &str, store: &str) -> Image {
         let info = ImageInfo::new(

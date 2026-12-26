@@ -2,8 +2,8 @@
 //! Port of SSHCommand.swift: ssh invocation for an instance – shared by the CLI (`omaf ssh`) and the app
 //! ("Open Terminal").
 
-use crate::models::InstanceConfig;
 use crate::paths::Paths;
+use omaflake_core::instances::InstanceConfig;
 
 /// Swift `enum SSHCommand` (namespace)
 pub enum SshCommand {}
@@ -40,7 +40,7 @@ impl SshCommand {
         args.extend(host_keys);
         // omaflake's own key first (plan B160); ssh tries the user's keys and agent after it
         args.extend(crate::ssh_identity::SshIdentity::new(paths).arguments());
-        args.push(format!("{}@{host}", c.guest_user()));
+        args.push(format!("{}@{host}", crate::platform::guest_user(c)));
         args.extend(command.iter().cloned());
         args
     }
@@ -54,7 +54,7 @@ impl SshCommand {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::config;
+    use omaflake_core::testing::config;
 
     #[test]
     fn arguments_and_shell_line() {

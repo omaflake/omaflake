@@ -13,6 +13,10 @@ readme = "README.md"
 keywords = ["omaflake", "virtual-machine", "nix", "json-rpc"]
 categories = ["virtualization"]
 
+[features]
+# What tests start from (testing.rs): a VM – for the tests of the crates on this one
+testing = []
+
 [dependencies]
 # vm_err!'s keyed errors (plan B125)
 omaflake-macros.workspace = true
@@ -20,6 +24,7 @@ jiff.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true

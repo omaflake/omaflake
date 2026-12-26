@@ -8,11 +8,11 @@ use serde_json::{Value, json};
 use super::Ctx;
 use super::text::tf;
 use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::recipes::RecipeRef;
 use omaflake_core::text::{Arg, Text};
 use omaflake_core::types::{SettingsAnswer, SourceDto};
 use omaflake_core::views::HostOs;
 use omaflake_core::views::common::*;
-use omaflake_vm::recipe_sources::RecipeRef;
 
 // The page's model (plan B192: in omaflake-core); this file builds it
 use omaflake_core::views::settings::*;

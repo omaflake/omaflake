@@ -18,12 +18,12 @@ use std::path::Path;
 
 use crate::Log;
 use crate::instance_store::InstanceStore;
-use crate::models::InstanceConfig;
 use crate::paths::{Paths, Settings};
 use crate::platform::resolve_symlinks;
 use crate::spawn::live_pid;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::vm_err;
 
 /// Swift `enum DataFolder` (namespace)
@@ -123,9 +123,9 @@ impl DataFolder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::config;
     use crate::testing::temp_paths;
     use omaflake_core::models::GuestKind;
+    use omaflake_core::testing::config;
 
     #[test]
     fn moves_own_entries_rewrites_paths_keeps_others() {

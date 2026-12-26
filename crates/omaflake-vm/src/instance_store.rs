@@ -11,8 +11,6 @@ use std::path::{Path, PathBuf};
 
 use crate::file_format::write_atomic;
 use crate::image_store::{Image, ImageStore};
-use crate::models::{InstanceConfig, RecipeDefaults};
-use crate::omaflake_id::OmaflakeId;
 use crate::packages::{Package, PackageKind};
 use crate::paths::{Paths, Settings};
 use crate::platform::standardize;
@@ -22,7 +20,9 @@ use crate::trash::Disposal;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::UnreadableFile;
+use omaflake_core::instances::InstanceConfig;
 use omaflake_core::platform::Platform;
+use omaflake_core::recipes::RecipeDefaults;
 use omaflake_core::vm_err;
 
 #[derive(Debug, Clone)]
@@ -236,7 +236,7 @@ impl InstanceStore {
             ssh_port.unwrap_or_else(|| self.next_ssh_port(&Ports::is_free)),
             omaflake_core::time::now(),
         );
-        config.identity = Some(OmaflakeId::random_words());
+        config.identity = Some(crate::omaflake_id::random_words());
         self.create_disks(&config)?;
         self.save(&config)?;
         Ok(config)
@@ -424,8 +424,9 @@ fn qcow2_size(path: &std::path::Path) -> Option<u64> {
 mod tests {
     use super::*;
     use crate::image_store::ImageInfo;
-    use crate::testing::config;
     use omaflake_core::models::GuestKind;
+    use omaflake_core::omaflake_id::OmaflakeId;
+    use omaflake_core::testing::config;
 
     #[test]
     fn other_architectures_do_not_run_here() {
@@ -608,13 +609,13 @@ mod tests {
         fs::write(&fake, format!("#!/bin/sh\necho \"$@\" >> '{}'\n", log.display())).unwrap();
         fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
         let store = InstanceStore::new(p.clone(), &fake.to_string_lossy());
-        let mut c = crate::models::InstanceConfig::new(
+        let mut c = omaflake_core::instances::InstanceConfig::new(
             "dev",
             "omaflake.nixos.dev",
             "img",
             "/x",
             "aarch64-linux",
-            &crate::models::RecipeDefaults::new(
+            &omaflake_core::recipes::RecipeDefaults::new(
                 GuestKind::Nixos,
                 None,
                 2,
@@ -646,7 +647,7 @@ mod tests {
         let (_t, p) = temp_paths();
         let image = nixos_image(&p, "omaflake.nixos.minimal@a");
         let store = InstanceStore::new(p.clone(), &fake_qemu_img(&p));
-        let c = store.create("v1", "ignored", &image, &crate::testing::dev_defaults(), Some(2300)).unwrap();
+        let c = store.create("v1", "ignored", &image, &omaflake_core::testing::dev_defaults(), Some(2300)).unwrap();
         assert_eq!(c.recipe, "omaflake.nixos.minimal");
         assert_eq!(c.ssh_port, 2300);
         assert!(c.identity.as_deref().is_some_and(|i| OmaflakeId::is_words(i, true)));
@@ -656,7 +657,7 @@ mod tests {
         assert!(args.trim_end().ends_with("100G"), "{args}");
         assert_eq!(fs::metadata(ip.efivars()).unwrap().len(), InstanceStore::EFIVARS_SIZE);
         assert_eq!(
-            store.create("v1", "x", &image, &crate::testing::dev_defaults(), Some(2301)).unwrap_err().code(),
+            store.create("v1", "x", &image, &omaflake_core::testing::dev_defaults(), Some(2301)).unwrap_err().code(),
             Some(codes::EXISTS)
         );
         // reset: fresh state

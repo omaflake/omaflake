@@ -3,7 +3,9 @@
 
 use omaflake_client::models::RecipeSourceKind;
 use omaflake_client::types::SourceAdded;
-use omaflake_vm::{RecipeLibrary, RecipeSource, SourceClient, SourceTokens};
+use omaflake_core::recipe_sources::RecipeSource;
+use omaflake_vm::recipe_sources::LocalSource;
+use omaflake_vm::{RecipeLibrary, SourceClient, SourceTokens};
 use serde_json::json;
 
 use super::service;
