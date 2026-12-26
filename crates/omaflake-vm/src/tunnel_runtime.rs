@@ -42,7 +42,7 @@ pub fn adopt_forwards(store: &InstanceStore, networks: &Networks) -> Result<()> 
 fn running(
     paths: &Paths,
     backends: &Backends,
-) -> (Vec<InstanceConfig>, BTreeMap<String, Vec<crate::agent_protocol::AgentPort>>) {
+) -> (Vec<InstanceConfig>, BTreeMap<String, Vec<omaflake_core::agent_protocol::AgentPort>>) {
     let store = InstanceStore::new(paths.clone(), "qemu-img");
     let mut published = BTreeMap::new();
     let running: Vec<InstanceConfig> = store
@@ -65,7 +65,7 @@ fn running(
 }
 
 /// The forwards `c` opens from its first welcome (its tunnels to other VMs; the core sends relays and changes later)
-pub fn forwards_at_start(paths: &Paths, c: &InstanceConfig) -> Vec<crate::agent_protocol::AgentForward> {
+pub fn forwards_at_start(paths: &Paths, c: &InstanceConfig) -> Vec<omaflake_core::agent_protocol::AgentForward> {
     let networks = Networks::new(paths.clone());
     let _ = adopt_forwards(&InstanceStore::new(paths.clone(), "qemu-img"), &networks);
     let Ok(resolved) = networks.resolve(&published(paths)) else { return vec![] };
@@ -73,7 +73,7 @@ pub fn forwards_at_start(paths: &Paths, c: &InstanceConfig) -> Vec<crate::agent_
 }
 
 /// The published ports of the running Docker VMs (for the pages)
-pub fn published(paths: &Paths) -> BTreeMap<String, Vec<crate::agent_protocol::AgentPort>> {
+pub fn published(paths: &Paths) -> BTreeMap<String, Vec<omaflake_core::agent_protocol::AgentPort>> {
     Backends::new(paths.clone()).map(|b| running(paths, &b).1).unwrap_or_default()
 }
 

@@ -16,6 +16,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::protocol;
+use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::codes;
 use omaflake_core::models::{
     DisplayMode, GuestKind, NetworkMode, PrerequisiteItem, PrerequisiteStatus, RecipeSourceKind, StopResult, VmStatus,
@@ -23,7 +24,6 @@ use omaflake_core::models::{
 use omaflake_core::protocol::RpcError;
 use omaflake_core::time::parse_date;
 use omaflake_core::types::*;
-use omaflake_vm::agent_protocol::AgentState;
 
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("testdata/api")

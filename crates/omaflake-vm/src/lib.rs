@@ -84,10 +84,7 @@ pub type Log<'a> = dyn Fn(&str) + Send + Sync + 'a;
 /// A progress callback: (done, total) bytes or units (Swift `@Sendable (Int64, Int64) -> Void`)
 pub type Progress<'a> = dyn Fn(i64, i64) + Send + Sync + 'a;
 
-pub use agent_protocol::{
-    AgentDecoder, AgentFrame, AgentHello, AgentLink, AgentMessage, AgentProtocol, AgentReassembler, AgentState,
-    AgentStatus, AgentWelcome,
-};
+pub use agent_protocol::AgentLink;
 pub use backend::{Backends, QemuBackend, Readiness, StartOptions, VmBackend};
 pub use build_progress::{BuildLog, BuildProgress, BuildProgressTracker};
 pub use builder_maintenance::{AdminShell, BuilderMaintenance, shell_quote};

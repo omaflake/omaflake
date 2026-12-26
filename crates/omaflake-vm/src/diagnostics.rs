@@ -8,14 +8,15 @@
 //! A switch that is off makes its check `skipped`. Everything outside this process goes through `Probe`, so the logic
 //! is tested with a fake one.
 
+use crate::agent_protocol::AgentStateFile;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::agent_protocol::AgentState;
 use crate::cancellation::Cancellation;
 use crate::paths::Paths;
+use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{GuestKind, NetworkMode};
 
@@ -171,7 +172,7 @@ impl Probe for LiveProbe {
         control_request(
             &relay_socket(&self.paths, &self.config),
             request,
-            crate::agent_protocol::AgentProtocol::DIAGNOSE_TIMEOUT + Duration::from_secs(5),
+            omaflake_core::agent_protocol::AgentProtocol::DIAGNOSE_TIMEOUT + Duration::from_secs(5),
         )
     }
 
@@ -823,7 +824,7 @@ mod tests {
     }
 
     fn ready_state(features: &[&str]) -> AgentState {
-        let hello: crate::agent_protocol::AgentHello = serde_json::from_value(json!({
+        let hello: omaflake_core::agent_protocol::AgentHello = serde_json::from_value(json!({
             "agent": "0.4.0", "protocol": {"min": 1, "max": 1}, "os": "linux", "osName": "NixOS",
             "features": features,
         }))

@@ -21,7 +21,8 @@ use serde_json::{Value, json};
 
 use super::midi::MidiHost;
 use crate::Log;
-use crate::agent_protocol::{AgentForward, AgentProtocol, AgentRelay, AgentSender, DiagnoseRelay, TunnelHandle};
+use crate::agent_protocol::{AgentSender, DiagnoseRelay, TunnelHandle};
+use omaflake_core::agent_protocol::{AgentForward, AgentProtocol, AgentRelay};
 
 /// The commands the control socket knows
 pub const COMMANDS: [&str; 4] = ["status", "diagnose", "midi", "tunnels"];

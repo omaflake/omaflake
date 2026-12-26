@@ -24,7 +24,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::Log;
-use crate::agent_protocol::{AgentMessage, AgentProtocol, AgentSender};
+use crate::agent_protocol::AgentSender;
+use omaflake_core::agent_protocol::{AgentMessage, AgentProtocol};
 
 pub const TEXT: &str = "text/plain;charset=utf-8";
 pub const PNG: &str = "image/png";

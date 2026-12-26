@@ -219,7 +219,7 @@ fn bridge(a: &Bridge) -> Outcome {
             .forwards
             .iter()
             .map(|f| {
-                omaflake_vm::agent_protocol::AgentForward::parse(f)
+                omaflake_core::agent_protocol::AgentForward::parse(f)
                     .ok_or_else(|| Error::new(format!("--forward {f}: <port>=<address>:<port>")))
             })
             .collect::<Result<_, _>>()?,

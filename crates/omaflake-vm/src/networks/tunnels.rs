@@ -14,7 +14,7 @@ use omaflake_core::networks::{AUTO, HOST, Network, Tunnel};
 use serde::Serialize;
 
 use super::Networks;
-use crate::agent_protocol::{AgentForward, AgentPort, AgentRelay};
+use omaflake_core::agent_protocol::{AgentForward, AgentPort, AgentRelay};
 use omaflake_core::error::Result;
 use omaflake_core::{codes, vm_err};
 

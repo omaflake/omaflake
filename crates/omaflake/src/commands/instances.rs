@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use omaflake_client::models::{DisplayMode, GuestKind, NetworkMode, PrerequisiteStatus, VmStatus};
 use omaflake_client::types::{DataMoveResult, RecipeSettings, StopAnswer};
 use omaflake_core::Error;
+use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::omaflake_id::OmaflakeId;
 use omaflake_core::recipes::{RecipeDefaults, RecipeId};
@@ -20,7 +21,7 @@ use omaflake_vm::guest_choices::GuestChoices;
 use omaflake_vm::linux_builder::LinuxBuilder;
 use omaflake_vm::qemu_command::{Accel, GlBackend};
 use omaflake_vm::volumes::Volumes;
-use omaflake_vm::{AgentState, GuestSettings, MacOsRelease, Paths, Prerequisite, Prerequisites, VmBackend};
+use omaflake_vm::{GuestSettings, MacOsRelease, Paths, Prerequisite, Prerequisites, VmBackend};
 use serde_json::json;
 
 use super::service;
@@ -1171,8 +1172,7 @@ pub fn builder_repair(force: bool) -> Outcome {
 mod tests {
     use super::*;
     use omaflake_client::models::PrerequisiteItem;
-    use omaflake_vm::agent_protocol::{AgentAddress, AgentDisk, AgentMemory, ProtocolRange};
-    use omaflake_vm::{AgentHello, AgentStatus};
+    use omaflake_core::agent_protocol::{AgentAddress, AgentDisk, AgentHello, AgentMemory, AgentStatus, ProtocolRange};
 
     /// `omaf new -r` finds an imported image's recipe by its name, kind/name or author/kind/name
     #[test]
@@ -1338,10 +1338,10 @@ mod tests {
             goodbye_at: None,
             problem: None,
             features: None,
-            midi: Some(omaflake_vm::agent_protocol::AgentMidiState {
+            midi: Some(omaflake_core::agent_protocol::AgentMidiState {
                 endpoints: 4,
                 failed: vec!["Piano".into()],
-                round_trip_ms: Some(omaflake_vm::agent_protocol::RoundTrip {
+                round_trip_ms: Some(omaflake_core::agent_protocol::RoundTrip {
                     min: 0.2,
                     median: 0.31,
                     max: 1.5,

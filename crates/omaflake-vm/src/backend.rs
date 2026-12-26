@@ -7,7 +7,6 @@
 
 use std::time::Duration;
 
-use crate::agent_protocol::AgentState;
 use crate::image_store::Image;
 use crate::instance_store::InstanceStore;
 use crate::paths::Paths;
@@ -16,6 +15,7 @@ use crate::qemu_runtime::QemuRuntime;
 use crate::spawn::Pid;
 use crate::ssh_command::SshCommand;
 use crate::vz_backend::VzBackend;
+use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::error::{Error, Result};
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};

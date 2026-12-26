@@ -10,6 +10,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod agent_protocol;
 pub mod catalog;
 pub mod codes;
 pub mod composition;

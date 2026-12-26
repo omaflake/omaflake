@@ -48,7 +48,7 @@ pub struct BridgeOptions {
     /// The control socket (`--control`, plan B162): the core's diagnosis and MIDI state go through it
     pub control: Option<PathBuf>,
     /// Ports of other VMs on the guest's localhost (`--forward`, plan B180)
-    pub forwards: Vec<crate::agent_protocol::AgentForward>,
+    pub forwards: Vec<omaflake_core::agent_protocol::AgentForward>,
 }
 
 /// The Mac side's host name in the welcome, as Bridge.swift sends it
@@ -242,7 +242,10 @@ mod tests {
     use super::camera::TestPattern;
     use super::clipboard::tests::FakeClipboard;
     use super::*;
-    use crate::agent_protocol::{AgentDecoder, AgentFrame, AgentMessage, AgentProtocol, AgentReassembler, AgentState};
+    use crate::agent_protocol::AgentStateFile;
+    use omaflake_core::agent_protocol::{
+        AgentDecoder, AgentFrame, AgentMessage, AgentProtocol, AgentReassembler, AgentState,
+    };
     use std::io::{Read, Write};
 
     /// The guest's end of the agent port
@@ -412,7 +415,7 @@ mod tests {
     /// A host MIDI system that lists one keyboard and keeps what the guest played
     #[derive(Default)]
     struct FakeMidi {
-        played: Mutex<Vec<crate::agent_protocol::MidiRecord>>,
+        played: Mutex<Vec<omaflake_core::agent_protocol::MidiRecord>>,
     }
 
     impl MidiHost for FakeMidi {
@@ -421,19 +424,23 @@ mod tests {
                 {"id": 0x1401, "direction": "in", "name": "Keystation: MIDI 1", "protocol": 1}
             ]});
             sender.send(AgentMessage::MidiEndpoints, list.to_string().as_bytes());
-            let note =
-                crate::agent_protocol::MidiRecord { id: 0x1401, protocol: 1, time: Some(5), words: vec![0x2090_3C64] };
+            let note = omaflake_core::agent_protocol::MidiRecord {
+                id: 0x1401,
+                protocol: 1,
+                time: Some(5),
+                words: vec![0x2090_3C64],
+            };
             sender.send_midi(&[note]);
         }
 
-        fn deliver(&self, records: Vec<crate::agent_protocol::MidiRecord>) {
+        fn deliver(&self, records: Vec<omaflake_core::agent_protocol::MidiRecord>) {
             self.played.lock().unwrap().extend(records);
         }
     }
 
     #[test]
     fn midi_both_ways_with_round_trip() {
-        use crate::agent_protocol::MidiRecord;
+        use omaflake_core::agent_protocol::MidiRecord;
         let fake = Arc::new(FakeMidi::default());
         let (mut guest, _t, state, _dir) = start_with(None, None, Some(fake.clone()));
         guest.send(AgentMessage::Hello, hello(&["status", "midi"]));

@@ -7,7 +7,7 @@
 //! 4:3 camera looks stretched; OPEN whether to letterbox instead). YUYV and NV12 are passed on in the colour space
 //! the camera uses (webcams mostly BT.601) while the guest's device says Rec. 709 – a slight hue shift, accepted.
 
-use crate::agent_protocol::AgentProtocol;
+use omaflake_core::agent_protocol::AgentProtocol;
 
 pub const WIDTH: usize = 1280;
 pub const HEIGHT: usize = 720;

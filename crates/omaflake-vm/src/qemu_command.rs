@@ -8,10 +8,10 @@
 //! in Cocoa windows on CoreAudio (`Target::MAC`, the arguments the Swift code wrote); a Linux host runs guests of its
 //! own architecture with KVM – TCG when /dev/kvm cannot be used – in GTK windows on PipeWire or PulseAudio. Everything
 //! else (disk, network, share, agent ports, QMP, serial log) is the same on every host.
-use crate::agent_protocol::AgentProtocol;
 use crate::networks::Attachment;
 use crate::networks::packets::mac_text;
 use crate::paths::InstancePaths;
+use omaflake_core::agent_protocol::AgentProtocol;
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, NetworkMode};
 use serde::Deserialize;

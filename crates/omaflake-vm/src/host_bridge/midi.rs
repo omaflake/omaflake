@@ -26,7 +26,8 @@
 //! stamps, the queue's time base against CLOCK_MONOTONIC, scheduled delivery, UMP clients with conversion off, the UMP
 //! endpoint and block info, and the manufacturer id's byte order.
 
-use crate::agent_protocol::{AgentSender, MidiEndpointInfo, MidiRecord, UmpBlockInfo, UmpEndpointInfo};
+use crate::agent_protocol::AgentSender;
+use omaflake_core::agent_protocol::{MidiEndpointInfo, MidiRecord, UmpBlockInfo, UmpEndpointInfo};
 
 /// What the bridge needs of a host's MIDI system (the ALSA one, or a fake in tests)
 pub trait MidiHost: Send + Sync {
@@ -646,7 +647,8 @@ pub use alsa::{AlsaMidi, start};
 mod alsa {
     use super::*;
     use crate::Log;
-    use crate::agent_protocol::{AgentMessage, ClockMapper, monotonic_ns};
+    use crate::agent_protocol::monotonic_ns;
+    use omaflake_core::agent_protocol::{AgentMessage, ClockMapper};
     use std::collections::HashMap;
     use std::ffi::{CStr, CString, c_char, c_int, c_short, c_uint, c_void};
     use std::sync::{Arc, Mutex};

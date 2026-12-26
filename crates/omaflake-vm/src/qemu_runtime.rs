@@ -20,6 +20,7 @@
 //! x86_64's variable store is a copy of the firmware's template (a blank one does not boot OVMF). No Dock icon; the
 //! bridge for the agent's report, clipboard and camera is `omaf bridge` instead of omaf-runner's (plan B126).
 
+use crate::agent_protocol::AgentStateFile;
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::os::fd::AsRawFd;
@@ -30,7 +31,6 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::Value;
 
-use crate::agent_protocol::AgentState;
 use crate::backend::Readiness;
 use crate::instance_store::InstanceStore;
 use crate::nix_gl;
@@ -45,6 +45,7 @@ use crate::sockets::{self, Ports};
 use crate::spawn::{Pid, is_alive, live_pid, reap_if_exited, send_signal, spawn_detached, wait_for_exit};
 use crate::ssh_command::SshCommand;
 use crate::vz_backend::VzBackend;
+use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::error::{Error, IoContext, Result, os_text};
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
@@ -338,7 +339,7 @@ impl QemuRuntime {
         clipboard: bool,
         camera: bool,
         midi: Option<&str>,
-        forwards: &[crate::agent_protocol::AgentForward],
+        forwards: &[omaflake_core::agent_protocol::AgentForward],
     ) {
         let program =
             if cfg!(target_os = "linux") { Self::locate_omaf() } else { VzBackend::locate_runner(&self.paths).ok() };
@@ -694,6 +695,7 @@ fn bridge_arguments(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::agent_protocol::AgentStateFile;
     use crate::testing::temp_paths;
     use std::time::Instant;
 

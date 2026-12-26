@@ -11,8 +11,9 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use crate::Log;
-use crate::agent_protocol::{AgentMessage, AgentProtocol, AgentSender, CameraRequest};
+use crate::agent_protocol::{AgentSender, CameraRequest};
 use crate::host_bridge::convert::{FRAME_BYTES, HEIGHT, WIDTH};
+use omaflake_core::agent_protocol::{AgentMessage, AgentProtocol};
 
 /// Without a credit for this long while frames are waiting, the guest stopped reading: the camera goes off
 pub const CREDIT_TIMEOUT: Duration = Duration::from_secs(2);

@@ -15,11 +15,11 @@
 //! `.build/{debug,release}/omaf-runner`. `start` is split into checks and `run_runner` (spawn and wait) so the latter
 //! can be tested with a stand-in runner.
 
+use crate::agent_protocol::AgentStateFile;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use crate::agent_protocol::AgentState;
 use crate::backend::{StartOptions, VmBackend};
 use crate::image_store::Image;
 use crate::instance_store::InstanceStore;
@@ -32,6 +32,7 @@ use crate::sockets::{self, Ports};
 use crate::spawn::{self, Pid};
 use crate::ssh_command::SshCommand;
 use crate::trash::Disposal;
+use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::error::{Error, Result};
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};

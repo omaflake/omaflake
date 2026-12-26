@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use omaflake_core::Result;
+use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::catalog::{CatalogRecipe, RecipeCatalog};
 use omaflake_core::file_format::UnreadableFile;
 use omaflake_core::instances::InstanceConfig;
@@ -20,7 +21,6 @@ use omaflake_core::omaflake_id::{Lengths, OmaflakeId};
 use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_core::recipes::{RecipeDefaults, RecipeId, RecipeRef};
 use omaflake_core::types::*;
-use omaflake_vm::agent_protocol::AgentState;
 use omaflake_vm::backend::Backends;
 use omaflake_vm::image_store::{Image, ImageStore};
 use omaflake_vm::ipsw_downloader::MacOsRelease;
