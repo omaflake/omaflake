@@ -13,7 +13,6 @@
 //! - OPEN: whether `POST /orgs/<org>/actions/runners/registration-token` takes a GitHub App's user access token (the
 //!   docs do not say; the first real sign-in shows it).
 
-use crate::file_format::FormatFiles;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -22,15 +21,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::cancellation::Cancellation;
-use crate::file_format::write_atomic;
+use crate::file_format::{FormatFiles, write_atomic};
 use crate::paths::Paths;
 use crate::source_tokens::Tokens;
-use omaflake_core::codes;
 use omaflake_core::error::Result;
 use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::github::{check_org, runner_name};
 use omaflake_core::time::Date;
 use omaflake_core::types::{GithubOrgDto, GithubPendingDto, GithubStatusDto};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// omaflake's GitHub App's client ID – public, not a secret (the app "omaflake" of the organisation omaflake, created
 /// 2026-12-16, plan B212); `OMAFLAKE_GITHUB_CLIENT_ID` sets another one for development.
@@ -48,8 +47,6 @@ pub const ACCOUNT: &str = "github-app";
 const LABEL: &str = "omaflake – GitHub sign-in";
 /// A token this close to its end is refreshed first
 const REFRESH_BEFORE: i64 = 300;
-/// The most runners per organisation a VM gets (the form's limit)
-pub const MAX_RUNNERS: i64 = 8;
 
 /// The client ID in use: `OMAFLAKE_GITHUB_CLIENT_ID`, else `CLIENT_ID`; None while there is none
 pub fn client_id() -> Option<String> {
@@ -501,22 +498,6 @@ impl Github {
     }
 }
 
-/// An organisation's name as GitHub allows it (letters, digits, "-") – it goes into a URL path
-pub fn check_org(org: &str) -> Result<()> {
-    let ok = !org.is_empty()
-        && org.len() <= 39
-        && org.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-        && !org.starts_with('-');
-    if ok { Ok(()) } else { Err(vm_err!("Not a GitHub organisation: {}", org)) }
-}
-
-/// The runners' names: `<vm>@<host>-<org>` for the first, `-<n>` after it for the others (the guest's
-/// `github-runner-setup` names them so)
-pub fn runner_name(vm: &str, host: &str, org: &str, n: usize) -> String {
-    let base = if host.is_empty() { format!("{vm}-{org}") } else { format!("{vm}@{host}-{org}") };
-    if n <= 1 { base } else { format!("{base}-{n}") }
-}
-
 /// Is `name` one of the runners `runner_name` gives the VM for the organisation?
 pub fn is_runner_of(name: &str, vm: &str, host: &str, org: &str) -> bool {
     let base = runner_name(vm, host, org, 1);
@@ -601,16 +582,12 @@ mod tests {
 
     #[test]
     fn names_of_runners() {
-        assert_eq!(runner_name("ci", "mac", "falkoss", 1), "ci@mac-falkoss");
-        assert_eq!(runner_name("ci", "mac", "falkoss", 3), "ci@mac-falkoss-3");
         assert!(is_runner_of("ci@mac-falkoss", "ci", "mac", "falkoss"));
         assert!(is_runner_of("CI@Mac-falkoss-2", "ci", "mac", "falkoss"));
         assert!(!is_runner_of("ci@mac-falkoss-x", "ci", "mac", "falkoss"));
         assert!(!is_runner_of("ci@mac-falkoss2", "ci", "mac", "falkoss"));
         assert!(!is_runner_of("ci2@mac-falkoss", "ci", "mac", "falkoss"));
         assert_eq!(short_host("my-mac.local"), "my-mac");
-        assert!(check_org("falk-oss").is_ok());
-        assert!(check_org("a/b").is_err() && check_org("").is_err() && check_org("-x").is_err());
     }
 
     #[test]

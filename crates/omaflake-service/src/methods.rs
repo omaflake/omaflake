@@ -2,9 +2,8 @@
 //! The methods of docs/api.md §7: params, the core calls (as the app's AppModel made them) and the answers.
 //! Secrets (`password`, `token`) are never logged and kept only as long as the work needs them (api.md §8).
 
-use omaflake_core::vm_err;
+use omaflake_vm::module_fields::SetupFile;
 use omaflake_vm::needed_files::LocalFile;
-use omaflake_vm::recipe_sources::LocalSource;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -18,7 +17,6 @@ use super::jobs::{JobCtx, JobSpec};
 use super::model::{self, catalog_dto, source_dto};
 use super::protocol::{params, params_map};
 use super::server::{Answer, Reply, Server, lock};
-use omaflake_core::codes;
 use omaflake_core::error::Error;
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, StopResult, VmStatus};
@@ -28,6 +26,7 @@ use omaflake_core::protocol::RpcError;
 use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_core::recipes::{RecipeDefaults, RecipeId};
 use omaflake_core::types::*;
+use omaflake_core::{codes, vm_err};
 use omaflake_vm::backend::{Readiness, StartOptions};
 use omaflake_vm::build_progress::BuildLog;
 use omaflake_vm::builder_health::{BuilderHealth, Trust};
@@ -48,7 +47,7 @@ use omaflake_vm::platform;
 use omaflake_vm::prerequisites::Prerequisites;
 use omaflake_vm::qemu_command::GlBackend;
 use omaflake_vm::qemu_runtime::{InstanceLock, QemuRuntime, tail};
-use omaflake_vm::recipe_sources::{RecipeLibrary, SourceClient, SourceTokens};
+use omaflake_vm::recipe_sources::{LocalSource, RecipeLibrary, SourceClient, SourceTokens};
 use omaflake_vm::transfer::{Conflict, Transfer};
 use omaflake_vm::update_check::UpdateCheck;
 use omaflake_vm::vz_backend::VzBackend;
@@ -468,13 +467,13 @@ impl Server {
                     name: p.name,
                     platform: GuestKind::parse(&p.platform),
                     description: p.description,
-                    modules: p.modules.iter().map(|m| omaflake_vm::composition::PartRef::new(m)).collect(),
-                    look: p.look.filter(|l| !l.is_empty()).map(|l| omaflake_vm::composition::PartRef::new(&l)),
+                    modules: p.modules.iter().map(|m| omaflake_core::composition::PartRef::new(m)).collect(),
+                    look: p.look.filter(|l| !l.is_empty()).map(|l| omaflake_core::composition::PartRef::new(&l)),
                     keymaps: p
                         .keymaps
                         .iter()
                         .filter(|k| !k.is_empty())
-                        .map(|k| omaflake_vm::composition::PartRef::new(k))
+                        .map(|k| omaflake_core::composition::PartRef::new(k))
                         .collect(),
                     requirements: p.requirements,
                     vm: p.vm,
@@ -967,12 +966,12 @@ impl Server {
         // Its modules' fields (plan B206): checked before anything is created, every required one given
         let modules = self.fields_of_image(&p.image)?;
         let fields =
-            omaflake_vm::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Create, FieldWhen::Always])
+            omaflake_core::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Create, FieldWhen::Always])
                 .map_err(err)?;
         let missing: Vec<String> = modules
             .iter()
             .flat_map(|m| {
-                let st = omaflake_vm::module_fields::ModuleState {
+                let st = omaflake_core::module_fields::ModuleState {
                     values: fields.get(&m.reference).cloned().unwrap_or_default(),
                     secrets: fields
                         .get(&m.reference)
@@ -986,7 +985,7 @@ impl Server {
                     ..Default::default()
                 };
                 let vm_fields: Vec<_> = m.fields.iter().filter(|f| f.when != FieldWhen::Build).cloned().collect();
-                omaflake_vm::module_fields::missing(&vm_fields, &st)
+                omaflake_core::module_fields::missing(&vm_fields, &st)
                     .into_iter()
                     .map(|n| {
                         format!(
@@ -1199,7 +1198,7 @@ impl Server {
                 backend.remove(&c)
             } else {
                 backend.reset(&c)?;
-                omaflake_vm::module_fields::SetupState::forget_applied(&backends.store.paths.instance_dir(name))
+                omaflake_core::module_fields::SetupState::forget_applied(&backends.store.paths.instance_dir(name))
             }
         })?;
         if !runner_orgs.is_empty() {
@@ -1268,7 +1267,7 @@ impl Server {
             let image = ImageStore::new(paths.clone()).image(&target)?;
             backend.upgrade(&c, &image)?;
             // A fresh disk: it has none of its modules' values any more (plan B206)
-            omaflake_vm::module_fields::SetupState::forget_applied(&paths.instance_dir(&p.name))?;
+            omaflake_core::module_fields::SetupState::forget_applied(&paths.instance_dir(&p.name))?;
             // A fresh disk from the new image: its own system runs
             let mut c = backends.store.load(&p.name)?;
             c.system_image = None;
@@ -1476,7 +1475,7 @@ impl Server {
         let recipes = self.recipes().map_err(err)?;
         let modules = recipes.fields_for(&vm.recipe, || model::kept_fields(&self.paths(), &vm.image));
         let fields =
-            omaflake_vm::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Always]).map_err(err)?;
+            omaflake_core::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Always]).map_err(err)?;
         for (module, names) in &p.clear {
             let m = modules.iter().find(|m| &m.reference == module);
             if let Some(n) = names
@@ -1888,7 +1887,7 @@ impl Server {
         // Its modules' build fields (plan B206): checked, built into the image with it
         let modules: Vec<_> = parts.map(|x| x.fields.clone()).unwrap_or_default();
         choice.fields =
-            omaflake_vm::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Build]).map_err(err)?;
+            omaflake_core::module_fields::check_values(&modules, &p.fields, &[FieldWhen::Build]).map_err(err)?;
         // macOS: the base's credential and its stored password – nobody types one (plan B139)
         let mut password = None;
         let mut mac_base = None;
@@ -2533,7 +2532,7 @@ impl Server {
                 ),
             });
         }
-        let offered_module = |m: &omaflake_vm::modules::CatalogModule, s: &RecipeSource| PartDto {
+        let offered_module = |m: &omaflake_core::modules::CatalogModule, s: &RecipeSource| PartDto {
             id: m.id.clone(),
             reference: m.reference(),
             kind: "module".into(),
@@ -2565,7 +2564,7 @@ impl Server {
                 m.signature.as_deref(),
             ),
         };
-        let offered_keymap = |k: &omaflake_vm::keymaps::CatalogKeymap, s: &RecipeSource| PartDto {
+        let offered_keymap = |k: &omaflake_core::keymaps::CatalogKeymap, s: &RecipeSource| PartDto {
             id: k.id.clone(),
             reference: format!("{}/{}", k.author, k.name),
             kind: "keymap".into(),
@@ -2901,7 +2900,7 @@ impl Server {
                     let base = RecipeId::base(&recipe).to_string();
                     library.available(&settings).into_iter().find(|a| RecipeId::base(&a.id) == base).map(|a| a.folder)
                 });
-                if let Some(spec) = folder.and_then(|f| omaflake_vm::composition::RecipeSpec::read(&f).ok()) {
+                if let Some(spec) = folder.and_then(|f| omaflake_vm::recipe_sources::read_spec(&f).ok()) {
                     s.install_parts(&spec, ctx)?;
                 }
                 result(InstallResult { installed: written })
@@ -2926,7 +2925,7 @@ impl Server {
             .ok()
             .and_then(|r| r.folders.get(id).cloned())
             .ok_or_else(|| RpcError::from(vm_err!(codes::NOT_FOUND, "{} is not here", RecipeId::qualified(id))))?;
-        let spec = omaflake_vm::composition::RecipeSpec::read(&folder).map_err(err)?;
+        let spec = omaflake_vm::recipe_sources::read_spec(&folder).map_err(err)?;
         let s = self.clone();
         let mut spec_job = JobSpec::new(
             JobKind::RecipeInstall,
@@ -2971,7 +2970,7 @@ impl Server {
     /// Installs the parts `spec` needs that are not here from the sources' catalogs (`parts::install_recipe_parts`)
     pub(crate) fn install_parts(
         &self,
-        spec: &omaflake_vm::composition::RecipeSpec,
+        spec: &omaflake_core::composition::RecipeSpec,
         ctx: &JobCtx,
     ) -> omaflake_core::Result<Vec<String>> {
         omaflake_vm::parts::install_recipe_parts(&self.paths(), spec, &self.part_catalogs(), &mut |line| ctx.log(line))
@@ -4633,7 +4632,7 @@ struct SaveKeymapParams {
     #[serde(default)]
     description: String,
     #[serde(default)]
-    keys: omaflake_vm::keymaps::Keys,
+    keys: omaflake_core::keymaps::Keys,
     /// The set edited ("vim"): renamed, its old folder goes
     #[serde(default)]
     previous: Option<String>,
@@ -4949,7 +4948,7 @@ struct AssignParams {
 }
 
 /// A key binding set's keys as one list: "<module> <action>" → key
-fn keys_of(keys: &omaflake_vm::keymaps::Keys) -> BTreeMap<String, String> {
+fn keys_of(keys: &omaflake_core::keymaps::Keys) -> BTreeMap<String, String> {
     keys.iter()
         .flat_map(|(m, a)| a.iter().map(move |(action, key)| (format!("{m} {action}"), key.describe())))
         .collect()

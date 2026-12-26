@@ -15,7 +15,6 @@ pub mod builder_maintenance;
 pub mod cancellation;
 pub mod catalog_template;
 pub mod cli_link;
-pub mod composition;
 pub mod credentials;
 pub mod data_folder;
 pub mod diagnostics;

@@ -16,12 +16,11 @@ use crate::qemu_runtime::QemuRuntime;
 use crate::spawn::Pid;
 use crate::ssh_command::SshCommand;
 use crate::vz_backend::VzBackend;
-use omaflake_core::codes;
 use omaflake_core::error::{Error, Result};
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
 use omaflake_core::recipes::RecipeDefaults;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// Options for `start`; `gl` only matters for QEMU windows with 3D.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

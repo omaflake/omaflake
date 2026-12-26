@@ -8,7 +8,6 @@
 //! the logic here is tested with fake work. The work runs on its own thread and gets a `JobCtx` for log lines,
 //! progress and its `Cancellation`.
 
-use omaflake_core::vm_err;
 use std::collections::VecDeque;
 use std::fs::File;
 use std::io::Write;
@@ -22,10 +21,10 @@ use omaflake_core::time::Date;
 use serde_json::Value;
 
 use super::events::{Events, Topic};
-use omaflake_core::codes;
 use omaflake_core::error::Result;
 use omaflake_core::models::GuestKind;
 use omaflake_core::types::{JobChanged, JobDto, JobKind, JobLines, JobLog, JobProgress, JobState};
+use omaflake_core::{codes, vm_err};
 use omaflake_vm::build_progress::BuildProgressTracker;
 use omaflake_vm::cancellation::Cancellation;
 use omaflake_vm::{Log, Progress};

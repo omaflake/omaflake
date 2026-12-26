@@ -32,7 +32,6 @@ use crate::recipe_sources::RecipeLibrary;
 use crate::shell::{RunOptions, Shell, ShellResult, StreamOptions};
 use crate::spawn::Pid;
 use crate::trash::Disposal;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step, UnreadableFile};
 use omaflake_core::models::GuestKind;
@@ -40,7 +39,7 @@ use omaflake_core::omaflake_id::OmaflakeId;
 use omaflake_core::platform::Platform;
 use omaflake_core::recipes::{RecipeDefaults, RecipeId};
 use omaflake_core::time::Date;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// image.json, schema `image` (plan B114). 0 → 1: "flavor" became "recipe" (plan B92), `system` added – every
 /// image before it was built on a Mac with Apple silicon

@@ -10,10 +10,10 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::text::tf;
+use omaflake_core::module_fields::{field_of, value_key};
 use omaflake_core::text::Text;
 use omaflake_core::types::{FieldType, ModuleFieldDto};
 use omaflake_core::views::common::*;
-use omaflake_vm::module_fields::{field_of, value_key};
 
 /// What a secret field knows besides what was typed: one is kept for the VM, or its command took one before
 #[derive(Debug, Clone, Copy, Default)]
@@ -127,7 +127,7 @@ pub(crate) fn runner_fields(
     let key = value_key(module, &f.name);
     let title = f.title_in(language);
     let had: Vec<GithubRunnerRow> =
-        current.and_then(|v| omaflake_vm::module_fields::runner_rows(v).ok()).unwrap_or_default();
+        current.and_then(|v| omaflake_core::module_fields::runner_rows(v).ok()).unwrap_or_default();
     let gh = &ctx.github;
     if gh.login.is_none() && had.is_empty() {
         let note = if gh.available {
@@ -158,13 +158,13 @@ pub(crate) fn runner_fields(
             Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
             _ => before.map(|r| r.count).unwrap_or(0),
         }
-        .clamp(0, omaflake_vm::github::MAX_RUNNERS);
+        .clamp(0, omaflake_core::github::MAX_RUNNERS);
         let group = match typed.get(&group_key).and_then(Value::as_str) {
             Some(g) => Some(g.to_string()).filter(|g| !g.is_empty() && g != "Default"),
             None => before.and_then(|r| r.group.clone()),
         };
         let mut n = Field::new(&count_key, FieldKind::Number, tf!("%@ – runners in %@", title, org), json!(count))
-            .range(0, omaflake_vm::github::MAX_RUNNERS, 1)
+            .range(0, omaflake_core::github::MAX_RUNNERS, 1)
             .value_param(&count_key);
         if !gh.orgs.iter().any(|o| o.login.eq_ignore_ascii_case(org)) {
             n.help = Some(Text::new("omaflake's GitHub App is no longer installed there – its runners can only go"));

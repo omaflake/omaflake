@@ -14,7 +14,6 @@
 //! - It ends when asked (`service.restart`, once no job runs), when the data folder moved (its socket moved along),
 //!   and with `idle_exit` when no client was connected and no job ran for that long.
 
-use omaflake_core::vm_err;
 use std::collections::HashMap;
 use std::io::BufReader;
 use std::os::fd::AsRawFd;
@@ -30,8 +29,8 @@ use serde_json::Value;
 use super::protocol;
 use super::server::{Server, lock};
 use super::stdio::{self, Writer};
-use omaflake_core::codes;
 use omaflake_core::error::Error;
+use omaflake_core::{codes, vm_err};
 use omaflake_vm::paths::Paths;
 use omaflake_vm::qemu_runtime::FileLock;
 use omaflake_vm::sockets::MAX_SOCKET_PATH;

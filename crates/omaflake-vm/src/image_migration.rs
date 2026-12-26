@@ -25,8 +25,7 @@ use crate::trash::Disposal;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::models::GuestKind;
 use omaflake_core::omaflake_id::OmaflakeId;
-use omaflake_core::recipes::RecipeId;
-use omaflake_core::recipes::RecipeRef;
+use omaflake_core::recipes::{RecipeId, RecipeRef};
 use omaflake_core::time::Date;
 
 /// Entry names of a folder (empty when it cannot be read), sorted – Swift's `contentsOfDirectory` order is unspecified

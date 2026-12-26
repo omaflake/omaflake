@@ -14,7 +14,6 @@
 //! copied into catalog.json as the entry's `signature` (catalog v6); installed, the same file beside the installed
 //! folder; in a local folder source, beside the part's folder.
 
-use crate::file_format::FormatFiles;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -22,12 +21,11 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256, Sha512};
 
-use crate::file_format::write_atomic;
+use crate::file_format::{FormatFiles, write_atomic};
 use crate::paths::Paths;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// The namespace signatures are made in (`ssh-keygen -Y sign -n omaflake`)
 pub const NAMESPACE: &str = "omaflake";

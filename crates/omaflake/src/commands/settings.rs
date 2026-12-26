@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use omaflake_client::codes;
 use omaflake_client::types::{FieldType, FieldWhen, JobState, ModuleFieldDto, ModuleFieldsDto, RecipeList, Vm};
 use omaflake_core::Error;
-use omaflake_vm::module_fields::find_field;
+use omaflake_core::module_fields::find_field;
 
 use super::service;
 use crate::util::{Outcome, pad, read_line};

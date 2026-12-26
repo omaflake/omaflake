@@ -12,14 +12,13 @@ use serde_json::{Value, json};
 
 use super::jobs::{JobCtx, JobSpec};
 use super::server::{Answer, Reply, Server, lock};
-use omaflake_core::codes;
 use omaflake_core::diagnostics::{CheckResult, CheckStatus};
 use omaflake_core::models::VmStatus;
 use omaflake_core::protocol::RpcError;
 use omaflake_core::types::JobKind;
 use omaflake_core::views::PageRef;
 use omaflake_core::views::diagnostics::DiagnosisRecord;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 use omaflake_vm::backend::Backends;
 use omaflake_vm::diagnostics::{self, Diagnosis, LiveProbe};
 use omaflake_vm::paths::Paths;

@@ -33,20 +33,20 @@ pub fn recipe_parts(
     folders
         .iter()
         .filter_map(|(id, folder)| {
-            let spec = crate::composition::RecipeSpec::read(folder).ok()?;
+            let spec = crate::recipe_sources::read_spec(folder).ok()?;
             Some((id.clone(), parts_dto(&spec, &modules, &keymaps, &looks, &capabilities)))
         })
         .collect()
 }
 
 pub fn parts_dto(
-    spec: &crate::composition::RecipeSpec,
-    modules: &[crate::modules::Module],
-    keymaps: &[crate::keymaps::Keymap],
+    spec: &omaflake_core::composition::RecipeSpec,
+    modules: &[omaflake_core::modules::Module],
+    keymaps: &[omaflake_core::keymaps::Keymap],
     looks: &[crate::looks::Look],
-    capabilities: &BTreeMap<String, crate::modules::Capability>,
+    capabilities: &BTreeMap<String, omaflake_core::modules::Capability>,
 ) -> RecipePartsDto {
-    let c = crate::composition::Composition::of(spec, modules, keymaps, capabilities);
+    let c = omaflake_core::composition::Composition::of(spec, modules, keymaps, capabilities);
     let look_id = spec
         .look
         .as_ref()
@@ -67,9 +67,9 @@ pub fn parts_dto(
                 }
             })
             .collect(),
-        look: spec.look.as_ref().map(crate::composition::PartRef::label),
+        look: spec.look.as_ref().map(omaflake_core::composition::PartRef::label),
         look_id,
-        keymaps: spec.keymaps.iter().map(crate::composition::PartRef::label).collect(),
+        keymaps: spec.keymaps.iter().map(omaflake_core::composition::PartRef::label).collect(),
         bindings: c.bindings,
         issues: c.issues,
         unfree: c.unfree,
@@ -92,7 +92,7 @@ pub fn parts_dto(
                 }
             })
             .collect(),
-        fields: c.modules.iter().filter_map(crate::module_fields::dto).collect(),
+        fields: c.modules.iter().filter_map(omaflake_core::module_fields::dto).collect(),
         locales: spec.locales.clone(),
     }
 }

@@ -29,12 +29,11 @@ use crate::recipe_sources::RecipeLibrary;
 use crate::shell::{RunOptions, Shell};
 use crate::sockets::Ports;
 use crate::trash::Disposal;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::GuestKind;
 use omaflake_core::platform::Platform;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 #[derive(Debug, Clone)]
 pub struct Transfer {

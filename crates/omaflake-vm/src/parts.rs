@@ -7,28 +7,22 @@
 //! known paths inside the part's folder, sizes, SHA-256), removing. What a part *is* – a look, a module, key bindings –
 //! is read by `looks`, `modules` and `keymaps`.
 
-use crate::file_format::FormatFiles;
-use crate::recipe_sources::LocalSource;
-use omaflake_core::parts::CatalogPart;
-use omaflake_core::parts::InstalledPart;
-use omaflake_core::parts::PartKind;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::file_format::write_atomic;
+use crate::file_format::{FormatFiles, write_atomic};
 use crate::paths::{Paths, Settings};
-use crate::recipe_sources::SourceClient;
+use crate::recipe_sources::{LocalSource, SourceClient};
 use crate::trash::Disposal;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
-use omaflake_core::models::GuestKind;
-use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::models::{GuestKind, RecipeSourceKind};
+use omaflake_core::parts::{CatalogPart, InstalledPart, PartKind};
 use omaflake_core::recipes::RecipeRef;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 struct InstalledPartsFile {
@@ -337,7 +331,7 @@ impl PartStore {
 /// all could be installed; the recipe's page says what is still missing. Returns the ids installed.
 pub fn install_recipe_parts(
     paths: &Paths,
-    spec: &crate::composition::RecipeSpec,
+    spec: &omaflake_core::composition::RecipeSpec,
     catalogs: &[(omaflake_core::recipe_sources::RecipeSource, crate::recipe_sources::RecipeCatalog)],
     log: &mut dyn FnMut(&str),
 ) -> Result<Vec<String>> {
@@ -348,7 +342,7 @@ pub fn install_recipe_parts(
     let here_modules = modules.list(&settings);
     let here_keymaps = keymaps.list(&settings);
     let here_looks = looks.list(&settings);
-    let mut wanted: Vec<(PartKind, &crate::composition::PartRef)> = Vec::new();
+    let mut wanted: Vec<(PartKind, &omaflake_core::composition::PartRef)> = Vec::new();
     for r in &spec.modules {
         if !here_modules.iter().any(|m| m.platform == spec.platform && m.reference() == r.id && r.allows(&m.version)) {
             wanted.push((PartKind::Module, r));
@@ -467,9 +461,7 @@ pub(crate) fn sample_file() -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omaflake_core::parts::CatalogPart;
-    use omaflake_core::parts::InstalledPart;
-    use omaflake_core::parts::PartKind;
+    use omaflake_core::parts::{CatalogPart, InstalledPart, PartKind};
 
     /// Plan B213: a part installed before its author signed it takes the catalog's signature – only at the installed
     /// version and content. The signature is a throwaway key's (`ssh-keygen -Y sign -n omaflake`) over
@@ -544,7 +536,7 @@ PbU4J2PAupHj2Qjn30ex7/f7OVCQ==
             None,
             None,
         );
-        let spec = crate::composition::RecipeSpec::read(&root.join("recipes/omaflake/nixos/neovim-research")).unwrap();
+        let spec = crate::recipe_sources::read_spec(&root.join("recipes/omaflake/nixos/neovim-research")).unwrap();
         let mut lines = Vec::new();
         let installed =
             install_recipe_parts(&paths, &spec, &[(source, catalog)], &mut |l| lines.push(l.to_string())).unwrap();
@@ -552,7 +544,7 @@ PbU4J2PAupHj2Qjn30ex7/f7OVCQ==
         assert_eq!(installed.len(), 12, "{lines:?}");
         let s = Settings::load(&paths);
         let modules = crate::modules::ModuleStore::new(paths.clone());
-        let c = crate::composition::Composition::of(
+        let c = omaflake_core::composition::Composition::of(
             &spec,
             &modules.list(&s),
             &crate::keymaps::KeymapStore::new(paths.clone()).list(&s),
@@ -588,7 +580,7 @@ PbU4J2PAupHj2Qjn30ex7/f7OVCQ==
             for r in recipes {
                 let (paths, source, catalog, root) = (&paths, &source, &catalog, &root);
                 scope.spawn(move || {
-                    let spec = crate::composition::RecipeSpec::read(&root.join("recipes/omaflake").join(r)).unwrap();
+                    let spec = crate::recipe_sources::read_spec(&root.join("recipes/omaflake").join(r)).unwrap();
                     install_recipe_parts(paths, &spec, &[(source.clone(), catalog.clone())], &mut |_| {}).unwrap();
                 });
             }

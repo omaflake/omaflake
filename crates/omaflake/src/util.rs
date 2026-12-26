@@ -8,8 +8,7 @@ use std::path::{Path, PathBuf};
 
 use omaflake_client::time::Date;
 use omaflake_core::omaflake_id::{OmaflakeId, OmaflakeIdKind};
-use omaflake_core::recipes::RecipeRef;
-use omaflake_core::recipes::{LinePlace, RecipeDefaults, RecipeId};
+use omaflake_core::recipes::{LinePlace, RecipeDefaults, RecipeId, RecipeRef};
 use omaflake_core::{Error, Result};
 use omaflake_vm::platform::{expand_tilde, standardize};
 use omaflake_vm::{Backends, ImageStore, Paths, RecipeLibrary, Settings};

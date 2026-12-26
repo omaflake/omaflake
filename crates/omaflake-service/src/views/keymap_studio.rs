@@ -20,13 +20,14 @@ use serde_json::{Value, json};
 use super::Ctx;
 use super::keys::{caps, key_caps, mode_title, ways};
 use super::text::tf;
-use omaflake_core::models::GuestKind;
-use omaflake_core::models::{Binding, Issue};
+use omaflake_core::composition::{Composition, PartRef, RecipeSpec, parse_key};
+use omaflake_core::keymaps::{KeyEntry, Keymap, Keys};
+use omaflake_core::models::{Binding, GuestKind, Issue};
+use omaflake_core::modules::Module;
 use omaflake_core::text::Text;
 use omaflake_core::views::common::*;
-use omaflake_vm::composition::{Composition, PartRef, RecipeSpec, parse_key};
-use omaflake_vm::keymaps::{KeyEntry, Keymap, KeymapStore, Keys};
-use omaflake_vm::modules::{Module, ModuleStore};
+use omaflake_vm::keymaps::KeymapStore;
+use omaflake_vm::modules::ModuleStore;
 use omaflake_vm::my_recipes::MyRecipes;
 
 // The page's model (plan B192: in omaflake-core); this file builds it

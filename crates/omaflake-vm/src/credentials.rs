@@ -11,9 +11,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::paths::{Paths, Settings};
 use crate::source_tokens::{TokenPlace, Tokens};
-use omaflake_core::codes;
 use omaflake_core::error::Result;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// A user name every guest takes: a–z, 0–9, "_" and "-", at most 32 characters, not starting with "-" and not only
 /// digits. A digit may come first – shadow's `useradd`, NixOS's `users.users` and macOS all take that; only a name of

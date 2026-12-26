@@ -32,12 +32,11 @@ use crate::sockets::{self, Ports};
 use crate::spawn::{self, Pid};
 use crate::ssh_command::SshCommand;
 use crate::trash::Disposal;
-use omaflake_core::codes;
 use omaflake_core::error::{Error, Result};
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
 use omaflake_core::recipes::RecipeDefaults;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 #[derive(Debug, Clone)]
 pub struct VzBackend {

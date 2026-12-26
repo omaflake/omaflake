@@ -22,9 +22,8 @@ use crate::linux_builder::LinuxBuilder;
 use crate::paths::{Paths, Settings};
 use crate::prerequisites::Prerequisites;
 use crate::shell::{RunOptions, Shell};
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// What `probe` found
 #[derive(Debug, Clone, PartialEq, Eq)]

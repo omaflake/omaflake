@@ -8,7 +8,6 @@
 //! There is always a default look while one is installed (settings `defaultLook`, else the first). The Doctor wants
 //! at least one (`PrerequisiteItem::Look`) and recommends omaflake's own and Catppuccin.
 
-use crate::recipe_sources::LocalSource;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -18,15 +17,13 @@ use serde_json::Value;
 
 use crate::parts::PartStore;
 use crate::paths::{Paths, Settings};
-use crate::recipe_sources::{RecipeCatalog, SourceClient};
+use crate::recipe_sources::{LocalSource, RecipeCatalog, SourceClient};
 use omaflake_core::catalog::CatalogFile;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::FileFormat;
 use omaflake_core::parts::{CatalogPart, PartKind};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
-// The API's kinds (plan B192: in omaflake-core)
 use omaflake_core::models::Swatches;
 
 /// One look in catalog.json (catalog v4)
@@ -291,7 +288,7 @@ impl LookStore {
     }
 
     /// The look a recipe suggests (recipe.toml `look`) when it is here in a version the recipe allows (plan B142)
-    pub fn suggested(&self, settings: &Settings, spec: &crate::composition::RecipeSpec) -> Option<Look> {
+    pub fn suggested(&self, settings: &Settings, spec: &omaflake_core::composition::RecipeSpec) -> Option<Look> {
         let r = spec.look.as_ref()?;
         self.list(settings).into_iter().find(|l| l.reference() == r.id && r.allows(&l.version))
     }
@@ -467,7 +464,7 @@ bright = ["#4c566a", "#bf616a", "#a3be8c", "#ebcb8b", "#81a1c1", "#b48ead", "#8f
         s.sources =
             Some(vec![RecipeSource::new(RecipeSourceKind::Folder, &src.path().to_string_lossy(), None, None, None)]);
         let spec = |look: &str| {
-            crate::composition::RecipeSpec::parse(&format!(
+            omaflake_core::composition::RecipeSpec::parse(&format!(
                 "\"$schema\" = \"https://omaflake.dev/schema/recipe/v2.json\"\nplatform = \"nixos\"\nlook = {look}\n"
             ))
             .unwrap()

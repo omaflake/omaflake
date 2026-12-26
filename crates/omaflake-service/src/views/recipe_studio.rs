@@ -17,12 +17,11 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::text::tf;
-use omaflake_core::models::GuestKind;
-use omaflake_core::models::{Issue, Requirements};
+use omaflake_core::composition::{Composition, PartRef, RecipeSpec};
+use omaflake_core::models::{GuestKind, Issue, Requirements};
 use omaflake_core::text::Text;
 use omaflake_core::types::PartDto;
 use omaflake_core::views::common::*;
-use omaflake_vm::composition::{Composition, PartRef, RecipeSpec};
 use omaflake_vm::my_recipes::MyRecipes;
 
 // The page's model (plan B192: in omaflake-core); this file builds it

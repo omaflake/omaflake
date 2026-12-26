@@ -13,9 +13,8 @@ use crate::paths::{Paths, Settings};
 use crate::platform::is_executable_file;
 use crate::prerequisites::Prerequisites;
 use crate::shell::{Shell, StreamOptions};
-use omaflake_core::codes;
 use omaflake_core::error::{Error, IoContext, Result};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 #[derive(Debug, Clone)]
 pub struct BuilderMaintenance {

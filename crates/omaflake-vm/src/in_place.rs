@@ -17,12 +17,11 @@
 use crate::image_store::{Image, ImageStore};
 use crate::paths::Paths;
 use crate::shell::{RunOptions, Shell, StreamOptions};
-use omaflake_core::codes;
 use omaflake_core::error::Result;
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::GuestKind;
 use omaflake_core::platform::Platform;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 pub struct InPlace {
     pub paths: Paths,

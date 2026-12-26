@@ -7,21 +7,15 @@
 //! warning – a recipe stays buildable (the abstraction must not sprawl, B141). tools/catalog.py checks the same.
 
 use std::collections::BTreeMap;
-use std::fs;
-use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::file_format::FileFormat;
 use crate::keymaps::Keymap;
 use crate::modules::{Capability, Module};
-use omaflake_core::error::{IoContext, Result};
-use omaflake_core::file_format::FileFormat;
-use omaflake_core::models::GuestKind;
-use omaflake_core::vm_err;
 
-// The API's kinds (plan B192: in omaflake-core)
-use omaflake_core::models::{Binding, Issue, LocaleRules, Requirements};
+use crate::models::{Binding, GuestKind, Issue, LocaleRules, Requirements};
 
 /// A reference to a module, look or key binding set: "<author>/<name>" and which versions it allows – none given is
 /// the newest, else an exact version, or a minimum and/or a maximum (both included)
@@ -49,8 +43,8 @@ impl PartRef {
             _ => return None,
         };
         let (author, name) = r.id.split_once('/')?;
-        let ok = omaflake_core::recipes::RecipeRef::valid_name(author)
-            && omaflake_core::recipes::RecipeRef::valid_name(name)
+        let ok = crate::recipes::RecipeRef::valid_name(author)
+            && crate::recipes::RecipeRef::valid_name(name)
             && [&r.version, &r.min, &r.max].into_iter().flatten().all(|v| version(v).is_some());
         ok.then_some(r)
     }
@@ -114,12 +108,6 @@ pub struct RecipeSpec {
 impl RecipeSpec {
     /// recipe.toml's version this omaflake reads
     pub const VERSION: usize = 2;
-
-    pub fn read(folder: &Path) -> Result<RecipeSpec> {
-        let file = folder.join("recipe.toml");
-        let text = fs::read_to_string(&file).with_path(&file)?;
-        Self::parse(&text).map_err(|e| vm_err!("{}: {}", file.display(), e))
-    }
 
     pub fn parse(text: &str) -> std::result::Result<RecipeSpec, String> {
         let table: toml::Table = toml::from_str(text).map_err(|e| format!("not a recipe ({})", e.message()))?;
@@ -422,8 +410,8 @@ fn breaks_key_rule(b: &Binding, modules: &BTreeMap<String, &Module>) -> bool {
 mod tests {
     use super::*;
     use crate::keymaps::KeyEntry;
+    use crate::models::Outside;
     use crate::modules::ModuleAction;
-    use omaflake_core::models::Outside;
     use std::path::PathBuf;
 
     fn module(name: &str, provides: &[&str], needs: &[&str], actions: &[(&str, &str, Option<&str>)]) -> Module {
@@ -627,7 +615,7 @@ mod tests {
         "#;
         #[derive(Deserialize)]
         struct T {
-            modes: BTreeMap<String, omaflake_core::models::ModuleMode>,
+            modes: BTreeMap<String, crate::models::ModuleMode>,
             actions: BTreeMap<String, ModuleAction>,
         }
         let t: T = toml::from_str(toml).unwrap();

@@ -24,13 +24,11 @@ use super::{Networks, parse_member_mac};
 use crate::file_format::write_atomic;
 use crate::paths::Paths;
 use omaflake_core::error::{IoContext, Result};
-use omaflake_core::networks::Mac;
-use omaflake_core::networks::Network;
 use omaflake_core::time::Date;
 use omaflake_core::vm_err;
 
 // In omaflake-core (plan B192): part of the API's page models
-use omaflake_core::networks::{Flow, PortStatus, SwitchStatus};
+use omaflake_core::networks::{Flow, Mac, Network, PortStatus, SwitchStatus};
 
 /// Largest frame accepted (QEMU's stream protocol allows more; jumbo frames are not configured anywhere)
 const MAX_FRAME: usize = 65_535;

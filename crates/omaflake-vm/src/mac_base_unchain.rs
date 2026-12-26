@@ -31,9 +31,8 @@ use crate::qemu_runtime::tail;
 use crate::shell::{RunOptions, Shell, ShellResult};
 use crate::sockets::{self, Ports};
 use crate::trash::Disposal;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// What `systemextensionsctl list` calls omaflake's camera extension (Sources/omaflake-camera)
 pub const CAMERA_EXTENSION: &str = "app.omaflake.guest.camera";

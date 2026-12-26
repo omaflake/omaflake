@@ -2,7 +2,6 @@
 //! Port of MacVM.swift: a macOS VM's folder and config.json, MAC addresses, the DHCP leases and the runner's control
 //! socket. `clonefile` is macOS-only (`Error::unsupported` elsewhere).
 
-use crate::file_format::FormatFiles;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -13,13 +12,12 @@ use serde_json::{Map, Value};
 
 use std::os::unix::fs::PermissionsExt;
 
-use crate::file_format::write_atomic;
+use crate::file_format::{FormatFiles, write_atomic};
 use crate::platform::is_writable;
 use crate::sockets::connect_unix;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// The VM window's size (Swift `MacVMConfig.Display`; default 1920×1200 at 80 ppi)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

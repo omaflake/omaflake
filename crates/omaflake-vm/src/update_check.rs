@@ -13,9 +13,8 @@ use serde::{Deserialize, Serialize};
 
 use std::time::Duration;
 
-use omaflake_core::codes;
 use omaflake_core::error::Result;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// The feed (Swift `UpdateFeed`)
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

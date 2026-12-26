@@ -12,18 +12,15 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::composition::{PartRef, RecipeSpec};
 use crate::file_format::write_atomic;
 use crate::paths::{Paths, Settings};
 use crate::trash::Disposal;
-use omaflake_core::codes;
+use omaflake_core::composition::{PartRef, RecipeSpec};
 use omaflake_core::error::{IoContext, Result};
-use omaflake_core::models::GuestKind;
-use omaflake_core::models::RecipeSourceKind;
-use omaflake_core::models::{LocaleRules, Requirements};
+use omaflake_core::models::{GuestKind, LocaleRules, RecipeSourceKind, Requirements};
 use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_core::recipes::RecipeRef;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// A recipe as the editor has it
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -46,7 +43,7 @@ pub struct KeymapDraft {
     pub name: String,
     pub title: String,
     pub description: String,
-    pub keys: crate::keymaps::Keys,
+    pub keys: omaflake_core::keymaps::Keys,
 }
 
 pub struct MyRecipes {
@@ -357,7 +354,7 @@ mod tests {
         };
         assert_eq!(my.save(&d, None).unwrap(), "my.nixos.work");
         let folder = my.folder(GuestKind::Nixos, "work");
-        let spec = RecipeSpec::read(&folder).unwrap();
+        let spec = crate::recipe_sources::read_spec(&folder).unwrap();
         assert_eq!((spec.modules.len(), spec.modules[1].min.as_deref(), spec.requirements.cpus), (2, Some("1.0.0"), 2));
         assert_eq!(spec.data["description"], "Mine \"quoted\"");
         assert_eq!(spec.locales.rtl, Some(false));
@@ -408,7 +405,8 @@ mod tests {
     /// Key binding sets of the studio (plan B147): a key, keys, `{ after }`, `{ key, after }`; read back as written
     #[test]
     fn key_bindings_save_rename_delete() {
-        use crate::keymaps::{KeyEntry, KeymapStore};
+        use crate::keymaps::KeymapStore;
+        use omaflake_core::keymaps::KeyEntry;
         let (_t, p) = temp_paths();
         let my = MyRecipes::new(p.clone());
         let zellij = BTreeMap::from([

@@ -15,13 +15,9 @@
 //! Work folders are named with a random UUID-like text like Swift's `UUID().uuidString`. A recipe folder is walked in
 //! sorted order (Swift: the file system's), so of several files over the limit the first by name is named.
 
-use crate::file_format::FormatFiles;
 use omaflake_core::catalog::CatalogFile;
+use omaflake_core::composition::RecipeSpec;
 use omaflake_core::recipe_sources::RecipeSource;
-use omaflake_core::recipes::RecipeRef;
-use omaflake_core::url::UrlParts;
-use omaflake_core::url::percent_decode;
-use omaflake_core::url::percent_encode_segment;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -33,21 +29,21 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::file_format::write_atomic;
+use crate::file_format::{FormatFiles, write_atomic};
 use crate::image_store::ImageStore;
 use crate::packages::{Manifest, Package, PackageKind};
 use crate::paths::{Paths, Settings};
 use crate::platform::{abbreviate_tilde, expand_tilde, standardize};
 use crate::trash::Disposal;
-use omaflake_core::codes;
 use omaflake_core::error::{Error, IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step, UnreadableFile};
 use omaflake_core::models::GuestKind;
 use omaflake_core::omaflake_id::OmaflakeId;
 use omaflake_core::platform::Platform;
-use omaflake_core::recipes::{RecipeDefaults, RecipeId};
+use omaflake_core::recipes::{RecipeDefaults, RecipeId, RecipeRef};
 use omaflake_core::time::Date;
-use omaflake_core::vm_err;
+use omaflake_core::url::{UrlParts, percent_decode, percent_encode_segment};
+use omaflake_core::{codes, vm_err};
 
 /// A `RecipeSource` on this computer: a folder is one that is there, named with "~"
 pub trait LocalSource: Sized {
@@ -89,6 +85,13 @@ impl Settings {
     }
 }
 
+/// The recipe in `folder`: its recipe.toml
+pub fn read_spec(folder: &Path) -> Result<RecipeSpec> {
+    let file = folder.join("recipe.toml");
+    let text = fs::read_to_string(&file).with_path(&file)?;
+    RecipeSpec::parse(&text).map_err(|e| vm_err!("{}: {}", file.display(), e))
+}
+
 /// A random UUID-like text (Swift `UUID().uuidString`) for work folder names
 pub(crate) fn uuid() -> String {
     let mut b = [0u8; 16];
@@ -119,7 +122,6 @@ fn is_blank(c: char) -> bool {
 /// Tokens of private sources: the Keychain on macOS, the Secret Service or a 0600 file on Linux (source_tokens.rs)
 pub use crate::source_tokens::SourceTokens;
 
-// The API's kinds (plan B192: in omaflake-core)
 use omaflake_core::models::RecipeSourceKind;
 
 // MARK: Catalog
@@ -157,11 +159,11 @@ pub struct CatalogRecipe {
     pub homepage: Option<String>,
     /// What is in it (catalog v4, recipe v2): modules, the suggested look, key binding sets
     #[serde(default)]
-    pub modules: Vec<crate::composition::PartRef>,
+    pub modules: Vec<omaflake_core::composition::PartRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub look: Option<crate::composition::PartRef>,
+    pub look: Option<omaflake_core::composition::PartRef>,
     #[serde(default)]
-    pub keymaps: Vec<crate::composition::PartRef>,
+    pub keymaps: Vec<omaflake_core::composition::PartRef>,
     #[serde(default)]
     pub requirements: omaflake_core::models::Requirements,
     /// How a VM from it runs (display, network, share, ephemeral, devices)
@@ -236,14 +238,14 @@ pub struct RecipeCatalog {
     pub recipes: Vec<CatalogRecipe>,
     /// Modules, key binding sets (catalog v4, plan B142) and looks (B140)
     #[serde(default)]
-    pub modules: Vec<crate::modules::CatalogModule>,
+    pub modules: Vec<omaflake_core::modules::CatalogModule>,
     #[serde(default)]
-    pub keymaps: Vec<crate::keymaps::CatalogKeymap>,
+    pub keymaps: Vec<omaflake_core::keymaps::CatalogKeymap>,
     #[serde(default)]
     pub looks: Vec<crate::looks::CatalogLook>,
     /// The capabilities modules provide and need (capabilities.toml)
     #[serde(default)]
-    pub capabilities: BTreeMap<String, crate::modules::Capability>,
+    pub capabilities: BTreeMap<String, omaflake_core::modules::Capability>,
 }
 
 impl RecipeCatalog {
@@ -1082,7 +1084,7 @@ impl RecipeLibrary {
                 GuestKind::Macos => guest.mac_user.clone().unwrap_or_else(|| guest.user.clone()),
                 GuestKind::Nixos => guest.user.clone(),
             };
-            let read = crate::composition::RecipeSpec::read(&a.folder).map_err(|e| e.message().to_string());
+            let read = crate::recipe_sources::read_spec(&a.folder).map_err(|e| e.message().to_string());
             match read.and_then(|spec| {
                 if spec.platform != kind {
                     return Err(format!(
@@ -1212,7 +1214,7 @@ impl RecipeLibrary {
         let found = self.recipes_in(from)?;
         let available = self.available(&Settings::load(&self.paths));
         for (base, folder) in &found {
-            crate::composition::RecipeSpec::read(folder)
+            crate::recipe_sources::read_spec(folder)
                 .map_err(|e| vm_err!("{}: {} – nothing was imported", RecipeId::qualified(base), e.message()))?;
         }
         let here: HashSet<String> = available.into_iter().map(|a| a.id).collect();
@@ -1286,7 +1288,7 @@ impl RecipeLibrary {
             let tree = &entry.id;
             add_folder(format!("{tree}/recipes/{recipe}"), &entry.folder, &mut files);
             // The parts it uses, as `Composition` finds them – a missing one stays missing (the build page says so)
-            if let Ok(spec) = crate::composition::RecipeSpec::read(&entry.folder) {
+            if let Ok(spec) = crate::recipe_sources::read_spec(&entry.folder) {
                 for r in &spec.modules {
                     if let Some(m) = modules.iter().find(|m| m.platform == spec.platform && m.reference() == r.id)
                         && r.allows(&m.version)
@@ -1971,15 +1973,15 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
             Manifest::FILE_FORMAT,
             crate::source_tokens::TokenFile::FILE_FORMAT,
             crate::parts::PartStore::FILE_FORMAT,
-            crate::module_fields::SetupState::FILE_FORMAT,
+            omaflake_core::module_fields::SetupState::FILE_FORMAT,
         ];
         let mut urls: Vec<String> =
             formats.iter().flat_map(|f| (1..=f.current()).map(|v| FileFormat::schema_for(f.type_, v))).collect();
         urls.extend((2..=RecipeCatalog::VERSION).map(|v| FileFormat::schema_for("catalog", v)));
         urls.extend((1..=RecipeLibrary::RECIPE_VERSION).map(|v| FileFormat::schema_for("recipe", v)));
         urls.extend((1..=crate::looks::LookStore::LOOK_VERSION).map(|v| FileFormat::schema_for("look", v)));
-        urls.extend((1..=crate::modules::ModuleStore::MODULE_VERSION).map(|v| FileFormat::schema_for("module", v)));
-        urls.extend((1..=crate::keymaps::KeymapStore::KEYMAP_VERSION).map(|v| FileFormat::schema_for("keymap", v)));
+        urls.extend((1..=omaflake_core::modules::Module::VERSION).map(|v| FileFormat::schema_for("module", v)));
+        urls.extend((1..=omaflake_core::keymaps::Keymap::VERSION).map(|v| FileFormat::schema_for("keymap", v)));
         urls.push(FileFormat::schema_for("base", 1));
         for url in urls {
             assert_eq!(schema(&url)["$id"].as_str(), Some(url.as_str()));
@@ -2139,7 +2141,7 @@ network = "shared"
 share = true
 ephemeral = false
 "#;
-        let spec = crate::composition::RecipeSpec::parse(toml).unwrap();
+        let spec = omaflake_core::composition::RecipeSpec::parse(toml).unwrap();
         let d = RecipeLibrary::defaults_of(&spec.data, "omaflake", GuestKind::Nixos, "neovim", "dev").unwrap();
         assert_eq!((d.kind, d.cpus, d.memory_gb, d.disk_gb), (GuestKind::Nixos, 4, 4, 40));
         assert_eq!((d.share, d.ephemeral, d.lab), (true, false, Some(true)));

@@ -32,10 +32,9 @@ use crate::shell::{RunOptions, Shell, ShellResult, StreamOptions};
 use crate::sockets::{self, Ports};
 use crate::trash::Disposal;
 use crate::vz_backend::VzBackend;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// v1 → v2 (plan B166): `ownKey` and `version` are new; a base from before does not know omaflake's own key.
 /// v2 → v3 (plan B184): `unchained` is new; a base from before is not

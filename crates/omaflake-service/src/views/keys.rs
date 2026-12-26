@@ -9,8 +9,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 use super::Ctx;
 use super::text::tf;
-use omaflake_core::models::Binding;
-use omaflake_core::models::ModuleMode;
+use omaflake_core::models::{Binding, ModuleMode};
 use omaflake_core::text::Text;
 use omaflake_core::types::{RecipeDto, RecipePartsDto};
 use omaflake_core::views::HostOs;
@@ -21,7 +20,7 @@ use omaflake_core::views::keys::*;
 
 /// A draft's parts: the modules and key binding sets here (those still in the catalog have no keys yet)
 fn draft_parts(ctx: &Ctx, d: &Draft) -> Option<RecipePartsDto> {
-    use omaflake_vm::composition::{PartRef, RecipeSpec};
+    use omaflake_core::composition::{PartRef, RecipeSpec};
     let spec = RecipeSpec {
         platform: omaflake_core::models::GuestKind::parse(&d.platform)?,
         modules: d.modules.iter().map(|r| PartRef::new(r)).collect(),

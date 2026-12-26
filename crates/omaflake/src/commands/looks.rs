@@ -6,8 +6,7 @@ use omaflake_client::models::RecipeSourceKind;
 use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_vm::Settings;
 use omaflake_vm::looks::LookStore;
-use omaflake_vm::recipe_sources::LocalSource;
-use omaflake_vm::recipe_sources::SourceClient;
+use omaflake_vm::recipe_sources::{LocalSource, SourceClient};
 
 use serde_json::json;
 

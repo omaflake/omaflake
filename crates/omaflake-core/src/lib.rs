@@ -12,13 +12,18 @@
 
 pub mod catalog;
 pub mod codes;
+pub mod composition;
 pub mod diagnostics;
 pub mod encoding;
 pub mod error;
 pub mod file_format;
+pub mod github;
 pub mod instances;
 pub mod json;
+pub mod keymaps;
 pub mod models;
+pub mod module_fields;
+pub mod modules;
 pub mod needed_files;
 pub mod networks;
 pub mod omaflake_id;

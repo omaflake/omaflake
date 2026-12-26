@@ -32,11 +32,9 @@ use crate::qemu_runtime::QemuRuntime;
 use crate::shell::{RunOptions, Shell};
 use crate::shell_setup::ShellSetup;
 use crate::sockets::{DEFAULT_TIMEOUT, Ports};
-use omaflake_core::models::GuestKind;
 use omaflake_core::recipes::RecipeId;
 
-// The API's kinds (plan B192: in omaflake-core)
-use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};
+use omaflake_core::models::{GuestKind, PrerequisiteItem, PrerequisiteStatus};
 
 /// One check's result. JSON (docs/api.md §4.4): camelCase keys, the computed `required` and `settablePath` written as
 /// fields, optional fields left out when unset; reading ignores `required` and `settablePath`.

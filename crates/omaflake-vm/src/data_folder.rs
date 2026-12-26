@@ -21,10 +21,9 @@ use crate::instance_store::InstanceStore;
 use crate::paths::{Paths, Settings};
 use crate::platform::resolve_symlinks;
 use crate::spawn::live_pid;
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::instances::InstanceConfig;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// Swift `enum DataFolder` (namespace)
 pub enum DataFolder {}

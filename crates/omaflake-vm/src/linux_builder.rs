@@ -16,9 +16,8 @@ use crate::paths::{Paths, Settings};
 use crate::platform::home_dir;
 use crate::prerequisites::Prerequisites;
 use crate::shell::{RunOptions, Shell, StreamOptions};
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// The two builders the image flake offers (`linuxBuilders.aarch64-darwin.<stage>`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

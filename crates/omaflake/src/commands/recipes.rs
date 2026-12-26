@@ -11,9 +11,8 @@ use omaflake_core::Error;
 use omaflake_core::omaflake_id::{Lengths, OmaflakeId};
 use omaflake_core::platform::Platform;
 use omaflake_core::recipes::{RecipeDefaults, RecipeId, RecipeRef};
-use omaflake_vm::MacBaseInstaller;
 use omaflake_vm::mac_image_builder::BuildRequest;
-use omaflake_vm::{BuildLog, Cancellation, MacImageBuilder, RecipeLibrary, SourceClient};
+use omaflake_vm::{BuildLog, Cancellation, MacBaseInstaller, MacImageBuilder, RecipeLibrary, SourceClient};
 
 use omaflake_client::client::Client;
 use omaflake_client::codes;
@@ -270,7 +269,7 @@ pub fn build(a: &cli::Build) -> Outcome {
             .available(&settings)
             .into_iter()
             .find(|x| x.id == recipe)
-            .and_then(|x| omaflake_vm::composition::RecipeSpec::read(&x.folder).ok())
+            .and_then(|x| omaflake_vm::recipe_sources::read_spec(&x.folder).ok())
             .and_then(|spec| omaflake_vm::looks::LookStore::new(env.paths.clone()).suggested(&settings, &spec))
             .map(|l| l.id)
     } else {
@@ -560,7 +559,7 @@ pub fn versions(a: &cli::RecipesVersions) -> Outcome {
 /// key, and what is wrong; `--install` installs what is missing
 pub fn show(a: &cli::RecipesShow) -> Outcome {
     use omaflake_client::models::Issue;
-    use omaflake_vm::composition::{Composition, RecipeSpec};
+    use omaflake_core::composition::Composition;
     let env = Env::new();
     let settings = env.settings();
     let library = RecipeLibrary::new(env.paths.clone());
@@ -570,7 +569,7 @@ pub fn show(a: &cli::RecipesShow) -> Outcome {
     let Some(entry) = available.iter().find(|x| x.id == id) else {
         return Err(usage(&["recipes", "show"], format!("No recipe {} – see omaf recipes", a.recipe)));
     };
-    let spec = RecipeSpec::read(&entry.folder)?;
+    let spec = omaflake_vm::recipe_sources::read_spec(&entry.folder)?;
     if a.install {
         let job = service::rpc_job("recipes.installParts", json!({"id": id}), &mut service::to_stdout)?;
         service::finished(job, "Installing what the recipe is made of")?;

@@ -6,7 +6,7 @@
 //! The functions here read the data folder (`RecipeCache::load`, `Snapshot::read`) or are pure (everything else) and
 //! build the API's types (`View`). The server (server.rs) keeps the results and decides when to read again.
 
-use omaflake_vm::recipe_sources::LocalSource;
+use omaflake_vm::module_fields::SetupFile;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -14,12 +14,10 @@ use std::time::SystemTime;
 use omaflake_core::Result;
 use omaflake_core::file_format::UnreadableFile;
 use omaflake_core::instances::InstanceConfig;
-use omaflake_core::models::{DisplayMode, GuestKind, VmStatus};
-use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};
+use omaflake_core::models::{DisplayMode, GuestKind, PrerequisiteItem, PrerequisiteStatus, VmStatus};
 use omaflake_core::omaflake_id::{Lengths, OmaflakeId};
 use omaflake_core::recipe_sources::RecipeSource;
-use omaflake_core::recipes::RecipeRef;
-use omaflake_core::recipes::{RecipeDefaults, RecipeId};
+use omaflake_core::recipes::{RecipeDefaults, RecipeId, RecipeRef};
 use omaflake_core::types::*;
 use omaflake_vm::agent_protocol::AgentState;
 use omaflake_vm::backend::Backends;
@@ -30,7 +28,7 @@ use omaflake_vm::paths::{Paths, Settings};
 use omaflake_vm::prerequisites::Prerequisite;
 use omaflake_vm::qemu_runtime::QemuRuntime;
 use omaflake_vm::recipe_parts::recipe_parts;
-use omaflake_vm::recipe_sources::{CatalogRecipe, Installed, RecipeCatalog, RecipeLibrary, Version};
+use omaflake_vm::recipe_sources::{CatalogRecipe, Installed, LocalSource, RecipeCatalog, RecipeLibrary, Version};
 use omaflake_vm::vz_backend::VzBackend;
 
 // MARK: Recipes (AppModel.loadRecipes)
@@ -649,9 +647,9 @@ pub(crate) fn catalog_dto(
         license: r.license.clone(),
         lab: r.lab.unwrap_or(false),
         systems: r.systems.clone(),
-        modules: r.modules.iter().map(omaflake_vm::composition::PartRef::label).collect(),
-        look: r.look.as_ref().map(omaflake_vm::composition::PartRef::label),
-        keymaps: r.keymaps.iter().map(omaflake_vm::composition::PartRef::label).collect(),
+        modules: r.modules.iter().map(omaflake_core::composition::PartRef::label).collect(),
+        look: r.look.as_ref().map(omaflake_core::composition::PartRef::label),
+        keymaps: r.keymaps.iter().map(omaflake_core::composition::PartRef::label).collect(),
         homepage: r.homepage.clone(),
         version: r.version.clone(),
         files: r
@@ -746,7 +744,7 @@ impl View<'_> {
                 if fields.is_empty() {
                     Vec::new()
                 } else {
-                    omaflake_vm::module_fields::SetupState::read(&self.paths.instance_dir(&c.name)).dtos(&fields)
+                    omaflake_core::module_fields::SetupState::read(&self.paths.instance_dir(&c.name)).dtos(&fields)
                 }
             },
         }
@@ -925,8 +923,7 @@ pub(crate) fn version_dto(v: &Version, words: usize) -> VersionDto {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omaflake_core::models::NetworkMode;
-    use omaflake_core::models::RecipeSourceKind;
+    use omaflake_core::models::{NetworkMode, RecipeSourceKind};
     use omaflake_core::testing::{config, dev_defaults};
     use omaflake_core::time::parse_date;
     use omaflake_vm::image_store::ImageInfo;

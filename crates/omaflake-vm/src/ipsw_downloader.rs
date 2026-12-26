@@ -11,7 +11,6 @@
 //! (counts purgeable space); here it is `statvfs` (f_bavail × f_frsize), the plain free space – smaller than what
 //! macOS can make available (OPEN: purgeable space is not counted).
 
-use omaflake_core::vm_err;
 use std::fs::OpenOptions;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -19,8 +18,8 @@ use std::time::Duration;
 
 use crate::cancellation::Cancellation;
 use crate::shell::{RunOptions, Shell};
-use omaflake_core::codes;
 use omaflake_core::error::{Error, IoContext, Result};
+use omaflake_core::{codes, vm_err};
 
 /// A macOS release as Apple offers it for this Mac (`omaf-runner latest`, VZMacOSRestoreImage.latestSupported).
 #[derive(Debug, Clone, PartialEq, Eq)]

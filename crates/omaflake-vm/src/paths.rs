@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Port of Paths.swift: the data folder, a VM's files and the settings (config.json).
 
-use crate::file_format::FormatFiles;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::file_format::write_atomic;
+use crate::file_format::{FormatFiles, write_atomic};
 use crate::packages::{Package, PackageKind};
 use crate::platform::{expand_tilde, home_dir, standardize};
 use omaflake_core::error::{IoContext, Result};

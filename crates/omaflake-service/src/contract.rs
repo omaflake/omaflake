@@ -17,9 +17,9 @@ use serde_json::{Value, json};
 
 use super::protocol;
 use omaflake_core::codes;
-use omaflake_core::models::RecipeSourceKind;
-use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
-use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};
+use omaflake_core::models::{
+    DisplayMode, GuestKind, NetworkMode, PrerequisiteItem, PrerequisiteStatus, RecipeSourceKind, StopResult, VmStatus,
+};
 use omaflake_core::protocol::RpcError;
 use omaflake_core::time::parse_date;
 use omaflake_core::types::*;

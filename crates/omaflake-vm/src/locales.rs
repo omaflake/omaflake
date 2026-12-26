@@ -8,9 +8,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::paths::{Paths, Settings};
-use omaflake_core::codes;
 use omaflake_core::error::Result;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// One locale in config.json
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

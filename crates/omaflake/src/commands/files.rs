@@ -7,7 +7,8 @@ use omaflake_vm::needed_files::LocalFile;
 use serde_json::json;
 
 use omaflake_client::codes;
-use omaflake_vm::modules::{Module, ModuleStore};
+use omaflake_core::modules::Module;
+use omaflake_vm::modules::ModuleStore;
 use omaflake_vm::paths::Settings;
 
 use super::service;

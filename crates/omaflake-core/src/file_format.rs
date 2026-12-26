@@ -13,9 +13,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
-use crate::codes;
 use crate::error::Result;
-use crate::vm_err;
+use crate::{codes, vm_err};
 
 /// A migration step: turns the JSON object of version n into version n + 1 (Swift `FileFormat.Step`)
 pub type Step = fn(&mut Map<String, Value>) -> Result<()>;

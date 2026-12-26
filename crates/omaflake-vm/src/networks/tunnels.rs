@@ -10,14 +10,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use omaflake_core::codes;
 use omaflake_core::networks::{AUTO, HOST, Network, Tunnel};
 use serde::Serialize;
 
 use super::Networks;
 use crate::agent_protocol::{AgentForward, AgentPort, AgentRelay};
 use omaflake_core::error::Result;
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// Whether an automatic tunnel's id (`auto:<docker vm>:<port>:<member>`) names `vm` on either side
 pub(crate) fn auto_involves(id: &str, vm: &str) -> bool {

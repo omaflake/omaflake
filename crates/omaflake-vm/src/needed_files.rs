@@ -12,9 +12,8 @@ use std::path::{Path, PathBuf};
 
 use crate::cancellation::Cancellation;
 use crate::shell::{RunOptions, Shell};
-use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
-use omaflake_core::vm_err;
+use omaflake_core::{codes, vm_err};
 
 /// A `NeededFile` on this computer
 pub trait LocalFile {
@@ -169,11 +168,11 @@ pub fn of_recipe(paths: &crate::paths::Paths, recipe: &str) -> Vec<(String, Need
     else {
         return Vec::new();
     };
-    let Ok(spec) = crate::composition::RecipeSpec::read(&folder) else { return Vec::new() };
+    let Ok(spec) = crate::recipe_sources::read_spec(&folder) else { return Vec::new() };
     let store = crate::modules::ModuleStore::new(paths.clone());
     let modules = store.list(&settings);
     let keymaps = crate::keymaps::KeymapStore::new(paths.clone()).list(&settings);
-    let c = crate::composition::Composition::of(&spec, &modules, &keymaps, &store.capabilities(&settings));
+    let c = omaflake_core::composition::Composition::of(&spec, &modules, &keymaps, &store.capabilities(&settings));
     c.modules.iter().flat_map(|m| m.files.iter().map(|f| (m.id.clone(), f.clone()))).collect()
 }
 
