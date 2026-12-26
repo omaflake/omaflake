@@ -11,8 +11,8 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use crate::error::{Error, Result};
 use crate::spawn::Pid;
+use omaflake_core::error::{Error, Result};
 
 type Handler = Box<dyn FnOnce() + Send>;
 

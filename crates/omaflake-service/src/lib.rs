@@ -44,7 +44,7 @@ use omaflake_vm::paths::Paths;
 
 /// `omaf serve`: serves the user's data folder (`Paths::standard()`) over stdin/stdout until stdin closes or a
 /// `shutdown` was answered. Jobs still running are cancelled then; VMs keep running.
-pub fn serve_stdio() -> omaflake_vm::Result<()> {
+pub fn serve_stdio() -> omaflake_core::Result<()> {
     stdio::serve(Paths::standard(), std::io::BufReader::new(std::io::stdin()), std::io::stdout());
     Ok(())
 }
@@ -52,7 +52,7 @@ pub fn serve_stdio() -> omaflake_vm::Result<()> {
 /// `omaf call <method> [params]`: one request without a session (it initializes itself, sends no events). A method
 /// that answers with a job waits for it and returns the ended job (`state` tells whether it finished); several jobs
 /// (`recipes.installSuggested`) come as their list.
-pub fn call_once(method: &str, params: Value) -> omaflake_vm::Result<Value> {
+pub fn call_once(method: &str, params: Value) -> omaflake_core::Result<Value> {
     let server = Server::new(Paths::standard(), Arc::new(|_: &str, _: Value| {}));
     if method != "initialize" {
         server.call(
@@ -60,7 +60,7 @@ pub fn call_once(method: &str, params: Value) -> omaflake_vm::Result<Value> {
             json!({"client": "omaf call", "clientVersion": omaflake_vm::VERSION, "apiVersion": 1}),
         )?;
     }
-    let result = server.call_and_wait(method, params).map_err(omaflake_vm::Error::from);
+    let result = server.call_and_wait(method, params).map_err(omaflake_core::Error::from);
     server.close(Duration::from_secs(30));
     result
 }

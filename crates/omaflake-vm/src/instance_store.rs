@@ -4,23 +4,26 @@
 //! Instances under ~/.omaflake/instances: create, load, reset, remove. instance.json is read and written with
 //! `InstanceConfig::FILE_FORMAT` (Swift's `InstanceStore.encoder`/`decoder` – pretty, sorted, `.iso8601` dates – are
 //! the format's `encode`/`decode` plus the serde attributes on `InstanceConfig`).
+use crate::file_format::FormatFiles;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{UnreadableFile, write_atomic};
+use crate::file_format::write_atomic;
 use crate::image_store::{Image, ImageStore};
 use crate::models::{InstanceConfig, RecipeDefaults};
 use crate::omaflake_id::OmaflakeId;
 use crate::packages::{Package, PackageKind};
 use crate::paths::{Paths, Settings};
-use crate::platform::{Platform, standardize};
+use crate::platform::standardize;
 use crate::shell::{RunOptions, Shell};
 use crate::sockets::Ports;
 use crate::trash::Disposal;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::UnreadableFile;
+use omaflake_core::platform::Platform;
+use omaflake_core::vm_err;
 
 #[derive(Debug, Clone)]
 pub struct InstanceStore {

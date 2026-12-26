@@ -9,8 +9,8 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use crate::error::{Error, Result};
 use crate::platform::is_writable;
+use omaflake_core::error::{Error, Result};
 
 /// Swift `enum Disposal` (namespace)
 pub enum Disposal {}

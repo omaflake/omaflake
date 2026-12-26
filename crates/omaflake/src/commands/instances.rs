@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use omaflake_client::models::{DisplayMode, GuestKind, NetworkMode, PrerequisiteStatus, VmStatus};
 use omaflake_client::types::{DataMoveResult, RecipeSettings, StopAnswer};
+use omaflake_core::Error;
 use omaflake_vm::builder_health::{BuilderHealth, Trust};
 use omaflake_vm::builder_maintenance::BuilderMaintenance;
 use omaflake_vm::cli_link::CliLink;
@@ -17,8 +18,8 @@ use omaflake_vm::linux_builder::LinuxBuilder;
 use omaflake_vm::qemu_command::Accel;
 use omaflake_vm::volumes::Volumes;
 use omaflake_vm::{
-    AgentState, Error, GlBackend, GuestSettings, InstanceConfig, Lengths, MacOsRelease, OmaflakeId, Paths,
-    Prerequisite, Prerequisites, RecipeDefaults, RecipeId, VmBackend,
+    AgentState, GlBackend, GuestSettings, InstanceConfig, Lengths, MacOsRelease, OmaflakeId, Paths, Prerequisite,
+    Prerequisites, RecipeDefaults, RecipeId, VmBackend,
 };
 use serde_json::json;
 
@@ -395,8 +396,8 @@ pub fn display_for(
     headless: bool,
     no_gl: bool,
     c: &InstanceConfig,
-    gl: impl FnOnce() -> omaflake_vm::Result<bool>,
-) -> omaflake_vm::Result<DisplayMode> {
+    gl: impl FnOnce() -> omaflake_core::Result<bool>,
+) -> omaflake_core::Result<DisplayMode> {
     let wanted = if headless {
         DisplayMode::None
     } else if window {
@@ -667,7 +668,7 @@ pub fn ssh(a: &cli::Ssh) -> Outcome {
     let args = backends.backend_for(&c)?.ssh_arguments(&c, &command);
     let Some((first, rest)) = args.split_first() else { return Err(Error::new("Could not start ssh").into()) };
     let e = std::process::Command::new(first).arg0("ssh").args(rest).exec();
-    Err(Error::new(format!("Could not start ssh: {}", omaflake_vm::error::os_text(&e))).into())
+    Err(Error::new(format!("Could not start ssh: {}", omaflake_core::error::os_text(&e))).into())
 }
 
 pub fn wait(a: &cli::Wait) -> Outcome {
@@ -679,7 +680,7 @@ pub fn wait(a: &cli::Wait) -> Outcome {
 }
 
 /// Swift `Wait.wait`: until sshd sends its banner, or the timeout
-pub fn wait_for_ssh(c: &InstanceConfig, backend: &dyn VmBackend, timeout: f64) -> omaflake_vm::Result<()> {
+pub fn wait_for_ssh(c: &InstanceConfig, backend: &dyn VmBackend, timeout: f64) -> omaflake_core::Result<()> {
     if c.network == NetworkMode::None {
         return Err(Error::new(format!("\"{}\" has no network – cannot check SSH", c.name)));
     }
@@ -718,7 +719,7 @@ pub fn agent(a: &cli::Agent) -> Outcome {
         .into());
     };
     if a.json {
-        println!("{}", String::from_utf8_lossy(&omaflake_vm::json::to_pretty(&state, true)?));
+        println!("{}", String::from_utf8_lossy(&omaflake_core::json::to_pretty(&state, true)?));
         return Ok(());
     }
     for line in agent_lines(&state, omaflake_client::time::Date::now()) {
@@ -1046,7 +1047,7 @@ pub fn doctor_lines(p: &Prerequisite) -> Vec<String> {
 /// `omaf doctor --install-cli` / `--uninstall-cli`: the link to this omaf (cli_link.rs); root through sudo on macOS
 fn cli_link(install: bool) -> Outcome {
     let link = CliLink::current();
-    let as_root = |script: &str| -> omaflake_vm::Result<()> {
+    let as_root = |script: &str| -> omaflake_core::Result<()> {
         println!("{} needs an administrator (sudo) …", link.link.display());
         sudo(script).map_err(|_| Error::new("sudo failed – nothing was changed"))
     };

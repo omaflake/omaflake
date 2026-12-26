@@ -11,11 +11,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 
 use crate::cancellation::Cancellation;
-use crate::error::{Error, Result, os_text};
 use crate::paths::{Paths, Settings};
 use crate::platform::{expand_tilde, home_dir, is_executable_file, user_name};
 use crate::spawn::Pid;
-use crate::vm_err;
+use omaflake_core::error::{Error, Result, os_text};
+use omaflake_core::vm_err;
 
 /// What a run gave (Swift `Shell.Result`). `status` is the exit code, or the signal number when a signal ended the
 /// process (Swift's `terminationStatus`: 15 after SIGTERM – `ImageStore::build` takes that as "cancelled").

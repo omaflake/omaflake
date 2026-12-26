@@ -103,7 +103,7 @@ impl ClipboardBridge {
             s.sent = Some(fp);
             sender
         };
-        let json = serde_json::json!({ "mime": mime, "data": crate::encoding::base64(&data) });
+        let json = serde_json::json!({ "mime": mime, "data": omaflake_core::encoding::base64(&data) });
         if sender.send(AgentMessage::Clipboard, json.to_string().as_bytes()) && debug() {
             (self.log)(&format!("clipboard: sent {mime} {} bytes", data.len()));
         }

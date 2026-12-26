@@ -285,7 +285,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "vm" => {
             let p: omaflake_core::views::vms::VmParams = page_params(p)?;
             to_value(vms::vm_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "Instance \"{}\" does not exist",
                     p.name
@@ -296,7 +296,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "image" => {
             let p: omaflake_core::views::images::ImageParams = page_params(p)?;
             to_value(images::image_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "Image \"{}\" does not exist",
                     p.name
@@ -307,7 +307,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "newVm" => {
             let p: omaflake_core::views::new_vm::NewVmParams = page_params(p)?;
             to_value(new_vm::page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "Image \"{}\" does not exist",
                     p.image
@@ -321,7 +321,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "diagnostics" => {
             let p: omaflake_core::views::diagnostics::DiagnosticsParams = page_params(p)?;
             to_value(diagnostics::page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "Instance \"{}\" does not exist",
                     p.name
@@ -342,7 +342,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "volumeMount" => {
             let p: omaflake_core::views::volumes::MountParams = page_params(p)?;
             to_value(volumes::mount_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "{} does not have the volume \"{}\"",
                     p.vm,
@@ -353,7 +353,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "vmSettings" => {
             let p: omaflake_core::views::vms::VmSettingsParams = page_params(p)?;
             to_value(vms::settings_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "Instance \"{}\" does not exist",
                     p.name
@@ -363,13 +363,13 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "networkMember" => {
             let p: omaflake_core::views::networks::MemberParams = page_params(p)?;
             to_value(networks::member_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(omaflake_core::codes::NOT_FOUND, "No network \"{}\"", p.network))
+                RpcError::from(omaflake_core::vm_err!(omaflake_core::codes::NOT_FOUND, "No network \"{}\"", p.network))
             })?)
         }
         "recipeStudio" => {
             let p: omaflake_core::views::recipe_studio::StudioParams = page_params(p)?;
             to_value(recipe_studio::page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "No recipe \"{}\"",
                     p.id.unwrap_or_default()
@@ -379,7 +379,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "profile" => {
             let p: omaflake_core::views::profiles::ProfileParams = page_params(p)?;
             to_value(profiles::profile_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "No profile \"{}\"",
                     p.id.unwrap_or_default()
@@ -390,7 +390,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
             let answer = ctx.settings_answer.as_ref().ok_or_else(|| RpcError::internal("settings not gathered"))?;
             let p: omaflake_core::views::locales::LocaleParams = page_params(p)?;
             to_value(locales::locale_page(ctx, answer, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "No locale \"{}\"",
                     p.id.unwrap_or_default()
@@ -400,7 +400,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "credential" => {
             let p: omaflake_core::views::credentials::CredentialParams = page_params(p)?;
             to_value(credentials::credential_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(
+                RpcError::from(omaflake_core::vm_err!(
                     omaflake_core::codes::NOT_FOUND,
                     "No credential \"{}\"",
                     p.id.unwrap_or_default()
@@ -410,7 +410,7 @@ pub(crate) fn build(ctx: &Ctx, page: &PageRef) -> Result<Value, RpcError> {
         "baseCredential" => {
             let p: omaflake_core::views::credentials::BaseCredentialParams = page_params(p)?;
             to_value(credentials::base_credential_page(ctx, &p).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(omaflake_core::codes::NOT_FOUND, "No macOS base \"{}\"", p.name))
+                RpcError::from(omaflake_core::vm_err!(omaflake_core::codes::NOT_FOUND, "No macOS base \"{}\"", p.name))
             })?)
         }
         "settings" => {

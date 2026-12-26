@@ -32,12 +32,11 @@ use serde_json::Value;
 
 use crate::agent_protocol::AgentState;
 use crate::backend::Readiness;
-use crate::error::{Error, IoContext, Result, os_text};
 use crate::instance_store::InstanceStore;
 use crate::models::{GlBackend, InstanceConfig, QemuCapabilities};
 use crate::nix_gl;
 use crate::paths::{InstancePaths, Paths, Settings};
-use crate::platform::{Platform, is_executable_file, resolve_symlinks};
+use crate::platform::{is_executable_file, resolve_symlinks};
 use crate::prerequisites::Prerequisites;
 use crate::qemu_command::{Accel, Arch, QemuCommand, Target};
 use crate::qemu_host::{Firmware, descriptor_dirs, host_accel, linux_audio};
@@ -46,10 +45,12 @@ use crate::shell::{RunOptions, Shell};
 use crate::sockets::{self, Ports};
 use crate::spawn::{Pid, is_alive, live_pid, reap_if_exited, send_signal, spawn_detached, wait_for_exit};
 use crate::ssh_command::SshCommand;
-use crate::vm_err;
 use crate::vz_backend::VzBackend;
 use omaflake_core::codes;
+use omaflake_core::error::{Error, IoContext, Result, os_text};
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
+use omaflake_core::platform::Platform;
+use omaflake_core::vm_err;
 
 /// Starts, stops and monitors QEMU processes. QEMU runs in its own session (setsid)
 /// and outlives CLI/app; state is derived only from files/sockets (plan §3).

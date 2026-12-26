@@ -5,8 +5,8 @@
 //! - `to_pretty` = Swift's `outputFormatting = [.prettyPrinted, .sortedKeys]`: two-space indent, `"key" : value`,
 //!   keys sorted, empty arrays/objects as `[\n\n<indent>]`. `escape_slashes` = Swift's default of writing `/` as `\/`
 //!   (`JSONEncoder` without `.withoutEscapingSlashes`); `FileFormat.encode` writes them unescaped.
-//! - `iso8601` = Swift's `.iso8601` date strategy: `2026-10-21T10:00:00Z`, whole seconds.
-//! - `iso8601_fractional` = the custom strategy of RecipeSources.swift (`.installed.json`, plan B111):
+//! - `crate::time::iso8601` = Swift's `.iso8601` date strategy: `2026-10-21T10:00:00Z`, whole seconds.
+//! - `crate::time::iso8601_fractional` = the custom strategy of RecipeSources.swift (`.installed.json`, plan B111):
 //!   `2026-10-21T10:00:00.123Z` written, with or without fractions read.
 //!
 //! Readers accept what Swift writes (escaped slashes, any key order, whole-number doubles like `0`).
@@ -15,8 +15,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::error::Result;
-
-// The times of the API (plan B192: in omaflake-core)
 
 /// `value` as Swift's `JSONEncoder` with `[.prettyPrinted, .sortedKeys]` writes it
 pub fn to_pretty<T: Serialize + ?Sized>(value: &T, escape_slashes: bool) -> Result<Vec<u8>> {

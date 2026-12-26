@@ -7,8 +7,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::error::{IoContext, Result};
 use crate::platform::home_dir;
+use omaflake_core::error::{IoContext, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShellState {

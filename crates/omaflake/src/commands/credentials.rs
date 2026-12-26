@@ -78,7 +78,7 @@ fn change(
 
 /// `credentials.add` / `credentials.update` in the core service: only what is given; where the password went when
 /// there is no keyring is said on stderr
-fn send(method: &str, id: Option<&str>, c: CredentialChange) -> omaflake_vm::Result<CredentialDto> {
+fn send(method: &str, id: Option<&str>, c: CredentialChange) -> omaflake_core::Result<CredentialDto> {
     let mut params = json!({});
     let fields = [
         ("id", id.map(str::to_string)),

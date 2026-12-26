@@ -21,8 +21,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step};
 use crate::ipsw_downloader::{IpswDownloader, KeepAwake, MacOsRelease, free_space, gigabytes};
 use crate::mac_image_builder::BuildVm;
 use crate::mac_vm::{DhcpLeases, MacVmBundle, RunnerClient};
@@ -33,9 +31,11 @@ use crate::qemu_runtime::tail;
 use crate::shell::{RunOptions, Shell, ShellResult, StreamOptions};
 use crate::sockets::{self, Ports};
 use crate::trash::Disposal;
-use crate::vm_err;
 use crate::vz_backend::VzBackend;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::vm_err;
 
 /// v1 → v2 (plan B166): `ownKey` and `version` are new; a base from before does not know omaflake's own key.
 /// v2 → v3 (plan B184): `unchained` is new; a base from before is not
@@ -362,7 +362,7 @@ impl MacBaseInstaller {
                 Ok(old.to_path_buf())
             }
             Err(e) => {
-                log(&format!("{} keeps its name ({})", file_name(new), crate::error::os_text(&e)));
+                log(&format!("{} keeps its name ({})", file_name(new), omaflake_core::error::os_text(&e)));
                 Ok(new.to_path_buf())
             }
         }
@@ -574,7 +574,7 @@ impl MacBaseInstaller {
                 .stdout(Stdio::from(out.try_clone().with_path(&log_file)?))
                 .stderr(Stdio::from(out.try_clone().with_path(&log_file)?))
                 .spawn()
-                .map_err(|e| vm_err!("Cannot run {}: {}", self.vz.runner, crate::error::os_text(&e)))?;
+                .map_err(|e| vm_err!("Cannot run {}: {}", self.vz.runner, omaflake_core::error::os_text(&e)))?;
             // Dropping stdin (after the password) closes it
             if let Some(mut stdin) = child.stdin.take()
                 && provisioning

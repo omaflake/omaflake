@@ -16,15 +16,16 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, write_atomic};
+use crate::file_format::write_atomic;
 use crate::parts::{CatalogPart, PartKind, PartStore};
 use crate::paths::{Paths, Settings};
 use crate::recipe_sources::{CatalogFile, RecipeCatalog, SourceClient};
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::FileFormat;
 use omaflake_core::models::GuestKind;
 use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::vm_err;
 
 // The API's kinds (plan B192: in omaflake-core)
 use omaflake_core::models::ModuleMode;
@@ -417,7 +418,7 @@ impl ModuleStore {
         if let Some(dir) = file.parent() {
             fs::create_dir_all(dir).with_path(dir)?;
         }
-        write_atomic(&file, &crate::json::value_to_pretty(&serde_json::to_value(&known)?, false))
+        write_atomic(&file, &omaflake_core::json::value_to_pretty(&serde_json::to_value(&known)?, false))
     }
 
     fn saved_capabilities(&self) -> BTreeMap<String, Capability> {

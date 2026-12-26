@@ -15,6 +15,7 @@
 //! Work folders are named with a random UUID-like text like Swift's `UUID().uuidString`. A recipe folder is walked in
 //! sorted order (Swift: the file system's), so of several files over the limit the first by name is named.
 
+use crate::file_format::FormatFiles;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -26,19 +27,21 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::error::{Error, IoContext, Result};
-use crate::file_format::{FileFormat, Step, UnreadableFile, write_atomic};
+use crate::file_format::write_atomic;
 use crate::image_store::ImageStore;
 use crate::models::{RecipeDefaults, RecipeId};
 use crate::omaflake_id::OmaflakeId;
 use crate::packages::{Manifest, Package, PackageKind};
 use crate::paths::{Paths, Settings};
-use crate::platform::{Platform, abbreviate_tilde, expand_tilde, standardize};
+use crate::platform::{abbreviate_tilde, expand_tilde, standardize};
 use crate::trash::Disposal;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{Error, IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step, UnreadableFile};
 use omaflake_core::models::GuestKind;
+use omaflake_core::platform::Platform;
 use omaflake_core::time::Date;
+use omaflake_core::vm_err;
 
 /// Where recipes come from. Kept in config.json (`sources`); a token for a private repository lives in the Keychain (Linux: the keyring, else a 0600 file – `SourceTokens`).
 /// JSON keys: kind, location, branch, private, enabled (None fields left out).
@@ -92,7 +95,7 @@ impl RecipeSource {
 
     /// Swift `tag(forKey:)`
     pub fn tag_for_key(key: &str) -> String {
-        crate::encoding::hex(&Sha256::digest(key.as_bytes())[..4])
+        omaflake_core::encoding::hex(&Sha256::digest(key.as_bytes())[..4])
     }
 
     pub fn is_enabled(&self) -> bool {
@@ -306,13 +309,13 @@ pub(crate) fn uuid() -> String {
     }
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
-    let h = crate::encoding::hex_upper(b);
+    let h = omaflake_core::encoding::hex_upper(b);
     format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
 }
 
 /// SHA-256 as lowercase hex
 fn sha256_hex(data: &[u8]) -> String {
-    crate::encoding::hex(Sha256::digest(data))
+    omaflake_core::encoding::hex(Sha256::digest(data))
 }
 
 /// Swift's `.whitespaces` (spaces and tabs, no line breaks)
@@ -414,7 +417,7 @@ impl CatalogRecipe {
             hasher.update([0u8]);
             hasher.update(Self::bytes(&f.sha256.to_lowercase()));
         }
-        crate::encoding::hex(hasher.finalize())
+        omaflake_core::encoding::hex(hasher.finalize())
     }
 
     /// The catalog's version of the recipe as tools/catalog.py computes it from the file list (`content_hash` there:
@@ -621,7 +624,7 @@ impl SourceClient {
         if self.source.kind == RecipeSourceKind::Folder {
             return fs::read(&url).map_err(|e| {
                 let code = if e.kind() == std::io::ErrorKind::NotFound { codes::NOT_FOUND } else { codes::NETWORK };
-                vm_err!(code, "{url}: {}", crate::error::os_text(&e))
+                vm_err!(code, "{url}: {}", omaflake_core::error::os_text(&e))
             });
         }
         if self.source.is_private_repository() && self.token.is_none() {
@@ -1273,7 +1276,7 @@ impl RecipeLibrary {
             hasher.update([0u8]);
             hasher.update(Sha256::digest(&data));
         }
-        Ok(crate::encoding::hex(hasher.finalize()))
+        Ok(omaflake_core::encoding::hex(hasher.finalize()))
     }
 
     /// A recipe version this omaflake builds
@@ -1561,7 +1564,7 @@ impl RecipeLibrary {
             mapping.insert(entry.id.clone(), serde_json::json!({"tree": tree, "recipe": recipe}));
         }
         // Swift's JSONEncoder [.prettyPrinted, .sortedKeys] (slashes escaped) – the same bytes, the same hash
-        let mapping_data = crate::json::to_pretty(&mapping, true)?;
+        let mapping_data = omaflake_core::json::to_pretty(&mapping, true)?;
         files.sort_by(|a, b| a.0.cmp(&b.0));
         let mut hasher = Sha256::new();
         let mut contents: Vec<(String, Vec<u8>)> = vec![("recipes.json".into(), mapping_data.clone())];
@@ -1573,7 +1576,7 @@ impl RecipeLibrary {
             hasher.update(Sha256::digest(&data));
             contents.push((rel, data));
         }
-        let hash = crate::encoding::hex(&hasher.finalize()[..10]);
+        let hash = omaflake_core::encoding::hex(&hasher.finalize()[..10]);
         let root = self.paths.cache().join("recipes");
         let target = root.join(&hash);
         if target.exists() {

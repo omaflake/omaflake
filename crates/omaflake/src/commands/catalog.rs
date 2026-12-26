@@ -6,10 +6,10 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+use omaflake_core::vm_err;
 use omaflake_vm::catalog_template::{self, TemplateSource};
 use omaflake_vm::platform::{home_dir, host_tool};
 use omaflake_vm::recipe_sources::RecipeRef;
-use omaflake_vm::vm_err;
 
 use crate::cli::{CatalogInit, CatalogKeygen};
 use crate::util::Outcome;

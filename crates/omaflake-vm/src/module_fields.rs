@@ -21,6 +21,7 @@
 //! each row with a registration token omaflake mints on the host just before (`RunnerTokens`), and a row of count 0
 //! with a removal token for an organisation whose runners went (fewer runners: the row has both); no token is kept.
 
+use crate::file_format::FormatFiles;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -30,16 +31,17 @@ use serde_json::Value;
 
 use crate::backend::VmBackend;
 use crate::cancellation::Cancellation;
-use crate::error::Result;
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::models::InstanceConfig;
 use crate::needed_files::NeededFile;
 use crate::shell::{RunOptions, Shell};
 use crate::source_tokens::Tokens;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::Result;
+use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::time::Date;
 use omaflake_core::types::{FieldType, FieldWhen, GithubRunnerRow, ModuleFieldDto, ModuleFieldsDto, VmModuleDto};
+use omaflake_core::vm_err;
 
 /// The argument the command is called with: "the values are on standard input"
 pub const SETUP_ARGUMENT: &str = "--omaflake-setup";

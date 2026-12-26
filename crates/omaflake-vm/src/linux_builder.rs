@@ -11,14 +11,14 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::error::{IoContext, Result};
 use crate::image_store::ImageStore;
 use crate::paths::{Paths, Settings};
 use crate::platform::home_dir;
 use crate::prerequisites::Prerequisites;
 use crate::shell::{RunOptions, Shell, StreamOptions};
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::vm_err;
 
 /// The two builders the image flake offers (`linuxBuilders.aarch64-darwin.<stage>`)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -347,7 +347,7 @@ impl LinuxBuilder {
                 return Ok(());
             }
             if cancelled() {
-                return Err(crate::error::Error::cancelled());
+                return Err(omaflake_core::error::Error::cancelled());
             }
             let waited = start.elapsed().as_secs();
             if waited >= minutes * 60 {

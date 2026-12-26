@@ -3427,6 +3427,7 @@ dependencies = [
  "jiff",
  "libc",
  "omaflake-client",
+ "omaflake-core",
  "omaflake-service",
  "omaflake-tui",
  "omaflake-vm",
@@ -3449,8 +3450,10 @@ name = "omaflake-core"
 version = "0.9.7"
 dependencies = [
  "jiff",
+ "omaflake-macros",
  "serde",
  "serde_json",
+ "toml",
 ]
 
 [[package]]
@@ -3525,7 +3528,6 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-local-authentication",
  "omaflake-core",
- "omaflake-macros",
  "ring",
  "secret-service",
  "security-framework",

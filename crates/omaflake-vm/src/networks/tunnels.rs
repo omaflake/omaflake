@@ -16,8 +16,8 @@ use serde::Serialize;
 
 use super::Networks;
 use crate::agent_protocol::{AgentForward, AgentPort, AgentRelay};
-use crate::error::Result;
-use crate::vm_err;
+use omaflake_core::error::Result;
+use omaflake_core::vm_err;
 
 /// Whether an automatic tunnel's id (`auto:<docker vm>:<port>:<member>`) names `vm` on either side
 pub(crate) fn auto_involves(id: &str, vm: &str) -> bool {

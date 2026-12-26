@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Port of Models.swift. (Swift's `VMError` is `crate::Error`, see error.rs.)
+//! Port of Models.swift. (Swift's `VMError` is `omaflake_core::Error`, see error.rs.)
 
-use crate::vm_err;
+use omaflake_core::vm_err;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use omaflake_core::time::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::error::Result;
-use crate::file_format::{FileFormat, Step};
 use crate::omaflake_id::{OmaflakeId, OmaflakeIdKind};
-use crate::platform::Platform;
 use crate::recipe_sources::{RecipeRef, RecipeSource};
+use omaflake_core::error::Result;
+use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::platform::Platform;
 
 /// NixOS or macOS (in omaflake-core (plan B192))
 use omaflake_core::models::GuestKind;

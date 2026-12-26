@@ -16,10 +16,10 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::error::{IoContext, Result};
 use crate::recipe_sources::{RecipeRef, percent_encode_segment};
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::vm_err;
 
 /// The catalog whose template `init` takes by default
 pub const CATALOG: &str = "omaflake/catalog";

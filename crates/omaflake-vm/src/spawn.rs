@@ -7,8 +7,8 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::error::{Result, os_text};
-use crate::vm_err;
+use omaflake_core::error::{Result, os_text};
+use omaflake_core::vm_err;
 
 /// A process ID (`pid_t`)
 pub type Pid = i32;

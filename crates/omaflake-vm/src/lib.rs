@@ -7,9 +7,6 @@
 //! It is blocking (threads, no async runtime), portable (macOS-only APIs behind `cfg(target_os = "macos")`), and talks
 //! to Virtualization.framework only through the `omaf-runner` subprocess.
 
-pub mod error;
-pub mod json;
-
 pub mod agent_protocol;
 pub mod backend;
 pub mod build_progress;
@@ -22,7 +19,6 @@ pub mod composition;
 pub mod credentials;
 pub mod data_folder;
 pub mod diagnostics;
-pub mod encoding;
 pub mod file_format;
 pub mod finder_volumes;
 pub mod github;
@@ -91,8 +87,6 @@ pub type Log<'a> = dyn Fn(&str) + Send + Sync + 'a;
 /// A progress callback: (done, total) bytes or units (Swift `@Sendable (Int64, Int64) -> Void`)
 pub type Progress<'a> = dyn Fn(i64, i64) + Send + Sync + 'a;
 
-pub use error::{Error, Result};
-
 pub use agent_protocol::{
     AgentDecoder, AgentFrame, AgentHello, AgentLink, AgentMessage, AgentProtocol, AgentReassembler, AgentState,
     AgentStatus, AgentWelcome,
@@ -102,7 +96,6 @@ pub use build_progress::{BuildLog, BuildProgress, BuildProgressTracker};
 pub use builder_maintenance::{AdminShell, BuilderMaintenance, shell_quote};
 pub use cancellation::Cancellation;
 pub use data_folder::DataFolder;
-pub use file_format::{FileFormat, UnreadableFile};
 pub use guest_choices::GuestChoices;
 pub use guest_settings::GuestSettings;
 pub use image_store::{Image, ImageInfo, ImageStore};
@@ -115,7 +108,6 @@ pub use models::{GlBackend, InstanceConfig, LinePlace, QemuCapabilities, RecipeD
 pub use omaflake_id::{Lengths, OmaflakeId, OmaflakeIdKind};
 pub use packages::{Manifest as PackageManifest, Package, PackageKind};
 pub use paths::{InstancePaths, Paths, Settings};
-pub use platform::Platform;
 pub use prerequisites::{Prerequisite, Prerequisites};
 pub use qemu_command::QemuCommand;
 pub use qemu_runtime::{FileLock, InstanceLock, QemuRuntime, tail};

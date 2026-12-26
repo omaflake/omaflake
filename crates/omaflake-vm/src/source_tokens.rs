@@ -11,14 +11,15 @@
 //! The system store is a trait (`SecretStore`), so tests run against a fake and a temporary file, never the user's
 //! Keychain or keyring.
 
+use crate::file_format::FormatFiles;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{Error, IoContext, Result};
-use crate::file_format::{FileFormat, Step};
 use crate::recipe_sources::RecipeSource;
+use omaflake_core::error::{Error, IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
 
 /// Where a token was put
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -317,7 +318,7 @@ pub mod keychain_wait {
 #[cfg(target_os = "macos")]
 mod keychain {
     use super::{SecretStore, SourceTokens, StoreError, TokenPlace};
-    use crate::vm_err;
+    use omaflake_core::vm_err;
 
     pub struct Keychain;
 
@@ -375,7 +376,7 @@ mod secret_service_store {
     use secret_service::{EncryptionType, Error as SsError};
 
     use super::{SecretStore, SourceTokens, StoreError, TokenPlace};
-    use crate::vm_err;
+    use omaflake_core::vm_err;
 
     /// The Secret Service of the session bus. Every call runs on its own thread with a time limit: the blocking API
     /// must not run inside an async runtime (the Linux app's), and a keyring that never answers is treated as none.

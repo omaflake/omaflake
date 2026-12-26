@@ -18,18 +18,20 @@
 //! password is kept nowhere: whoever unlocks types it. The protection is against someone without the password at this
 //! computer (the Finder, a VM's start), not against a session while the vault is unlocked.
 
+use crate::file_format::FormatFiles;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::instance_store::InstanceStore;
 use crate::models::{InstanceConfig, VolumeMount};
 use crate::paths::Paths;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::time::Date;
+use omaflake_core::vm_err;
 
 // v2 (0.9.4): `vault` (plan B188) – a field an older omaflake would ignore, and so show a vault's empty folder
 static VOLUMES_STEPS: [Step; 2] = [|_| Ok(()), |_| Ok(())];
@@ -524,17 +526,17 @@ impl Volumes {
 mod vault_tool {
     use std::path::Path;
 
-    use crate::error::Result;
     use crate::shell::{RunOptions, Shell};
-    use crate::vm_err;
     use omaflake_core::codes;
+    use omaflake_core::error::Result;
+    use omaflake_core::vm_err;
 
     fn run(exe: &str, args: &[&str], password: Option<&str>) -> Result<crate::shell::ShellResult> {
         let opts = RunOptions { input: password.map(str::as_bytes), ..RunOptions::default() };
         Shell::run(exe, args, &opts)
     }
 
-    fn failed(what: &str, r: &crate::shell::ShellResult) -> crate::error::Error {
+    fn failed(what: &str, r: &crate::shell::ShellResult) -> omaflake_core::error::Error {
         // macOS 27's hdiutil warns that `attach -mountpoint` is deprecated (in favour of `diskutil image attach`) –
         // not the reason
         let why: Vec<&str> = r.stderr.lines().filter(|l| !l.contains("is deprecated")).collect();

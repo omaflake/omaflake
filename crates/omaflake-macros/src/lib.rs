@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The macro behind omaflake-vm's `vm_err!` (plan B125): an error whose message is a format string keeps that
+//! The macro behind omaflake-core's `vm_err!` (plan B125): an error whose message is a format string keeps that
 //! string as its text key and the values it was filled with as the key's args (docs/api.md §3), so every interface
 //! can show it in its language – without touching the call sites.
 //!
 //! `vm_err!("Instance \"{}\" does not exist", name)` and `vm_err!(codes::NOT_FOUND, "No such folder: {path}")` expand
-//! (through omaflake-vm's `macro_rules!` wrapper, which passes `$crate` first) to
+//! (through omaflake-core's `macro_rules!` wrapper, which passes `$crate` first) to
 //!
 //! ```text
 //! $crate::error::Error::__keyed(None, "Instance \"%@\" does not exist", 1, format!("{}", name))
@@ -20,7 +20,7 @@ use proc_macro::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenSt
 
 mod key;
 
-/// Between the formatted values in the joined string (omaflake-vm splits by it)
+/// Between the formatted values in the joined string (omaflake-core splits by it)
 const SEPARATOR: &str = "\u{1f}\u{1e}\u{1f}";
 
 fn error(message: &str, span: Span) -> TokenStream {

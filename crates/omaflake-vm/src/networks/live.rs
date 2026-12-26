@@ -14,11 +14,11 @@ use serde_json::json;
 
 use super::packets::mac_text;
 use super::{Attachment, MAX_PER_VM};
-use crate::error::{IoContext, Result};
 use crate::paths::Paths;
 use crate::qmp_client::QmpClient;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::vm_err;
 
 /// The ports of a running VM: network → slot index (0–3)
 pub type Ports = BTreeMap<String, usize>;

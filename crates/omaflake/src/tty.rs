@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::thread::JoinHandle;
 
-use omaflake_vm::{Error, Result};
+use omaflake_core::{Error, Result};
 
 /// The terminal whose echo is off while a password is read (-1: none) and its settings before, so a Ctrl-C at the
 /// prompt can switch the echo back on before it quits (readpassphrase does the same).

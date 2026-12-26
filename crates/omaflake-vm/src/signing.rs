@@ -14,6 +14,7 @@
 //! copied into catalog.json as the entry's `signature` (catalog v6); installed, the same file beside the installed
 //! folder; in a local folder source, beside the part's folder.
 
+use crate::file_format::FormatFiles;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,11 +22,12 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256, Sha512};
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::paths::Paths;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::vm_err;
 
 /// The namespace signatures are made in (`ssh-keygen -Y sign -n omaflake`)
 pub const NAMESPACE: &str = "omaflake";
@@ -95,9 +97,9 @@ pub struct PublicKey {
 
 impl PublicKey {
     fn from_blob(blob: &[u8]) -> PublicKey {
-        let fingerprint = crate::encoding::base64(Sha256::digest(blob)).trim_end_matches('=').to_string();
+        let fingerprint = omaflake_core::encoding::base64(Sha256::digest(blob)).trim_end_matches('=').to_string();
         PublicKey {
-            openssh: format!("ssh-ed25519 {}", crate::encoding::base64(blob)),
+            openssh: format!("ssh-ed25519 {}", omaflake_core::encoding::base64(blob)),
             fingerprint: format!("SHA256:{fingerprint}"),
         }
     }
@@ -139,7 +141,7 @@ pub fn verify(armored: &str, message: &[u8]) -> Option<PublicKey> {
         .skip(1)
         .take_while(|l| *l != "-----END SSH SIGNATURE-----")
         .collect();
-    let blob = crate::encoding::from_base64(&body)?;
+    let blob = omaflake_core::encoding::from_base64(&body)?;
     let mut w = Wire(&blob);
     if w.take(6)? != b"SSHSIG" || w.u32()? != 1 {
         return None;
@@ -407,7 +409,7 @@ fn authors_of(keys: &AuthorKeys) -> omaflake_core::types::AuthorsAnswer {
         .shipped
         .iter()
         .filter_map(|(author, key)| {
-            let blob = crate::encoding::from_base64(key.split_whitespace().nth(1)?)?;
+            let blob = omaflake_core::encoding::from_base64(key.split_whitespace().nth(1)?)?;
             let k = PublicKey::from_blob(&blob);
             Some(AuthorKeyDto {
                 author: author.to_string(),

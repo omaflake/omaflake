@@ -14,12 +14,12 @@ use serde_json::{Value, json};
 
 use crate::backend::Backends;
 use crate::diagnostics::{control_request, relay_socket};
-use crate::error::Result;
 use crate::instance_store::InstanceStore;
 use crate::models::InstanceConfig;
 use crate::networks::Networks;
 use crate::paths::Paths;
 use crate::qmp_client::QmpClient;
+use omaflake_core::error::Result;
 use omaflake_core::models::{GuestKind, VmStatus};
 
 /// A NixOS guest's address on QEMU's user network (QEMU's default `10.0.2.15`)
@@ -179,7 +179,7 @@ impl HostForwards {
     fn monitor(q: &mut QmpClient, line: &str) -> Result<()> {
         let answer = q.execute_with("human-monitor-command", Some(json!({"command-line": line})))?;
         match answer.as_str().map(str::trim).filter(|s| !s.is_empty()) {
-            Some(text) if !Self::done(line, text) => Err(crate::vm_err!("QEMU: {}: {}", line, text)),
+            Some(text) if !Self::done(line, text) => Err(omaflake_core::vm_err!("QEMU: {}: {}", line, text)),
             _ => Ok(()),
         }
     }

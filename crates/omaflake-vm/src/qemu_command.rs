@@ -25,7 +25,7 @@ pub enum Arch {
 impl Arch {
     /// "aarch64-linux" → Aarch64, "x86_64-linux" → X86_64; None for other systems
     pub fn of_system(system: &str) -> Option<Arch> {
-        match crate::platform::Platform::architecture(system) {
+        match omaflake_core::platform::Platform::architecture(system) {
             "aarch64" => Some(Arch::Aarch64),
             "x86_64" => Some(Arch::X86_64),
             _ => None,

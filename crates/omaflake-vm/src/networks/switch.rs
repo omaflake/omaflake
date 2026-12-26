@@ -21,13 +21,13 @@ use std::time::{Duration, Instant};
 
 use super::packets::{self, BROADCAST, DhcpAnswer, mac_text};
 use super::{Networks, parse_member_mac};
-use crate::error::{IoContext, Result};
 use crate::file_format::write_atomic;
 use crate::paths::Paths;
-use crate::vm_err;
+use omaflake_core::error::{IoContext, Result};
 use omaflake_core::networks::Mac;
 use omaflake_core::networks::Network;
 use omaflake_core::time::Date;
+use omaflake_core::vm_err;
 
 // In omaflake-core (plan B192): part of the API's page models
 use omaflake_core::networks::{Flow, PortStatus, SwitchStatus};
@@ -264,7 +264,7 @@ impl Switch {
             if e.kind() == ErrorKind::Interrupted {
                 return Ok(());
             }
-            return Err(vm_err!("poll: {}", crate::error::os_text(&e)));
+            return Err(vm_err!("poll: {}", omaflake_core::error::os_text(&e)));
         }
         if fds[0].revents & libc::POLLIN != 0 {
             self.accept();

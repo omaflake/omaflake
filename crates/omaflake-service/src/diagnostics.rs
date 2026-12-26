@@ -19,10 +19,10 @@ use omaflake_core::protocol::RpcError;
 use omaflake_core::types::JobKind;
 use omaflake_core::views::PageRef;
 use omaflake_core::views::diagnostics::DiagnosisRecord;
+use omaflake_core::vm_err;
 use omaflake_vm::backend::Backends;
 use omaflake_vm::diagnostics::{self, Diagnosis, LiveProbe};
 use omaflake_vm::paths::Paths;
-use omaflake_vm::vm_err;
 
 #[derive(Deserialize)]
 pub(crate) struct ConfirmParams {

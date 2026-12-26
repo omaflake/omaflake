@@ -24,9 +24,9 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::Log;
-use crate::error::Result;
 use crate::file_format::write_atomic;
-use crate::json;
+use omaflake_core::error::Result;
+use omaflake_core::json;
 use omaflake_core::time::Date;
 
 /// Swift `enum AgentProtocol` (constants and frame encoding)
@@ -1499,7 +1499,7 @@ impl AgentLink {
         if !["text/plain;charset=utf-8", "image/png"].contains(&mime.as_str()) {
             return None;
         }
-        let data = crate::encoding::from_base64(obj.get("data")?)?;
+        let data = omaflake_core::encoding::from_base64(obj.get("data")?)?;
         (data.len() <= AgentProtocol::MAX_CLIPBOARD).then(|| (mime.clone(), data))
     }
 
@@ -1732,7 +1732,7 @@ mod tests {
         assert_eq!(h.link.enabled(), &enabled);
         let content = "x".repeat(600_000).into_bytes(); // more than two chunks
         let message = serde_json::to_vec(
-            &serde_json::json!({"mime": "text/plain;charset=utf-8", "data": crate::encoding::base64(&content)}),
+            &serde_json::json!({"mime": "text/plain;charset=utf-8", "data": omaflake_core::encoding::base64(&content)}),
         )
         .unwrap();
         assert!(h.send(AgentMessage::Clipboard, &message));

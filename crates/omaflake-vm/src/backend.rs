@@ -8,7 +8,6 @@
 use std::time::Duration;
 
 use crate::agent_protocol::AgentState;
-use crate::error::{Error, Result};
 use crate::image_store::Image;
 use crate::instance_store::InstanceStore;
 use crate::models::{GlBackend, InstanceConfig, RecipeDefaults};
@@ -16,10 +15,11 @@ use crate::paths::Paths;
 use crate::qemu_runtime::QemuRuntime;
 use crate::spawn::Pid;
 use crate::ssh_command::SshCommand;
-use crate::vm_err;
 use crate::vz_backend::VzBackend;
 use omaflake_core::codes;
+use omaflake_core::error::{Error, Result};
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
+use omaflake_core::vm_err;
 
 /// Options for `start`; `gl` only matters for QEMU windows with 3D.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

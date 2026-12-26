@@ -23,7 +23,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::error::{IoContext, Result};
 use crate::ipsw_downloader::KeepAwake;
 use crate::mac_base_installer::{BaseOutcome, BaseRecord, MacBaseInstaller};
 use crate::mac_image_builder::BuildVm;
@@ -32,8 +31,9 @@ use crate::qemu_runtime::tail;
 use crate::shell::{RunOptions, Shell, ShellResult};
 use crate::sockets::{self, Ports};
 use crate::trash::Disposal;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::vm_err;
 
 /// What `systemextensionsctl list` calls omaflake's camera extension (Sources/omaflake-camera)
 pub const CAMERA_EXTENSION: &str = "app.omaflake.guest.camera";
@@ -580,7 +580,7 @@ impl<'a> Session<'a> {
             .stdout(Stdio::from(out.try_clone().with_path(&self.log_file)?))
             .stderr(Stdio::from(out))
             .spawn()
-            .map_err(|e| vm_err!("Cannot run {}: {}", self.installer.vz.runner, crate::error::os_text(&e)))?;
+            .map_err(|e| vm_err!("Cannot run {}: {}", self.installer.vz.runner, omaflake_core::error::os_text(&e)))?;
         *self.runner.lock().unwrap_or_else(|e| e.into_inner()) = Some(child);
         Ok(())
     }

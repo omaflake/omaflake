@@ -8,7 +8,7 @@
 //! the logic here is tested with fake work. The work runs on its own thread and gets a `JobCtx` for log lines,
 //! progress and its `Cancellation`.
 
-use omaflake_vm::vm_err;
+use omaflake_core::vm_err;
 use std::collections::VecDeque;
 use std::fs::File;
 use std::io::Write;
@@ -23,11 +23,11 @@ use serde_json::Value;
 
 use super::events::{Events, Topic};
 use omaflake_core::codes;
+use omaflake_core::error::Result;
 use omaflake_core::models::GuestKind;
 use omaflake_core::types::{JobChanged, JobDto, JobKind, JobLines, JobLog, JobProgress, JobState};
 use omaflake_vm::build_progress::BuildProgressTracker;
 use omaflake_vm::cancellation::Cancellation;
-use omaflake_vm::error::Result;
 use omaflake_vm::{Log, Progress};
 
 /// Lines a job keeps for `jobs.log` (older ones stay in its log file, if it has one)
@@ -105,7 +105,7 @@ struct JobData {
     progress: Option<JobProgress>,
     noise: Option<fn(&str) -> bool>,
     result: Option<Value>,
-    error: Option<omaflake_vm::Error>,
+    error: Option<omaflake_core::Error>,
     cancel_hook: Option<Box<dyn Fn() + Send>>,
     /// Lines not sent as `job.log` yet
     unsent: Vec<String>,
@@ -286,7 +286,7 @@ impl Job {
         state: JobState,
         line: Option<&str>,
         result: Option<Value>,
-        error: Option<omaflake_vm::Error>,
+        error: Option<omaflake_core::Error>,
         on_end: Option<OnEnd>,
     ) {
         if let Some(line) = line {
@@ -818,7 +818,7 @@ mod tests {
         let ended = Arc::new(Mutex::new(None));
         let e = ended.clone();
         let (mut a, _) = gated_build(GuestKind::Nixos, "a");
-        a.check = Some(Box::new(|_| Err(omaflake_vm::Error::new("Doctor: Nix – fix it there first"))));
+        a.check = Some(Box::new(|_| Err(omaflake_core::Error::new("Doctor: Nix – fix it there first"))));
         a.on_end = Some(Box::new(move |dto| *e.lock().unwrap() = Some(dto.state)));
         let (b, release_b) = gated_build(GuestKind::Nixos, "b");
         let a = jobs.submit(a);
@@ -837,7 +837,7 @@ mod tests {
     fn errors_and_panics_fail_a_job() {
         let (jobs, _) = jobs();
         let failing =
-            jobs.submit(JobSpec::new(JobKind::Export, "x", Box::new(|_| Err(omaflake_vm::Error::new("disk full")))));
+            jobs.submit(JobSpec::new(JobKind::Export, "x", Box::new(|_| Err(omaflake_core::Error::new("disk full")))));
         let end = failing.wait();
         assert_eq!((end.state, end.error.as_deref()), (JobState::Failed, Some("disk full")));
         assert_eq!(failing.log(0).lines, vec!["✗ disk full".to_string()]);

@@ -11,16 +11,16 @@
 //! (counts purgeable space); here it is `statvfs` (f_bavail × f_frsize), the plain free space – smaller than what
 //! macOS can make available (OPEN: purgeable space is not counted).
 
-use crate::vm_err;
+use omaflake_core::vm_err;
 use std::fs::OpenOptions;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::cancellation::Cancellation;
-use crate::error::{Error, IoContext, Result};
 use crate::shell::{RunOptions, Shell};
 use omaflake_core::codes;
+use omaflake_core::error::{Error, IoContext, Result};
 
 /// A macOS release as Apple offers it for this Mac (`omaf-runner latest`, VZMacOSRestoreImage.latestSupported).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -185,9 +185,9 @@ impl IpswDownloader {
                 Ok(0) => break,
                 Ok(n) => n,
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(interrupted(&crate::error::os_text(&e))),
+                Err(e) => return Err(interrupted(&omaflake_core::error::os_text(&e))),
             };
-            file.write_all(&buf[..n]).map_err(|e| interrupted(&crate::error::os_text(&e)))?;
+            file.write_all(&buf[..n]).map_err(|e| interrupted(&omaflake_core::error::os_text(&e)))?;
             received += n as u64;
             progress(received as i64, total);
         }

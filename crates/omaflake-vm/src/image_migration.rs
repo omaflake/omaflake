@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use crate::data_folder::DataFolder;
-use crate::error::{IoContext, Result};
 use crate::image_store::{ImageInfo, ImageStore};
 use crate::instance_store::InstanceStore;
 use crate::mac_vm::MacVmBundle;
@@ -25,6 +24,7 @@ use crate::recipe_sources::{RecipeLibrary, RecipeRef};
 use crate::shell::{RunOptions, Shell};
 use crate::spawn::live_pid;
 use crate::trash::Disposal;
+use omaflake_core::error::{IoContext, Result};
 use omaflake_core::models::GuestKind;
 use omaflake_core::time::Date;
 

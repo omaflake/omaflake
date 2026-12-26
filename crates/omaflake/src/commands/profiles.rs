@@ -36,12 +36,12 @@ pub fn list() -> Outcome {
 }
 
 /// The profile `id` as it is stored now
-fn stored(id: &str) -> omaflake_vm::Result<Profile> {
+fn stored(id: &str) -> omaflake_core::Result<Profile> {
     store(&Env::new())
         .list()
         .into_iter()
         .find(|p| p.id == id)
-        .ok_or_else(|| omaflake_vm::Error::new(format!("No profile {id} – see omaf profiles")))
+        .ok_or_else(|| omaflake_core::Error::new(format!("No profile {id} – see omaf profiles")))
 }
 
 /// `profiles.add` / `profiles.update`: only what is given
@@ -51,7 +51,7 @@ fn change(
     name: Option<&str>,
     cpus: Option<u32>,
     memory: Option<u32>,
-) -> omaflake_vm::Result<Profile> {
+) -> omaflake_core::Result<Profile> {
     let mut params = json!({});
     let given = [("id", id.map(|v| json!(v))), ("name", name.map(|v| json!(v)))];
     let sizes = [("cpus", cpus.map(|v| json!(v))), ("memoryGB", memory.map(|v| json!(v)))];

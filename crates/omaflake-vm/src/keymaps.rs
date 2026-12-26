@@ -12,13 +12,13 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::error::{IoContext, Result};
-use crate::file_format::FileFormat;
 use crate::parts::{CatalogPart, PartKind, PartStore};
 use crate::paths::{Paths, Settings};
 use crate::recipe_sources::{CatalogFile, RecipeCatalog, SourceClient};
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::FileFormat;
+use omaflake_core::vm_err;
 
 /// What a set gives an action (keymap/v2, plan B147): a key ("Ctrl+g"), several keys, or a table with `key` and/or
 /// `after` (the mode the program is in afterwards)

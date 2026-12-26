@@ -19,7 +19,6 @@ use std::path::{Path, PathBuf};
 use crate::Log;
 use crate::backend::Backends;
 use crate::data_folder::DataFolder;
-use crate::error::{IoContext, Result};
 use crate::file_format::write_atomic;
 use crate::image_store::ImageStore;
 use crate::instance_store::InstanceStore;
@@ -27,14 +26,16 @@ use crate::models::InstanceConfig;
 use crate::omaflake_id::OmaflakeId;
 use crate::packages::{Manifest, Package, PackageKind};
 use crate::paths::Paths;
-use crate::platform::{Platform, standardize};
+use crate::platform::standardize;
 use crate::recipe_sources::RecipeLibrary;
 use crate::shell::{RunOptions, Shell};
 use crate::sockets::Ports;
 use crate::trash::Disposal;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
 use omaflake_core::models::GuestKind;
+use omaflake_core::platform::Platform;
+use omaflake_core::vm_err;
 
 #[derive(Debug, Clone)]
 pub struct Transfer {

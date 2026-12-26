@@ -44,7 +44,7 @@ pub fn list() -> Outcome {
 
 pub fn add(a: &cli::TunnelAdd) -> Outcome {
     let Some((port, to_port)) = ports(&a.port) else {
-        return Err(omaflake_vm::vm_err!("\"{}\" is no port: <port> or <port here>:<its port>", a.port).into());
+        return Err(omaflake_core::vm_err!("\"{}\" is no port: <port> or <port here>:<its port>", a.port).into());
     };
     let t: omaflake_client::networks::Tunnel =
         service::rpc_as("tunnels.add", json!({"from": a.from, "to": a.to, "port": port, "toPort": to_port}))?;

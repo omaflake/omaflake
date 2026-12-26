@@ -7,10 +7,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::Result;
 use crate::paths::{Paths, Settings};
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::Result;
+use omaflake_core::vm_err;
 
 /// One profile in config.json
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

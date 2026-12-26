@@ -10,13 +10,13 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use omaflake_core::Result;
+use omaflake_core::file_format::UnreadableFile;
 use omaflake_core::models::{DisplayMode, GuestKind, VmStatus};
 use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};
 use omaflake_core::types::*;
-use omaflake_vm::Result;
 use omaflake_vm::agent_protocol::AgentState;
 use omaflake_vm::backend::Backends;
-use omaflake_vm::file_format::UnreadableFile;
 use omaflake_vm::image_store::{Image, ImageStore};
 use omaflake_vm::ipsw_downloader::MacOsRelease;
 use omaflake_vm::mac_image_builder::MacImageBuilder;
@@ -1172,7 +1172,7 @@ mod tests {
 
     fn hash(r: &CatalogRecipe) -> String {
         // Stands in for CatalogRecipe::content_hash: version-dependent hex
-        format!("{:0<64}", omaflake_vm::encoding::hex(r.version.as_bytes()))
+        format!("{:0<64}", omaflake_core::encoding::hex(r.version.as_bytes()))
     }
 
     #[test]

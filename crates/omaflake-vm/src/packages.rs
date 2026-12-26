@@ -5,7 +5,7 @@
 //! the Finder shows it as one file; copying it is a backup, double-clicking it imports it. The data folder keeps VMs
 //! and images in exactly this form, so `~/.omaflake/instances/research.omaflake-vm` already is the backup.
 
-use crate::vm_err;
+use omaflake_core::vm_err;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -14,9 +14,10 @@ use omaflake_core::time::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::platform::{is_writable, resolve_symlinks, standardize};
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::models::GuestKind;
 
 /// Swift `Package.Kind`; serialized as its extension
@@ -155,16 +156,21 @@ fn copy_file(from: &Path, to: &Path) -> Result<()> {
     let rc = unsafe { libc::copyfile(src.as_ptr(), dst.as_ptr(), std::ptr::null_mut(), flags) };
     if rc != 0 {
         let e = std::io::Error::last_os_error();
-        return Err(vm_err!("Cannot copy {} to {}: {}", from.display(), to.display(), crate::error::os_text(&e)));
+        return Err(vm_err!(
+            "Cannot copy {} to {}: {}",
+            from.display(),
+            to.display(),
+            omaflake_core::error::os_text(&e)
+        ));
     }
     Ok(())
 }
 
 #[cfg(not(target_os = "macos"))]
 fn copy_file(from: &Path, to: &Path) -> Result<()> {
-    fs::copy(from, to)
-        .map(|_| ())
-        .map_err(|e| vm_err!("Cannot copy {} to {}: {}", from.display(), to.display(), crate::error::os_text(&e)))
+    fs::copy(from, to).map(|_| ()).map_err(|e| {
+        vm_err!("Cannot copy {} to {}: {}", from.display(), to.display(), omaflake_core::error::os_text(&e))
+    })
 }
 
 /// manifest.json, schema `manifest` (plan B114). 0 → 1: `format` (always 1, plan B108) gave way to `$schema`
@@ -292,7 +298,7 @@ mod tests {
         assert_eq!(fs::read_link(dst.join("link")).unwrap(), PathBuf::from("sub/disk.img"));
         assert_eq!(fs::metadata(&dst).unwrap().permissions().mode() & 0o777, 0o555);
         // writable() opens a read-only package for one write
-        Package::writable(&dst, || fs::write(dst.join("x"), "y").map_err(crate::Error::from)).unwrap();
+        Package::writable(&dst, || fs::write(dst.join("x"), "y").map_err(omaflake_core::Error::from)).unwrap();
         assert_eq!(fs::metadata(&dst).unwrap().permissions().mode() & 0o777, 0o555);
         for d in [src.join("sub"), src.clone(), dst.join("sub"), dst.clone()] {
             fs::set_permissions(&d, fs::Permissions::from_mode(0o755)).unwrap();

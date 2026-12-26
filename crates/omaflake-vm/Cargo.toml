@@ -19,8 +19,6 @@ testing = ["dep:tempfile"]
 
 [dependencies]
 omaflake-core.workspace = true
-# vm_err!'s keyed errors (plan B125)
-omaflake-macros.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true

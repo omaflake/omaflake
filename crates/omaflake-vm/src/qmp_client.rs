@@ -16,9 +16,9 @@ use std::time::Duration;
 
 use serde_json::{Map, Value};
 
-use crate::error::Result;
 use crate::sockets::connect_unix;
-use crate::vm_err;
+use omaflake_core::error::Result;
+use omaflake_core::vm_err;
 
 #[derive(Debug)]
 pub struct QmpClient {

@@ -10,7 +10,7 @@ use omaflake_vm::modules::{Module, ModuleStore};
 use omaflake_vm::paths::Settings;
 
 use super::service;
-use omaflake_vm::Error;
+use omaflake_core::Error;
 
 use crate::util::{Env, Outcome, pad};
 

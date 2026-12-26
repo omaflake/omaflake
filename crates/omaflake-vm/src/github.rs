@@ -13,6 +13,7 @@
 //! - OPEN: whether `POST /orgs/<org>/actions/runners/registration-token` takes a GitHub App's user access token (the
 //!   docs do not say; the first real sign-in shows it).
 
+use crate::file_format::FormatFiles;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -21,14 +22,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::cancellation::Cancellation;
-use crate::error::Result;
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::paths::Paths;
 use crate::source_tokens::Tokens;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::Result;
+use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::time::Date;
 use omaflake_core::types::{GithubOrgDto, GithubPendingDto, GithubStatusDto};
+use omaflake_core::vm_err;
 
 /// omaflake's GitHub App's client ID – public, not a secret (the app "omaflake" of the organisation omaflake, created
 /// 2026-12-16, plan B212); `OMAFLAKE_GITHUB_CLIENT_ID` sets another one for development.
@@ -344,7 +346,8 @@ impl Github {
         self.tokens.set_account(ACCOUNT, LABEL, None)?;
         let file = Self::file(&self.paths);
         if file.exists() {
-            std::fs::remove_file(&file).map_err(|e| vm_err!("{}: {}", file.display(), crate::error::os_text(&e)))?;
+            std::fs::remove_file(&file)
+                .map_err(|e| vm_err!("{}: {}", file.display(), omaflake_core::error::os_text(&e)))?;
         }
         Ok(())
     }

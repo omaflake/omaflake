@@ -4,10 +4,11 @@
 
 use std::io::IsTerminal;
 
+use omaflake_core::Error;
 use omaflake_tui::Options;
 use omaflake_tui::core::{self as tui_core, Connection};
 use omaflake_tui::icons::IconSet;
-use omaflake_vm::{Error, Paths};
+use omaflake_vm::Paths;
 
 use crate::cli::Ui;
 use crate::commands::service;

@@ -13,16 +13,16 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use crate::composition::{PartRef, RecipeSpec};
-use crate::error::{IoContext, Result};
 use crate::file_format::write_atomic;
 use crate::paths::{Paths, Settings};
 use crate::recipe_sources::{RecipeRef, RecipeSource};
 use crate::trash::Disposal;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
 use omaflake_core::models::GuestKind;
 use omaflake_core::models::RecipeSourceKind;
 use omaflake_core::models::{LocaleRules, Requirements};
+use omaflake_core::vm_err;
 
 /// A recipe as the editor has it
 #[derive(Debug, Clone, PartialEq, Default)]

@@ -116,24 +116,24 @@ mod tests {
 
     #[test]
     fn errors_carry_kind_and_data() {
-        let e: RpcError = omaflake_vm::Error::with_code(codes::VM_RUNNING, "running – stop it first").into();
+        let e: RpcError = omaflake_core::Error::with_code(codes::VM_RUNNING, "running – stop it first").into();
         assert_eq!(
             e.to_value(),
             json!({"code": -32000, "message": "running – stop it first", "data": {"kind": "vm-running"}})
         );
-        let plain: RpcError = omaflake_vm::Error::new("boom").into();
+        let plain: RpcError = omaflake_core::Error::new("boom").into();
         assert_eq!(plain.to_value(), json!({"code": -32000, "message": "boom"}));
         let extra = RpcError::server(Some(codes::NOT_FOUND), "x").with_data("networkVolume", json!(true));
         assert_eq!(extra.to_value()["data"], json!({"kind": "not-found", "networkVolume": true}));
-        let back: omaflake_vm::Error = extra.into();
+        let back: omaflake_core::Error = extra.into();
         assert_eq!(back.code(), Some(codes::NOT_FOUND));
         // A keyed message carries its text, and comes back with it
-        let keyed: RpcError = omaflake_vm::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", "a").into();
+        let keyed: RpcError = omaflake_core::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", "a").into();
         assert_eq!(
             keyed.to_value()["data"],
             json!({"kind": "not-found", "text": {"key": "Instance \"%@\" does not exist", "text": "Instance \"a\" does not exist", "args": ["a"]}})
         );
-        let back: omaflake_vm::Error = keyed.into();
+        let back: omaflake_core::Error = keyed.into();
         assert_eq!(
             (back.key(), back.message()),
             (Some("Instance \"%@\" does not exist"), "Instance \"a\" does not exist")

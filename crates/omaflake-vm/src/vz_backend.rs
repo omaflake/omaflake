@@ -21,7 +21,6 @@ use std::time::{Duration, Instant};
 
 use crate::agent_protocol::AgentState;
 use crate::backend::{StartOptions, VmBackend};
-use crate::error::{Error, Result};
 use crate::image_store::Image;
 use crate::instance_store::InstanceStore;
 use crate::mac_vm::{DhcpLeases, MacVmBundle, RunnerClient};
@@ -35,9 +34,10 @@ use crate::sockets::{self, Ports};
 use crate::spawn::{self, Pid};
 use crate::ssh_command::SshCommand;
 use crate::trash::Disposal;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{Error, Result};
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
+use omaflake_core::vm_err;
 
 #[derive(Debug, Clone)]
 pub struct VzBackend {

@@ -19,10 +19,11 @@ use std::time::{Duration, Instant};
 
 use omaflake_client::client::Client;
 use omaflake_client::types::{CoreIdentity, InitializeResult, JobDto};
+use omaflake_core::{Error, Result};
 use omaflake_service::core_identity;
 use omaflake_service::service::{self, Options, is_newer, socket_path};
+use omaflake_vm::Paths;
 use omaflake_vm::platform::home_dir;
-use omaflake_vm::{Error, Paths, Result};
 use serde_json::{Value, json};
 
 use crate::cli::{Serve, ServiceCommand};

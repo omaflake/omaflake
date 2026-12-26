@@ -26,11 +26,11 @@ use super::jobs::{Job, Jobs, panic_text};
 use super::model::{self, Doctor, RecipeCache, Snapshot, View};
 use super::protocol::{self, Incoming};
 use omaflake_core::codes;
+use omaflake_core::error::Error;
 use omaflake_core::models::{GuestKind, NetworkMode, VmStatus};
 use omaflake_core::protocol::RpcError;
 use omaflake_core::types::{JobDto, Via, VmEnded, VmReady};
 use omaflake_vm::backend::{Backends, Readiness};
-use omaflake_vm::error::Error;
 use omaflake_vm::instance_store::InstanceStore;
 use omaflake_vm::paths::{Paths, Settings};
 use omaflake_vm::qemu_runtime::InstanceLock;
@@ -557,10 +557,10 @@ impl Server {
         &self,
         name: &str,
         locked: bool,
-        work: impl FnOnce(&Backends, &Paths) -> omaflake_vm::Result<T>,
+        work: impl FnOnce(&Backends, &Paths) -> omaflake_core::Result<T>,
     ) -> Result<T, RpcError> {
         if !lock(&self.inner.busy).insert(name.to_string()) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{name} is busy – an action on it runs")));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{name} is busy – an action on it runs")));
         }
         let _guard = BusyGuard { server: self, name: name.to_string() };
         self.poke();

@@ -13,9 +13,9 @@ use serde::{Deserialize, Serialize};
 
 use std::time::Duration;
 
-use crate::error::Result;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::Result;
+use omaflake_core::vm_err;
 
 /// The feed (Swift `UpdateFeed`)
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,9 +52,8 @@ impl UpdateCheck {
     pub fn newer(current: &str, feed: &str) -> Result<Option<UpdateFeed>> {
         let data = match feed.strip_prefix("file://") {
             // Swift's URLSession reads a file URL without an HTTP status
-            Some(path) => {
-                std::fs::read(path).map_err(|e| vm_err!(codes::NOT_FOUND, "{path}: {}", crate::error::os_text(&e)))?
-            }
+            Some(path) => std::fs::read(path)
+                .map_err(|e| vm_err!(codes::NOT_FOUND, "{path}: {}", omaflake_core::error::os_text(&e)))?,
             None => {
                 let agent: ureq::Agent = ureq::Agent::config_builder()
                     .timeout_global(Some(Duration::from_secs(15)))

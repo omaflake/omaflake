@@ -7,8 +7,8 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::time::Duration;
 
-use crate::error::{Result, os_text};
-use crate::vm_err;
+use omaflake_core::error::{Result, os_text};
+use omaflake_core::vm_err;
 
 /// Swift `enum Ports` (namespace)
 pub enum Ports {}

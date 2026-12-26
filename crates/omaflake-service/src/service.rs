@@ -14,7 +14,7 @@
 //! - It ends when asked (`service.restart`, once no job runs), when the data folder moved (its socket moved along),
 //!   and with `idle_exit` when no client was connected and no job ran for that long.
 
-use omaflake_vm::vm_err;
+use omaflake_core::vm_err;
 use std::collections::HashMap;
 use std::io::BufReader;
 use std::os::fd::AsRawFd;
@@ -31,7 +31,7 @@ use super::protocol;
 use super::server::{Server, lock};
 use super::stdio::{self, Writer};
 use omaflake_core::codes;
-use omaflake_vm::error::Error;
+use omaflake_core::error::Error;
 use omaflake_vm::paths::Paths;
 use omaflake_vm::qemu_runtime::FileLock;
 use omaflake_vm::sockets::MAX_SOCKET_PATH;
@@ -65,7 +65,7 @@ fn fits(path: &Path) -> bool {
 /// data folders (`VM_HOME`) apart
 fn fallback_socket(root: &Path, base: Option<PathBuf>) -> PathBuf {
     use sha2::{Digest, Sha256};
-    let hash = omaflake_vm::encoding::hex(Sha256::digest(root.as_os_str().as_encoded_bytes()));
+    let hash = omaflake_core::encoding::hex(Sha256::digest(root.as_os_str().as_encoded_bytes()));
     let hash = &hash[..16];
     if let Some(base) = base.filter(|b| !b.as_os_str().is_empty()) {
         let path = base.join(format!("omaflake-{hash}.sock"));
@@ -87,7 +87,7 @@ pub(crate) fn private_tmp(uid: u32) -> PathBuf {
 }
 
 /// Makes the folder a fallback socket lives in, if it is in `/tmp/omaflake-<uid>`, and checks it is the user's alone
-fn check_private(socket: &Path) -> omaflake_vm::Result<()> {
+fn check_private(socket: &Path) -> omaflake_core::Result<()> {
     // SAFETY: getuid cannot fail
     let uid = unsafe { libc::getuid() };
     let dir = private_tmp(uid);
@@ -98,7 +98,7 @@ fn check_private(socket: &Path) -> omaflake_vm::Result<()> {
 }
 
 /// Makes `dir` (0700) or checks the one there: a real folder, owned by `uid`, closed to group and others
-fn ensure_private(dir: &Path, uid: u32) -> omaflake_vm::Result<()> {
+fn ensure_private(dir: &Path, uid: u32) -> omaflake_core::Result<()> {
     use std::os::unix::fs::{DirBuilderExt, MetadataExt};
     match std::fs::DirBuilder::new().mode(0o700).create(dir) {
         Ok(()) => {}
@@ -161,7 +161,7 @@ pub enum Ended {
 }
 
 /// `omaf serve --socket`: serves the user's data folder (`Paths::standard()`) on the socket until it ends
-pub fn serve_socket(options: Options) -> omaflake_vm::Result<Ended> {
+pub fn serve_socket(options: Options) -> omaflake_core::Result<Ended> {
     let paths = Paths::standard();
     let socket = options.socket.clone().unwrap_or_else(|| socket_path(&paths));
     let server = Server::new(paths, Arc::new(|_: &str, _: Value| {}));
@@ -186,7 +186,7 @@ pub(crate) struct Listening {
 
 impl Listening {
     /// Takes the lock, replaces a socket file nobody serves and listens (0600)
-    pub fn bind(path: &Path) -> omaflake_vm::Result<Listening> {
+    pub fn bind(path: &Path) -> omaflake_core::Result<Listening> {
         if !fits(path) {
             return Err(vm_err!("Socket path too long (over {MAX_SOCKET_PATH} bytes): {}", path.display()));
         }

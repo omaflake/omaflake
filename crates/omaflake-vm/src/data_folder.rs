@@ -17,14 +17,14 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 use crate::Log;
-use crate::error::{IoContext, Result};
 use crate::instance_store::InstanceStore;
 use crate::models::InstanceConfig;
 use crate::paths::{Paths, Settings};
 use crate::platform::resolve_symlinks;
 use crate::spawn::live_pid;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::vm_err;
 
 /// Swift `enum DataFolder` (namespace)
 pub enum DataFolder {}

@@ -22,7 +22,6 @@ use std::process::{Command, Stdio};
 use serde::{Deserialize, Serialize};
 
 use crate::credentials::{Credential, Credentials};
-use crate::error::{IoContext, Result};
 use crate::file_format::write_atomic;
 use crate::image_store::{ImageInfo, ImageStore};
 use crate::mac_base_installer::MacBaseInstaller;
@@ -30,6 +29,7 @@ use crate::mac_image_builder::MacImageBuilder;
 use crate::paths::{Paths, Settings};
 use crate::platform::{full_user_name, user_name};
 use crate::recipe_sources::RecipeLibrary;
+use omaflake_core::error::{IoContext, Result};
 
 /// Module fields' values by module ("author/name") and field (plan B206)
 pub type FieldValues = BTreeMap<String, BTreeMap<String, serde_json::Value>>;
@@ -143,7 +143,7 @@ impl GuestSettings {
         let dir = paths.guest().join(choice.key());
         let file = dir.join("settings.json");
         std::fs::create_dir_all(&dir).with_path(&dir)?;
-        let data = crate::json::to_pretty(&Self::for_choice(paths, choice), true)?;
+        let data = omaflake_core::json::to_pretty(&Self::for_choice(paths, choice), true)?;
         if std::fs::read(&file).ok().as_deref() != Some(data.as_slice()) {
             write_atomic(&file, &data)?;
         }
@@ -387,7 +387,10 @@ impl BuildChoice {
             String::new()
         } else {
             let json = serde_json::to_string(&self.fields).unwrap_or_default();
-            format!("-f{}", &crate::encoding::hex(<sha2::Sha256 as sha2::Digest>::digest(json.as_bytes()))[..12])
+            format!(
+                "-f{}",
+                &omaflake_core::encoding::hex(<sha2::Sha256 as sha2::Digest>::digest(json.as_bytes()))[..12]
+            )
         };
         format!("{credential}-{look}-{locale}{fields}")
             .chars()

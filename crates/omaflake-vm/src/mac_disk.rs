@@ -16,8 +16,8 @@ use std::fs;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-use crate::error::{IoContext, Result};
-use crate::vm_err;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::vm_err;
 
 const SIGNATURE: &[u8; 8] = b"EFI PART";
 /// 7C3457EF-0000-11AA-AA11-00306543ECAC (Apple_APFS) as it is stored (mixed endian)

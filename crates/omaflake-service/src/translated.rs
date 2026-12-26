@@ -231,7 +231,10 @@ fn every_view_text_has_german() {
 
 /// The sources of the crates whose errors people read: the engine's and this one's
 fn error_sources() -> Vec<PathBuf> {
-    ["omaflake-vm", "omaflake-service"].iter().map(|c| manifest().join("..").join(c).join("src")).collect()
+    ["omaflake-core", "omaflake-vm", "omaflake-service"]
+        .iter()
+        .map(|c| manifest().join("..").join(c).join("src"))
+        .collect()
 }
 
 /// The format strings of every `vm_err!` in `sources` (tests left out): (key, file:line)
@@ -305,7 +308,7 @@ fn every_error_text_has_german() {
 #[test]
 fn the_macro_and_the_reader_agree() {
     // What vm_err! makes is what error_keys reads
-    let e = omaflake_vm::vm_err!(omaflake_core::codes::NOT_FOUND, "Image \"{}\" does not exist – {{x}} 5%", "a");
+    let e = omaflake_core::vm_err!(omaflake_core::codes::NOT_FOUND, "Image \"{}\" does not exist – {{x}} 5%", "a");
     let format = key::parse(&key::unquote(r#""Image \"{}\" does not exist – {{x}} 5%""#).unwrap()).unwrap();
     assert_eq!(e.key(), Some(format.key.as_str()));
 }

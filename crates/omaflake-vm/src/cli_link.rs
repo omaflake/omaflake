@@ -9,7 +9,7 @@
 //! functions are not programs other tools can run). When that shell does not answer, the usual folders are searched.
 //! Nothing here runs in a test against the real system: tests build a `CliLink` with fake folders and a fake shell.
 
-use crate::vm_err;
+use omaflake_core::vm_err;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -18,10 +18,10 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use crate::builder_maintenance::shell_quote;
-use crate::error::{IoContext, Result};
 use crate::platform::{home_dir, is_executable_file, login_shell, user_name};
 use crate::prerequisites::Prerequisite;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
 use omaflake_core::models::{PrerequisiteItem, PrerequisiteStatus};
 
 /// How long the login shell may take to print its PATH
@@ -662,7 +662,7 @@ mod tests {
         cli.install(&root).unwrap();
         assert_eq!(*seen.lock().unwrap(), [script]);
         assert_eq!(cli.state(), LinkState::Absent);
-        let cancelled = |_: &str| -> Result<()> { Err(crate::Error::cancelled()) };
+        let cancelled = |_: &str| -> Result<()> { Err(omaflake_core::Error::cancelled()) };
         assert!(cli.install(&cancelled).unwrap_err().is_cancelled());
         // uninstall only with omaflake's link there
         assert!(cli.uninstall(&root).is_err());

@@ -12,10 +12,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::cancellation::Cancellation;
-use crate::error::{IoContext, Result};
 use crate::shell::{RunOptions, Shell};
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::vm_err;
 
 /// The Nix Store's folder (the path is part of every store path's hash)
 const STORE: &str = "/nix/store";
@@ -112,7 +112,7 @@ impl NeededFile {
     pub fn store_path(&self) -> Option<String> {
         let hash = sha256_of_sri(&self.hash)?;
         let path_hash = if self.mode == "flat" {
-            let inner = Sha256::digest(format!("fixed:out:sha256:{}:", crate::encoding::hex(hash)).as_bytes());
+            let inner = Sha256::digest(format!("fixed:out:sha256:{}:", omaflake_core::encoding::hex(hash)).as_bytes());
             store_path_hash("output:out", &inner, &self.name)
         } else {
             store_path_hash("source", &hash, &self.name)
@@ -328,13 +328,13 @@ pub fn add_from(
 
 /// The 32 bytes of an SRI sha256 hash ("sha256-<base64>")
 fn sha256_of_sri(sri: &str) -> Option<[u8; 32]> {
-    let bytes = crate::encoding::from_base64(sri.strip_prefix("sha256-")?)?;
+    let bytes = omaflake_core::encoding::from_base64(sri.strip_prefix("sha256-")?)?;
     bytes.try_into().ok()
 }
 
 /// Nix's `makeStorePath`: sha256 of "<type>:sha256:<hex>:/nix/store:<name>", folded to 20 bytes, in Nix's base32
 fn store_path_hash(kind: &str, hash: &[u8], name: &str) -> String {
-    let fingerprint = format!("{kind}:sha256:{}:{STORE}:{name}", crate::encoding::hex(hash));
+    let fingerprint = format!("{kind}:sha256:{}:{STORE}:{name}", omaflake_core::encoding::hex(hash));
     let full = Sha256::digest(fingerprint.as_bytes());
     let mut folded = [0u8; 20];
     for (i, b) in full.iter().enumerate() {

@@ -12,10 +12,17 @@
 
 pub mod codes;
 pub mod diagnostics;
+pub mod encoding;
+pub mod error;
+pub mod file_format;
+pub mod json;
 pub mod models;
 pub mod networks;
+pub mod platform;
 pub mod protocol;
 pub mod text;
 pub mod time;
 pub mod types;
 pub mod views;
+
+pub use error::{Error, Result};

@@ -6,9 +6,10 @@
 use std::io::Write;
 use std::time::Duration;
 
+use omaflake_core::Error;
 use omaflake_service::service::{is_running, socket_path};
 use omaflake_tui::core::Connection;
-use omaflake_vm::{Error, Paths};
+use omaflake_vm::Paths;
 use serde_json::{Value, json};
 
 use crate::cli::Status;

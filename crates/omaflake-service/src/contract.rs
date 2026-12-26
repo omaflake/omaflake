@@ -157,7 +157,7 @@ fn goldens() -> Vec<(&'static str, Value)> {
             // A keyed message: `data.text` next to the kind (api.md §3)
             protocol::response_err(
                 json!(7),
-                &RpcError::from(omaflake_vm::vm_err!(
+                &RpcError::from(omaflake_core::vm_err!(
                     codes::VM_RUNNING,
                     "{} is running – shut it down first",
                     "research"
@@ -927,7 +927,7 @@ fn view_goldens() -> Vec<(&'static str, Value)> {
     let page = |p: &str, params: Value| build(&c, &PageRef { page: p.into(), params }).unwrap();
     let mut failed = ctx();
     failed.jobs[0].state = JobState::Failed;
-    let why = omaflake_vm::vm_err!("Recipe \"{}\" is not in your recipes", "omaflake.nixos.dev");
+    let why = omaflake_core::vm_err!("Recipe \"{}\" is not in your recipes", "omaflake.nixos.dev");
     failed.jobs[0].error = Some(why.message().into());
     failed.jobs[0].error_text = Some(why.text().clone());
     let mut mac = ctx();

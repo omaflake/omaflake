@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Port of Paths.swift: the data folder, a VM's files and the settings (config.json).
 
+use crate::file_format::FormatFiles;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::packages::{Package, PackageKind};
 use crate::platform::{expand_tilde, home_dir, standardize};
 use crate::recipe_sources::RecipeSource;
-use crate::vm_err;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::vm_err;
 
 /// Data storage (spec §5): by default ~/.omaflake. Deliberately not in Documents/Desktop – those are
 /// privacy-protected folders, and omaflake asks for no access to them unless the user chooses a folder there

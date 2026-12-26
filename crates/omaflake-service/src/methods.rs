@@ -2,7 +2,7 @@
 //! The methods of docs/api.md §7: params, the core calls (as the app's AppModel made them) and the answers.
 //! Secrets (`password`, `token`) are never logged and kept only as long as the work needs them (api.md §8).
 
-use omaflake_vm::vm_err;
+use omaflake_core::vm_err;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -17,7 +17,9 @@ use super::model::{self, catalog_dto, source_dto};
 use super::protocol::{params, params_map};
 use super::server::{Answer, Reply, Server, lock};
 use omaflake_core::codes;
+use omaflake_core::error::Error;
 use omaflake_core::models::{DisplayMode, GuestKind, StopResult, VmStatus};
+use omaflake_core::platform::Platform;
 use omaflake_core::protocol::RpcError;
 use omaflake_core::types::*;
 use omaflake_vm::backend::{Readiness, StartOptions};
@@ -27,7 +29,6 @@ use omaflake_vm::builder_maintenance::{AdminShell, BuilderMaintenance, NixVolume
 use omaflake_vm::cli_link::CliLink;
 use omaflake_vm::credentials::{CredentialChange, Credentials};
 use omaflake_vm::data_folder::DataFolder;
-use omaflake_vm::error::Error;
 use omaflake_vm::guest_choices::GuestChoices;
 use omaflake_vm::guest_settings::{BuildChoice, GuestSettings};
 use omaflake_vm::image_store::ImageStore;
@@ -39,7 +40,7 @@ use omaflake_vm::models::{GlBackend, InstanceConfig, RecipeDefaults, RecipeId};
 use omaflake_vm::omaflake_id::OmaflakeId;
 use omaflake_vm::packages::{Package, PackageKind};
 use omaflake_vm::paths::{Paths, Settings};
-use omaflake_vm::platform::{self, Platform};
+use omaflake_vm::platform;
 use omaflake_vm::prerequisites::Prerequisites;
 use omaflake_vm::qemu_runtime::{InstanceLock, QemuRuntime, tail};
 use omaflake_vm::recipe_sources::{RecipeLibrary, RecipeSource, SourceClient, SourceTokens};
@@ -254,7 +255,7 @@ impl Server {
             "networks.join" => {
                 let p: NetworkMember = params(p)?;
                 if !omaflake_vm::instance_store::InstanceStore::new(self.paths(), "qemu-img").exists(&p.vm) {
-                    return Err(err(omaflake_vm::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", p.vm)));
+                    return Err(err(omaflake_core::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", p.vm)));
                 }
                 let networks = omaflake_vm::networks::Networks::new(self.paths());
                 let address = networks.join(&p.network, &p.vm).map_err(err)?;
@@ -296,7 +297,11 @@ impl Server {
                 let store = omaflake_vm::instance_store::InstanceStore::new(self.paths(), "qemu-img");
                 for vm in [&p.from, &p.to].into_iter().filter(|v| v.as_str() != omaflake_core::networks::HOST) {
                     if !store.exists(vm) {
-                        return Err(err(omaflake_vm::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", vm)));
+                        return Err(err(omaflake_core::vm_err!(
+                            codes::NOT_FOUND,
+                            "Instance \"{}\" does not exist",
+                            vm
+                        )));
                     }
                 }
                 let t = omaflake_vm::networks::Networks::new(self.paths())
@@ -870,11 +875,14 @@ impl Server {
 
     fn data_folder_move(&self, p: TargetParams) -> Reply {
         if self.inner.jobs.any_active(&[JobKind::DataMove]).is_some() {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "The data folder is being moved already")));
+            return Err(RpcError::from(omaflake_core::vm_err!(
+                codes::IN_USE,
+                "The data folder is being moved already"
+            )));
         }
         let state = self.state().map_err(err)?;
         if state.snap.rows.iter().any(|r| r.status == VmStatus::Running) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(
+            return Err(RpcError::from(omaflake_core::vm_err!(
                 codes::VM_RUNNING,
                 "Stop all VMs before moving the data folder."
             )));
@@ -908,7 +916,7 @@ impl Server {
     pub(crate) fn vm(&self, name: &str) -> Result<Vm, RpcError> {
         let state = self.state().map_err(err)?;
         let row = state.snap.row(name).ok_or_else(|| {
-            RpcError::from(omaflake_vm::vm_err!(codes::NOT_FOUND, "Instance \"{name}\" does not exist"))
+            RpcError::from(omaflake_core::vm_err!(codes::NOT_FOUND, "Instance \"{name}\" does not exist"))
         })?;
         Ok(state.view().vm(row))
     }
@@ -1055,13 +1063,13 @@ impl Server {
     fn vms_start(&self, p: StartParams) -> Reply {
         let state = self.state().map_err(err)?;
         let row = state.snap.row(&p.name).ok_or_else(|| {
-            RpcError::from(omaflake_vm::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", p.name))
+            RpcError::from(omaflake_core::vm_err!(codes::NOT_FOUND, "Instance \"{}\" does not exist", p.name))
         })?;
         let kind = row.config.kind;
         if kind == GuestKind::Macos && row.status != VmStatus::Running {
             let running = state.snap.running_macs();
             if model::mac_limit_reason(&running).is_some() {
-                return Err(RpcError::from(omaflake_vm::vm_err!(
+                return Err(RpcError::from(omaflake_core::vm_err!(
                     codes::MAC_LIMIT,
                     "macOS allows at most {} macOS VMs at the same time – running: {}",
                     omaflake_vm::vz_backend::VzBackend::MAX_RUNNING,
@@ -1072,7 +1080,7 @@ impl Server {
         if let Some(d) = lock(&self.inner.doctor).as_ref()
             && let Some(b) = model::start_blockers(kind, &d.prerequisites).first()
         {
-            return Err(RpcError::from(omaflake_vm::vm_err!(
+            return Err(RpcError::from(omaflake_core::vm_err!(
                 codes::PREREQUISITE,
                 "{} is missing – see the Doctor",
                 model::requirement_title(b.item)
@@ -1224,7 +1232,7 @@ impl Server {
             None => {
                 let state = self.state().map_err(err)?;
                 let row = state.snap.row(&p.name).ok_or_else(|| {
-                    RpcError::from(omaflake_vm::vm_err!(
+                    RpcError::from(omaflake_core::vm_err!(
                         omaflake_core::codes::NOT_FOUND,
                         "Instance \"{}\" does not exist",
                         p.name
@@ -1235,7 +1243,7 @@ impl Server {
                 match latest {
                     Some(l) if &l != runs => l,
                     _ => {
-                        return Err(RpcError::from(omaflake_vm::vm_err!(
+                        return Err(RpcError::from(omaflake_core::vm_err!(
                             "{} uses the newest image of its recipe already",
                             p.name
                         )));
@@ -1328,7 +1336,7 @@ impl Server {
                     c.system_image = Some(image.name.clone());
                     backends.store.save(&c)
                 })
-                .map_err(omaflake_vm::Error::from)?;
+                .map_err(omaflake_core::Error::from)?;
                 let done = format!("{name} runs the system of {target} now – its files stayed");
                 ctx.log(&done);
                 result(MessageResult { message: done })
@@ -1413,7 +1421,7 @@ impl Server {
                     }
                     Ok(())
                 })
-                .map_err(omaflake_vm::Error::from)?;
+                .map_err(omaflake_core::Error::from)?;
                 let done = format!("{name} has its modules' values");
                 ctx.log(&done);
                 result(MessageResult { message: done })
@@ -1651,14 +1659,14 @@ impl Server {
         let c = backends.store.load(&p.name).map_err(err)?;
         let backend = backends.backend_for(&c).map_err(err)?;
         if backend.status(&c) != VmStatus::Running {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::VM_STOPPED, "{} is not running", p.name)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::VM_STOPPED, "{} is not running", p.name)));
         }
         let timeout = Duration::from_secs_f64(p.timeout.unwrap_or(300.0).max(0.0));
         match backend.wait_for_ready(&c, timeout) {
             Some(Readiness::Ssh) => Answer::of(WaitAnswer { via: Via::Ssh }),
             Some(Readiness::Agent(_)) => Answer::of(WaitAnswer { via: Via::Agent }),
             None => {
-                Err(RpcError::from(omaflake_vm::vm_err!("{} did not answer within {} s", p.name, timeout.as_secs())))
+                Err(RpcError::from(omaflake_core::vm_err!("{} did not answer within {} s", p.name, timeout.as_secs())))
             }
         }
     }
@@ -1668,7 +1676,7 @@ impl Server {
         let c = self.store().load(name).map_err(err)?;
         let ready = omaflake_vm::volumes::Volumes::new(paths).prepare_all(&c, None).map_err(err)?;
         let Some((_, dir)) = ready.into_iter().next() else {
-            return Err(err(omaflake_vm::vm_err!(codes::NOT_FOUND, "{name} has no volumes")));
+            return Err(err(omaflake_core::vm_err!(codes::NOT_FOUND, "{name} has no volumes")));
         };
         Answer::of(PathAnswer { path: dir.to_string_lossy().into_owned() })
     }
@@ -1695,7 +1703,7 @@ impl Server {
     fn vms_use_external(&self, p: ExternalParams) -> Reply {
         let path = PathBuf::from(platform::expand_tilde(&p.path));
         if !p.confirm_network && Transfer::is_on_network_volume(&path) {
-            return Err(RpcError::from(omaflake_vm::vm_err!("{} is on a network volume. It runs from there, but slower – and it breaks when the connection does. Importing it (a copy into the data folder) avoids that.",
+            return Err(RpcError::from(omaflake_core::vm_err!("{} is on a network volume. It runs from there, but slower – and it breaks when the connection does. Importing it (a copy into the data folder) avoids that.",
                     file_name(&path)))
             .with_data("networkVolume", json!(true)));
         }
@@ -1708,10 +1716,9 @@ impl Server {
 
     fn images_get(&self, name: &str) -> Reply {
         let state = self.state().map_err(err)?;
-        let image =
-            state.snap.images.values().flatten().find(|i| i.name == name).ok_or_else(|| {
-                RpcError::from(omaflake_vm::vm_err!(codes::NOT_FOUND, "Image \"{name}\" does not exist"))
-            })?;
+        let image = state.snap.images.values().flatten().find(|i| i.name == name).ok_or_else(|| {
+            RpcError::from(omaflake_core::vm_err!(codes::NOT_FOUND, "Image \"{name}\" does not exist"))
+        })?;
         Answer::of(state.view().image(image, true))
     }
 
@@ -1824,7 +1831,7 @@ impl Server {
         }
         // Not while the Nix Store is cleaned up (plan B149): it could take what the build just made
         if let Some(job) = self.inner.jobs.any_active(&[JobKind::NixCleanUp]) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(
+            return Err(RpcError::from(omaflake_core::vm_err!(
                 codes::IN_USE,
                 "{} runs – build when it is done",
                 job.title
@@ -1832,7 +1839,7 @@ impl Server {
         }
         let recipes = self.recipes().map_err(err)?;
         let d = recipes.defaults.get(&p.recipe).ok_or_else(|| {
-            RpcError::from(omaflake_vm::vm_err!(
+            RpcError::from(omaflake_core::vm_err!(
                 omaflake_core::codes::NOT_FOUND,
                 "Recipe \"{}\" is not in your recipes",
                 p.recipe
@@ -1967,7 +1974,7 @@ impl Server {
         ctx: &JobCtx,
         f: &omaflake_vm::needed_files::NeededFile,
         path: &std::path::Path,
-    ) -> omaflake_vm::Result<String> {
+    ) -> omaflake_core::Result<String> {
         let log = ctx.log_sink();
         let landed =
             omaflake_vm::needed_files::add_from(&self.paths(), f, path, ctx.cancellation(), &|l: &str| log(l))?;
@@ -1979,7 +1986,7 @@ impl Server {
     /// looks for it – unpacked and added to the Nix Store, checked against its hash
     fn files_add(&self, p: FilesAddParams) -> Reply {
         if let Some(job) = self.inner.jobs.any_active(&[JobKind::FileAdd]) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{} runs already", job.title)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{} runs already", job.title)));
         }
         let paths = self.paths();
         let modules = omaflake_vm::modules::ModuleStore::new(paths.clone()).list(&Settings::load(&paths));
@@ -2021,7 +2028,7 @@ impl Server {
         choice: &BuildChoice,
         password: Option<String>,
         mac: MacOptions,
-    ) -> omaflake_vm::Result<Value> {
+    ) -> omaflake_core::Result<Value> {
         let paths = self.paths();
         let cancel = ctx.cancellation();
         let log = ctx.log_sink();
@@ -2191,7 +2198,7 @@ impl Server {
             .into_iter()
             .filter(|s| s.is_enabled() && s.kind != omaflake_core::models::RecipeSourceKind::Folder)
             .collect();
-        let results: Vec<(String, omaflake_vm::Result<omaflake_vm::recipe_sources::RecipeCatalog>)> =
+        let results: Vec<(String, omaflake_core::Result<omaflake_vm::recipe_sources::RecipeCatalog>)> =
             std::thread::scope(|scope| {
                 let handles: Vec<_> = remote
                     .iter()
@@ -2693,7 +2700,7 @@ impl Server {
                 let mut catalogs: BTreeMap<String, omaflake_vm::recipe_sources::RecipeCatalog> = BTreeMap::new();
                 for (id, source) in &items {
                     let client = SourceClient::new(source.clone(), None);
-                    let done = (|| -> omaflake_vm::Result<String> {
+                    let done = (|| -> omaflake_core::Result<String> {
                         let catalog = match catalogs.entry(source.id()) {
                             std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
                             std::collections::btree_map::Entry::Vacant(e) => {
@@ -2855,7 +2862,7 @@ impl Server {
         let source =
             Settings::load(&self.paths()).recipe_sources().into_iter().find(|s| s.id() == p.source).ok_or_else(
                 || {
-                    RpcError::from(omaflake_vm::vm_err!(
+                    RpcError::from(omaflake_core::vm_err!(
                         omaflake_core::codes::NOT_FOUND,
                         "Source \"{}\" is not one of yours",
                         p.source
@@ -2961,7 +2968,7 @@ impl Server {
         &self,
         spec: &omaflake_vm::composition::RecipeSpec,
         ctx: &JobCtx,
-    ) -> omaflake_vm::Result<Vec<String>> {
+    ) -> omaflake_core::Result<Vec<String>> {
         omaflake_vm::parts::install_recipe_parts(&self.paths(), spec, &self.part_catalogs(), &mut |line| ctx.log(line))
     }
 
@@ -3043,7 +3050,7 @@ impl Server {
         }
         let mut list = self.source_list();
         if list.iter().any(|x| x.id() == s.id()) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(
+            return Err(RpcError::from(omaflake_core::vm_err!(
                 codes::EXISTS,
                 "{} is already a source",
                 s.display_name()
@@ -3095,7 +3102,7 @@ impl Server {
             Ok(Answer::Value(v)) => v,
             Ok(_) => return Err(RpcError::internal("sources.add answered a job")),
             Err(e) => {
-                return Err(RpcError::from(omaflake_vm::vm_err!(
+                return Err(RpcError::from(omaflake_core::vm_err!(
                     "The catalog is in {} ({} files), but it was not added as a source: {}",
                     folder.display(),
                     report.files,
@@ -3119,7 +3126,7 @@ impl Server {
     fn find_source(&self, id: &str) -> Result<(Vec<RecipeSource>, usize), RpcError> {
         let list = self.source_list();
         let i = list.iter().position(|s| s.id() == id).ok_or_else(|| {
-            RpcError::from(omaflake_vm::vm_err!(codes::NOT_FOUND, "Source \"{id}\" is not one of yours"))
+            RpcError::from(omaflake_core::vm_err!(codes::NOT_FOUND, "Source \"{id}\" is not one of yours"))
         })?;
         Ok((list, i))
     }
@@ -3189,7 +3196,7 @@ impl Server {
         let kind = package_kind(Transfer::kind_of(&path));
         let expect = p.expect.unwrap_or(kind);
         let paths = self.paths();
-        let check = || -> omaflake_vm::Result<()> {
+        let check = || -> omaflake_core::Result<()> {
             match expect {
                 PackageKindDto::Vm => {
                     if Package::kind_of(&path) != Some(PackageKind::Vm) {
@@ -3363,7 +3370,7 @@ impl Server {
     /// `omaf macos install` as a job: download/install, clone, first boot (blocks until it is shut down)
     fn macos_install_base(&self, p: InstallBaseParams) -> Reply {
         if let Some(job) = self.inner.jobs.any_active(&[JobKind::MacosInstall, JobKind::IpswDownload]) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{} runs already", job.title)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{} runs already", job.title)));
         }
         let s = self.clone();
         // The guest user comes from a credential, its password from the secret store (plan B139); user, full name and
@@ -3460,7 +3467,7 @@ impl Server {
     /// log says what the user is to do in the VM's window (macOS Recovery, the camera extension's approval)
     fn macos_unchain_base(&self, p: UnchainBaseParams) -> Reply {
         if let Some(job) = self.inner.jobs.any_active(&[JobKind::MacosInstall, JobKind::IpswDownload]) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{} runs already", job.title)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{} runs already", job.title)));
         }
         let base = MacBaseInstaller::list(&self.paths())
             .into_iter()
@@ -3563,13 +3570,13 @@ impl Server {
     /// is set up, applied and cleaned up as the user (plan B160). A nix-darwin builder keeps its root steps.
     fn builder_job(&self, kind: JobKind, force: bool) -> Reply {
         if let Some(job) = self.inner.jobs.any_active(&Self::SETUP_KINDS) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{} runs already", job.title)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{} runs already", job.title)));
         }
         let maintenance = BuilderMaintenance::new(self.paths());
         let own = LinuxBuilder::new(self.paths());
         let nix_darwin = !own.is_set_up() && own.system_has_builder();
         if kind == JobKind::BuilderApply && nix_darwin && !force && !maintenance.system_is_omaflakes() {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::PREREQUISITE, "This Mac's nix-darwin system does not come from omaflake's image flake yet. Applying replaces your current nix-darwin configuration with omaflake's Linux builder host (nix/hosts/linux-builder.nix and your local/darwin.nix). Only continue if you set up nix-darwin for omaflake."))
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::PREREQUISITE, "This Mac's nix-darwin system does not come from omaflake's image flake yet. Applying replaces your current nix-darwin configuration with omaflake's Linux builder host (nix/hosts/linux-builder.nix and your local/darwin.nix). Only continue if you set up nix-darwin for omaflake."))
             .with_data("replacesConfiguration", json!(true)));
         }
         let title = match kind {
@@ -3592,7 +3599,7 @@ impl Server {
                     JobKind::BuilderInstallNix => s.install_nix(ctx)?,
                     JobKind::BuilderMountNix => {
                         let Some(volume) = NixVolume::find() else {
-                            return Err(omaflake_vm::vm_err!(codes::NOT_FOUND, "No Nix Store volume on this Mac"));
+                            return Err(omaflake_core::vm_err!(codes::NOT_FOUND, "No Nix Store volume on this Mac"));
                         };
                         ctx.log(&format!("Mounting the Nix Store at /nix ({}) …", volume.state()));
                         s.admin(ctx, volume.repair_command(), "omaflake wants to mount the Nix Store at /nix.")?;
@@ -3621,13 +3628,13 @@ impl Server {
                         match BuilderHealth::new(s.paths()).probe() {
                             Trust::Accepted => "The Linux builder accepts this Mac's builds".to_string(),
                             Trust::Refused => {
-                                return Err(omaflake_vm::vm_err!(
+                                return Err(omaflake_core::vm_err!(
                                     codes::PREREQUISITE,
                                     "The Linux builder refuses what this Mac built (it no longer trusts it). Repair gives it a new disk."
                                 ));
                             }
                             Trust::Failed(why) => {
-                                return Err(omaflake_vm::vm_err!("Checking the Linux builder failed:\n{}", why));
+                                return Err(omaflake_core::vm_err!("Checking the Linux builder failed:\n{}", why));
                             }
                         }
                     }
@@ -3669,7 +3676,7 @@ impl Server {
                             ctx.log(line);
                         }
                         if r.status != 0 {
-                            return Err(omaflake_vm::vm_err!("Cleaning up the Linux builder failed – does it run?"));
+                            return Err(omaflake_core::vm_err!("Cleaning up the Linux builder failed – does it run?"));
                         }
                         cleanup_summary(&output)
                     }
@@ -3696,13 +3703,13 @@ impl Server {
     }
 
     /// A root step through macOS' administrator dialog; its output streams into the job (plan B160)
-    fn admin(&self, ctx: &JobCtx, command: String, prompt: &str) -> omaflake_vm::Result<String> {
+    fn admin(&self, ctx: &JobCtx, command: String, prompt: &str) -> omaflake_core::Result<String> {
         let m = BuilderMaintenance::new(self.paths());
         AdminShell::run_streaming(&m.root_script(&command)?, prompt, &m.log(), &*ctx.log_sink())
     }
 
     /// Nix with the pinned installer – the one root step of the setup (plan B160)
-    fn install_nix(&self, ctx: &JobCtx) -> omaflake_vm::Result<String> {
+    fn install_nix(&self, ctx: &JobCtx) -> omaflake_core::Result<String> {
         ctx.log("Installing Nix …");
         let installed = self.admin(
             ctx,
@@ -3713,7 +3720,7 @@ impl Server {
             // A failed installer leaves its receipt (and the volume): every retry would fail at
             // "/nix/receipt.tmp: Read-only file system" – the Doctor offers to remove it
             if Path::new("/nix/receipt.json").exists() {
-                return Err(omaflake_vm::vm_err!(
+                return Err(omaflake_core::vm_err!(
                     "{}\nThe installer left a half-done Nix behind. Remove it in the Doctor (Nix → Remove …), restart the Mac if /nix stays busy, then install again.",
                     e.message()
                 ));
@@ -3724,19 +3731,19 @@ impl Server {
     }
 
     /// omaflake's own Linux builder, as the user (`LinuxBuilder::set_up`, plan B160)
-    fn set_up_builder(&self, ctx: &JobCtx) -> omaflake_vm::Result<()> {
+    fn set_up_builder(&self, ctx: &JobCtx) -> omaflake_core::Result<()> {
         let s = self.clone();
         LinuxBuilder::new(self.paths())
             .set_up(&*ctx.log_sink(), &|| s.is_closing() || ctx.cancellation().is_cancelled())
     }
 
-    fn apply_own_builder(&self, ctx: &JobCtx) -> omaflake_vm::Result<()> {
+    fn apply_own_builder(&self, ctx: &JobCtx) -> omaflake_core::Result<()> {
         let s = self.clone();
         LinuxBuilder::new(self.paths()).apply(&*ctx.log_sink(), &|| s.is_closing() || ctx.cancellation().is_cancelled())
     }
 
     /// Waits for the Linux builder (`LinuxBuilder::wait`)
-    fn wait_for_builder(&self, ctx: &JobCtx, minutes: u64) -> omaflake_vm::Result<()> {
+    fn wait_for_builder(&self, ctx: &JobCtx, minutes: u64) -> omaflake_core::Result<()> {
         let s = self.clone();
         LinuxBuilder::new(self.paths())
             .wait(minutes, &*ctx.log_sink(), &|| s.is_closing() || ctx.cancellation().is_cancelled())
@@ -3746,7 +3753,7 @@ impl Server {
     /// updates an older one
     fn qemu_install_job(&self, upgrade: bool) -> Reply {
         if let Some(job) = self.inner.jobs.any_active(&Self::SETUP_KINDS) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{} runs already", job.title)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{} runs already", job.title)));
         }
         let s = self.clone();
         let title = if upgrade { "Update QEMU" } else { "Install QEMU" };
@@ -3767,10 +3774,10 @@ impl Server {
         Ok(Answer::Job(self.inner.jobs.submit(spec)))
     }
 
-    fn install_qemu(&self, ctx: &JobCtx, upgrade: bool) -> omaflake_vm::Result<()> {
+    fn install_qemu(&self, ctx: &JobCtx, upgrade: bool) -> omaflake_core::Result<()> {
         let settings = Settings::load(&self.paths());
         let nix = Prerequisites::locate_nix(&settings)
-            .ok_or_else(|| omaflake_vm::vm_err!(codes::PREREQUISITE, "nix not found"))?;
+            .ok_or_else(|| omaflake_core::vm_err!(codes::PREREQUISITE, "nix not found"))?;
         let command = if upgrade { Prerequisites::UPGRADE_QEMU } else { Prerequisites::INSTALL_QEMU };
         ctx.log(if upgrade {
             "Updating omaflake's QEMU (it may be built – about ten minutes) …"
@@ -3797,7 +3804,7 @@ impl Server {
             &|l: &str| log(l),
         )?;
         if r.status != 0 {
-            return Err(omaflake_vm::vm_err!("Installing QEMU failed – see the lines above"));
+            return Err(omaflake_core::vm_err!("Installing QEMU failed – see the lines above"));
         }
         Ok(())
     }
@@ -3881,7 +3888,7 @@ impl Server {
             return Ok(Answer::Job(job));
         }
         if let Some(job) = self.inner.jobs.any_active(&Self::SETUP_KINDS) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{} runs already", job.title)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{} runs already", job.title)));
         }
         let s = self.clone();
         let mut spec = JobSpec::new(
@@ -3897,7 +3904,7 @@ impl Server {
                 step(1, "Nix");
                 if Prerequisites::locate_nix(&Settings::load(&paths)).is_none() {
                     if Path::new("/nix/receipt.json").exists() {
-                        return Err(omaflake_vm::vm_err!(
+                        return Err(omaflake_core::vm_err!(
                             "A half-done Nix is on this Mac. Remove it in the Doctor (Nix → Remove …), restart the Mac if /nix stays busy, then set up again."
                         ));
                     }
@@ -3946,7 +3953,7 @@ impl Server {
                 } else {
                     let settings = Settings::load(&paths);
                     let nix = Prerequisites::locate_nix(&settings)
-                        .ok_or_else(|| omaflake_vm::vm_err!(codes::PREREQUISITE, "nix not found"))?;
+                        .ok_or_else(|| omaflake_core::vm_err!(codes::PREREQUISITE, "nix not found"))?;
                     let config = Prerequisites::nix_config(&nix);
                     let user = platform::user_name();
                     if !Prerequisites::is_trusted(&config, &user, &Prerequisites::user_groups()) {
@@ -3976,7 +3983,7 @@ impl Server {
     }
 
     /// The recommended looks from the official catalog, inside another job
-    fn install_recommended_looks(&self, ctx: &JobCtx) -> omaflake_vm::Result<()> {
+    fn install_recommended_looks(&self, ctx: &JobCtx) -> omaflake_core::Result<()> {
         let source = RecipeSource::official();
         let client = SourceClient::new(source.clone(), None);
         let cached = lock(&self.inner.catalogs).catalogs.get(&source.id()).cloned();
@@ -3996,7 +4003,7 @@ impl Server {
             }
         }
         if !any {
-            return Err(omaflake_vm::vm_err!("No look could be installed – see the lines above"));
+            return Err(omaflake_core::vm_err!("No look could be installed – see the lines above"));
         }
         Ok(())
     }
@@ -4007,7 +4014,7 @@ impl Server {
     /// (`ImageStore::build`), but builds of older versions left theirs.
     fn nix_clean_up(&self) -> Reply {
         if let Some(job) = self.inner.jobs.any_active(&[JobKind::NixCleanUp, JobKind::Build]) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{} runs already", job.title)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{} runs already", job.title)));
         }
         let mut spec = JobSpec::new(
             JobKind::NixCleanUp,
@@ -4023,7 +4030,7 @@ impl Server {
                     &|line: &str| log(line),
                 )?;
                 if r.status != 0 {
-                    return Err(omaflake_vm::vm_err!("nix-collect-garbage failed ({}) – see log", r.status));
+                    return Err(omaflake_core::vm_err!("nix-collect-garbage failed ({}) – see log", r.status));
                 }
                 let after = omaflake_vm::prerequisites::volume_used(std::path::Path::new("/nix"));
                 let message = nix_clean_up_summary(&format!("{}\n{}", r.stdout, r.stderr), before, after);
@@ -4041,7 +4048,7 @@ impl Server {
     /// administrator dialog (a dismissed dialog cancels the job), on Linux in ~/.local/bin without root
     fn cli_job(&self, install: bool) -> Reply {
         if let Some(job) = self.inner.jobs.any_active(&[JobKind::CliInstall]) {
-            return Err(RpcError::from(omaflake_vm::vm_err!(codes::IN_USE, "{} runs already", job.title)));
+            return Err(RpcError::from(omaflake_core::vm_err!(codes::IN_USE, "{} runs already", job.title)));
         }
         let title = if install { "Install the omaf command" } else { "Uninstall the omaf command" };
         let mut spec = JobSpec::new(
@@ -4202,7 +4209,7 @@ fn file_name(path: &Path) -> String {
 }
 
 /// A job's result as JSON
-fn result<T: serde::Serialize>(value: T) -> omaflake_vm::Result<Value> {
+fn result<T: serde::Serialize>(value: T) -> omaflake_core::Result<Value> {
     serde_json::to_value(value).map_err(|e| vm_err!("Cannot encode the result: {e}"))
 }
 
@@ -4541,7 +4548,7 @@ pub(crate) fn locale_dtos(paths: &Paths) -> Vec<LocaleDto> {
 
 /// `networks.list` (plan B170): every network, its members and – while its switch runs – their traffic
 /// The tunnels with their states (plan B224); B180's forwards become tunnels first
-pub(crate) fn tunnel_dtos(paths: &Paths) -> omaflake_vm::error::Result<Vec<omaflake_core::types::TunnelDto>> {
+pub(crate) fn tunnel_dtos(paths: &Paths) -> omaflake_core::error::Result<Vec<omaflake_core::types::TunnelDto>> {
     let networks = omaflake_vm::networks::Networks::new(paths.clone());
     omaflake_vm::tunnel_runtime::adopt_forwards(
         &omaflake_vm::instance_store::InstanceStore::new(paths.clone(), "qemu-img"),

@@ -19,6 +19,7 @@ pub mod packets;
 pub mod switch;
 pub mod tunnels;
 
+use crate::file_format::FormatFiles;
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
@@ -26,13 +27,14 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::paths::Paths;
 use crate::spawn::{Pid, live_pid, spawn_detached};
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::networks::Mac;
+use omaflake_core::vm_err;
 
 // In omaflake-core (plan B192): part of the API's page models
 use omaflake_core::networks::{MAC_PREFIX, Network};

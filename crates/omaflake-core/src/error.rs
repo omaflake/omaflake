@@ -9,11 +9,11 @@
 
 use std::fmt;
 
-use omaflake_core::protocol::RpcError;
-use omaflake_core::text::{Arg, Text};
+use crate::protocol::RpcError;
+use crate::text::{Arg, Text};
 
-/// Error codes (`Error::code`) = the error kinds of docs/api.md §3 – in omaflake-core (plan B192)
-use omaflake_core::codes;
+/// Error codes (`Error::code`) = the error kinds of docs/api.md §3
+use crate::codes;
 
 /// omaflake's error: a message (Swift `VMError.description`) as a text, and an optional code for the API.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -157,12 +157,6 @@ impl From<toml::de::Error> for Error {
     }
 }
 
-impl From<ureq::Error> for Error {
-    fn from(e: ureq::Error) -> Self {
-        Error::new(format!("HTTP: {e}"))
-    }
-}
-
 impl From<Error> for RpcError {
     /// `-32000` with the kind and – for a message with a key – `data.text`
     fn from(e: Error) -> Self {
@@ -206,7 +200,7 @@ mod tests {
         assert_eq!(e.code(), None);
         assert!(Error::cancelled().is_cancelled());
         assert_eq!(Error::cancelled().context("x: ").code(), Some(codes::CANCELLED));
-        let io: Error = std::io::Error::from_raw_os_error(libc::ENOENT).into();
+        let io: Error = std::io::Error::from_raw_os_error(2).into();
         assert_eq!(io.message(), "No such file or directory");
         assert_eq!(io.key(), Some("No such file or directory"));
     }

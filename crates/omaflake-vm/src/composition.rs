@@ -13,12 +13,12 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::error::{IoContext, Result};
-use crate::file_format::FileFormat;
 use crate::keymaps::Keymap;
 use crate::modules::{Capability, Module};
-use crate::vm_err;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::FileFormat;
 use omaflake_core::models::GuestKind;
+use omaflake_core::vm_err;
 
 // The API's kinds (plan B192: in omaflake-core)
 use omaflake_core::models::{Binding, Issue, LocaleRules, Requirements};

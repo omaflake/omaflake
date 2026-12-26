@@ -20,8 +20,7 @@ use serde_json::{Map, Value};
 
 use crate::Log;
 use crate::cancellation::Cancellation;
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step, UnreadableFile, write_atomic};
+use crate::file_format::write_atomic;
 use crate::guest_settings::BuildChoice;
 use crate::instance_store::InstanceStore;
 use crate::ipsw_downloader::KeepAwake;
@@ -29,16 +28,19 @@ use crate::models::{RecipeDefaults, RecipeId};
 use crate::omaflake_id::OmaflakeId;
 use crate::packages::{Package, PackageKind};
 use crate::paths::{Paths, Settings};
-use crate::platform::{Platform, is_writable, resolve_symlinks};
+use crate::platform::{is_writable, resolve_symlinks};
 use crate::prerequisites::Prerequisites;
 use crate::recipe_sources::RecipeLibrary;
 use crate::shell::{RunOptions, Shell, ShellResult, StreamOptions};
 use crate::spawn::Pid;
 use crate::trash::Disposal;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step, UnreadableFile};
 use omaflake_core::models::GuestKind;
+use omaflake_core::platform::Platform;
 use omaflake_core::time::Date;
+use omaflake_core::vm_err;
 
 /// image.json, schema `image` (plan B114). 0 → 1: "flavor" became "recipe" (plan B92), `system` added – every
 /// image before it was built on a Mac with Apple silicon

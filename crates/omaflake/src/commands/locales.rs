@@ -48,16 +48,16 @@ pub fn list() -> Outcome {
 }
 
 /// The locale `id` as it is stored now
-fn stored(id: &str) -> omaflake_vm::Result<GuestLocale> {
+fn stored(id: &str) -> omaflake_core::Result<GuestLocale> {
     Locales::new(Env::new().paths)
         .list()
         .into_iter()
         .find(|l| l.id == id)
-        .ok_or_else(|| omaflake_vm::Error::new(format!("No locale {id} – see omaf locales")))
+        .ok_or_else(|| omaflake_core::Error::new(format!("No locale {id} – see omaf locales")))
 }
 
 /// `locales.add` / `locales.update`: only what is given
-fn change(method: &str, id: Option<&str>, c: LocaleChange) -> omaflake_vm::Result<GuestLocale> {
+fn change(method: &str, id: Option<&str>, c: LocaleChange) -> omaflake_core::Result<GuestLocale> {
     let mut params = json!({});
     let texts = [("id", id.map(str::to_string)), ("name", c.name), ("locale", c.locale), ("timeZone", c.time_zone)];
     for (key, value) in texts {

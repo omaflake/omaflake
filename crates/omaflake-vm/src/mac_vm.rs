@@ -2,6 +2,7 @@
 //! Port of MacVM.swift: a macOS VM's folder and config.json, MAC addresses, the DHCP leases and the runner's control
 //! socket. `clonefile` is macOS-only (`Error::unsupported` elsewhere).
 
+use crate::file_format::FormatFiles;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -12,12 +13,13 @@ use serde_json::{Map, Value};
 
 use std::os::unix::fs::PermissionsExt;
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::platform::is_writable;
 use crate::sockets::connect_unix;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
+use omaflake_core::vm_err;
 
 /// The VM window's size (Swift `MacVMConfig.Display`; default 1920×1200 at 80 ppi)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -172,14 +174,14 @@ fn clone_file(src: &Path, dst: &Path) -> Result<()> {
     // SAFETY: both arguments are valid NUL-terminated strings that live across the call
     if unsafe { libc::clonefile(s.as_ptr(), d.as_ptr(), 0) } != 0 {
         let e = std::io::Error::last_os_error();
-        return Err(vm_err!("clonefile {name} failed: {} (APFS required)", crate::error::os_text(&e)));
+        return Err(vm_err!("clonefile {name} failed: {} (APFS required)", omaflake_core::error::os_text(&e)));
     }
     Ok(())
 }
 
 #[cfg(not(target_os = "macos"))]
 fn clone_file(_src: &Path, _dst: &Path) -> Result<()> {
-    Err(crate::error::Error::unsupported("clonefile"))
+    Err(omaflake_core::error::Error::unsupported("clonefile"))
 }
 
 /// Random bytes from /dev/urandom (Swift `UInt8.random`); the clock as a last resort

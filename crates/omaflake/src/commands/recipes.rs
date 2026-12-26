@@ -6,11 +6,13 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use omaflake_client::models::{GuestKind, RecipeSourceKind};
+use omaflake_core::Error;
+use omaflake_core::platform::Platform;
 use omaflake_vm::MacBaseInstaller;
 use omaflake_vm::mac_image_builder::BuildRequest;
 use omaflake_vm::{
-    BuildLog, Cancellation, Error, Lengths, MacImageBuilder, OmaflakeId, Platform, RecipeDefaults, RecipeId,
-    RecipeLibrary, RecipeRef, SourceClient,
+    BuildLog, Cancellation, Lengths, MacImageBuilder, OmaflakeId, RecipeDefaults, RecipeId, RecipeLibrary, RecipeRef,
+    SourceClient,
 };
 
 use omaflake_client::client::Client;

@@ -391,7 +391,7 @@ mod tests {
         );
         // A keyed error stays a text of its own, translated by the UI
         let keyed: RpcError =
-            omaflake_vm::vm_err!(omaflake_core::codes::VM_STOPPED, "{} is not running", "research").into();
+            omaflake_core::vm_err!(omaflake_core::codes::VM_STOPPED, "{} is not running", "research").into();
         let t = call_done("vms.stop", &p, &Err(keyed)).unwrap().1;
         assert_eq!(t.args[1], Arg::from(Text::fmt("%@ is not running", vec![Arg::from("research")])));
         assert!(call_done("vms.list", &Value::Null, &Ok(json!({}))).is_none());

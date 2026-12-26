@@ -14,15 +14,15 @@
 //!
 //! The VM's image stays its disk's base; `InstanceConfig::system_image` names the image whose system runs now.
 
-use crate::error::Result;
 use crate::image_store::{Image, ImageStore};
 use crate::models::InstanceConfig;
 use crate::paths::Paths;
-use crate::platform::Platform;
 use crate::shell::{RunOptions, Shell, StreamOptions};
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::Result;
 use omaflake_core::models::GuestKind;
+use omaflake_core::platform::Platform;
+use omaflake_core::vm_err;
 
 pub struct InPlace {
     pub paths: Paths,

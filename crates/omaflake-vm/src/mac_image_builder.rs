@@ -25,24 +25,24 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::cancellation::Cancellation;
-use crate::error::{IoContext, Result};
 use crate::guest_settings::BuildChoice;
 use crate::image_store::{Image, ImageInfo, ImageStore};
 use crate::ipsw_downloader::KeepAwake;
 use crate::mac_base_installer::MacBaseInstaller;
 use crate::mac_vm::{DhcpLeases, MacVmBundle, RunnerClient};
 use crate::paths::{Paths, Settings};
-use crate::platform::Platform;
 use crate::qemu_runtime::{FileLock, tail};
 use crate::recipe_sources::RecipeLibrary;
 use crate::shell::{RunOptions, Shell, ShellResult, StreamOptions};
 use crate::sockets::{self, Ports};
 use crate::spawn::{self, Pid};
 use crate::trash::Disposal;
-use crate::vm_err;
 use crate::vz_backend::VzBackend;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
 use omaflake_core::models::GuestKind;
+use omaflake_core::platform::Platform;
+use omaflake_core::vm_err;
 
 /// A log callback that may borrow (`crate::Log` is `'static`-bounded as a type alias)
 type LogFn<'a> = dyn Fn(&str) + Send + Sync + 'a;
@@ -805,7 +805,7 @@ impl BuildVm {
 /// socket path stays within the 103 bytes a Unix socket allows
 fn build_run_folder(paths: &Paths, name: &str) -> PathBuf {
     use sha2::{Digest, Sha256};
-    let hash = crate::encoding::hex(Sha256::digest(name.as_bytes()));
+    let hash = omaflake_core::encoding::hex(Sha256::digest(name.as_bytes()));
     paths.run().join(format!("build-{}", &hash[..16]))
 }
 

@@ -7,9 +7,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use crate::error::{IoContext, Result};
 use crate::paths::Paths;
 use crate::shell::{RunOptions, Shell};
+use omaflake_core::error::{IoContext, Result};
 
 #[derive(Debug, Clone)]
 pub struct SshIdentity {

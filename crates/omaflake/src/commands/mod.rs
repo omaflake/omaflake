@@ -24,7 +24,7 @@ pub mod tunnels;
 pub mod ui;
 pub mod volumes;
 
-use omaflake_vm::Error;
+use omaflake_core::Error;
 
 use crate::cli::*;
 use crate::util::Outcome;
@@ -276,7 +276,7 @@ fn call(a: &Call) -> Outcome {
     Ok(())
 }
 
-pub fn parse_params(text: Option<&str>) -> omaflake_vm::Result<serde_json::Value> {
+pub fn parse_params(text: Option<&str>) -> omaflake_core::Result<serde_json::Value> {
     match text {
         None => Ok(serde_json::Value::Null),
         Some(t) => serde_json::from_str(t).map_err(|e| Error::new(format!("The params are not valid JSON: {e}"))),

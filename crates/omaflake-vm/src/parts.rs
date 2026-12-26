@@ -7,22 +7,24 @@
 //! known paths inside the part's folder, sizes, SHA-256), removing. What a part *is* – a look, a module, key bindings –
 //! is read by `looks`, `modules` and `keymaps`.
 
+use crate::file_format::FormatFiles;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{IoContext, Result};
-use crate::file_format::{FileFormat, Step, write_atomic};
+use crate::file_format::write_atomic;
 use crate::paths::{Paths, Settings};
 use crate::recipe_sources::{CatalogFile, RecipeRef, SourceClient};
 use crate::trash::Disposal;
-use crate::vm_err;
 use omaflake_core::codes;
+use omaflake_core::error::{IoContext, Result};
+use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::models::GuestKind;
 use omaflake_core::models::RecipeSourceKind;
 use omaflake_core::time::Date;
+use omaflake_core::vm_err;
 
 /// The three kinds of parts
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -264,9 +266,9 @@ impl PartStore {
         let mut text = String::new();
         for (rel, path) in files {
             let data = fs::read(path).ok()?;
-            text.push_str(&format!("{rel}\0{}\n", crate::encoding::hex(Sha256::digest(&data))));
+            text.push_str(&format!("{rel}\0{}\n", omaflake_core::encoding::hex(Sha256::digest(&data))));
         }
-        Some(crate::encoding::hex(Sha256::digest(text.as_bytes())))
+        Some(omaflake_core::encoding::hex(Sha256::digest(text.as_bytes())))
     }
 
     /// The installed parts whose files are not what was installed any more – changed by hand, or mixed up by the
@@ -411,7 +413,7 @@ impl PartStore {
                 let data = client.fetch(&format!("{}/{}", part.path, f.path))?;
                 let sha = {
                     use sha2::{Digest, Sha256};
-                    crate::encoding::hex(Sha256::digest(&data))
+                    omaflake_core::encoding::hex(Sha256::digest(&data))
                 };
                 if data.len() as u64 != f.size || sha != f.sha256.to_lowercase() {
                     return Err(vm_err!(
