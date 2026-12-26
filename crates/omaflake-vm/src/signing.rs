@@ -52,12 +52,12 @@ impl SignedKind {
     }
 }
 
-impl From<crate::parts::PartKind> for SignedKind {
-    fn from(k: crate::parts::PartKind) -> Self {
+impl From<omaflake_core::parts::PartKind> for SignedKind {
+    fn from(k: omaflake_core::parts::PartKind) -> Self {
         match k {
-            crate::parts::PartKind::Module => SignedKind::Module,
-            crate::parts::PartKind::Keymap => SignedKind::Keymap,
-            crate::parts::PartKind::Look => SignedKind::Look,
+            omaflake_core::parts::PartKind::Module => SignedKind::Module,
+            omaflake_core::parts::PartKind::Keymap => SignedKind::Keymap,
+            omaflake_core::parts::PartKind::Look => SignedKind::Look,
         }
     }
 }

@@ -3,6 +3,7 @@
 //! Store, found on this computer or missing, and adding one (`files.add` in the core service: unpacked, added to the
 //! Nix Store, checked against the module's hash).
 
+use omaflake_vm::needed_files::LocalFile;
 use serde_json::json;
 
 use omaflake_client::codes;

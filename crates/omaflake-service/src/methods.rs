@@ -3,6 +3,7 @@
 //! Secrets (`password`, `token`) are never logged and kept only as long as the work needs them (api.md §8).
 
 use omaflake_core::vm_err;
+use omaflake_vm::needed_files::LocalFile;
 use omaflake_vm::recipe_sources::LocalSource;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1976,7 +1977,7 @@ impl Server {
     fn add_needed_file(
         &self,
         ctx: &JobCtx,
-        f: &omaflake_vm::needed_files::NeededFile,
+        f: &omaflake_core::needed_files::NeededFile,
         path: &std::path::Path,
     ) -> omaflake_core::Result<String> {
         let log = ctx.log_sink();
@@ -2432,9 +2433,9 @@ impl Server {
         let installed_modules = omaflake_vm::modules::ModuleStore::new(paths.clone()).installed();
         let installed_keymaps = omaflake_vm::keymaps::KeymapStore::new(paths.clone()).installed();
         let changed_modules =
-            omaflake_vm::parts::PartStore::new(paths.clone(), omaflake_vm::parts::PartKind::Module).changed();
+            omaflake_vm::parts::PartStore::new(paths.clone(), omaflake_core::parts::PartKind::Module).changed();
         let changed_keymaps =
-            omaflake_vm::parts::PartStore::new(paths.clone(), omaflake_vm::parts::PartKind::Keymap).changed();
+            omaflake_vm::parts::PartStore::new(paths.clone(), omaflake_core::parts::PartKind::Keymap).changed();
         // The recipes here made of each (by their names), from what the recipe list read
         let recipes = self.recipes().unwrap_or_default();
         let users = |kind: &str, reference: &str, platform: Option<GuestKind>| -> Vec<String> {
@@ -2662,7 +2663,7 @@ impl Server {
                     Some(c) => c,
                     None => client.catalog()?,
                 };
-                let title = if omaflake_vm::parts::PartKind::Keymap.parse_id(&id).is_some() {
+                let title = if omaflake_core::parts::PartKind::Keymap.parse_id(&id).is_some() {
                     omaflake_vm::keymaps::KeymapStore::new(s.paths()).install(&id, &catalog, &client)?.title
                 } else {
                     omaflake_vm::modules::ModuleStore::new(s.paths()).install(&id, &catalog, &client)?.title
@@ -2716,7 +2717,7 @@ impl Server {
                             }
                         };
                         let catalog = &*catalog;
-                        Ok(if omaflake_vm::parts::PartKind::Keymap.parse_id(id).is_some() {
+                        Ok(if omaflake_core::parts::PartKind::Keymap.parse_id(id).is_some() {
                             omaflake_vm::keymaps::KeymapStore::new(s.paths()).install(id, catalog, &client)?.title
                         } else {
                             omaflake_vm::modules::ModuleStore::new(s.paths()).install(id, catalog, &client)?.title
@@ -2751,7 +2752,7 @@ impl Server {
 
     /// Removes an installed module or key binding set; recipes made of it cannot be built until it is back
     fn modules_remove(&self, id: &str) -> Reply {
-        if omaflake_vm::parts::PartKind::Keymap.parse_id(id).is_some() {
+        if omaflake_core::parts::PartKind::Keymap.parse_id(id).is_some() {
             omaflake_vm::keymaps::KeymapStore::new(self.paths()).remove(id).map_err(err)?;
         } else {
             omaflake_vm::modules::ModuleStore::new(self.paths()).remove(id).map_err(err)?;

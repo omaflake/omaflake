@@ -2,6 +2,7 @@
 //! What a recipe is made of as the interfaces show it (plan B142): its modules, look, key bindings, what is missing,
 //! the files and fields its modules ask for – a build keeps the fields in its image (plan B206).
 
+use crate::needed_files::LocalFile;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 

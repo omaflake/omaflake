@@ -18,14 +18,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::file_format::write_atomic;
-use crate::parts::{CatalogPart, PartKind, PartStore};
+use crate::parts::PartStore;
 use crate::paths::{Paths, Settings};
-use crate::recipe_sources::{CatalogFile, RecipeCatalog, SourceClient};
+use crate::recipe_sources::{RecipeCatalog, SourceClient};
+use omaflake_core::catalog::CatalogFile;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::FileFormat;
 use omaflake_core::models::GuestKind;
 use omaflake_core::models::RecipeSourceKind;
+use omaflake_core::parts::{CatalogPart, PartKind};
 use omaflake_core::vm_err;
 
 // The API's kinds (plan B192: in omaflake-core)
@@ -180,7 +182,7 @@ pub struct Module {
     pub unfree: bool,
     /// Files it needs to be built, which nobody may pass on (module/v3's `[[files]]`, plan B198; module/v4: its
     /// fields of type "file" for the build)
-    pub files: Vec<crate::needed_files::NeededFile>,
+    pub files: Vec<omaflake_core::needed_files::NeededFile>,
     /// What it asks for, at the build or for a VM (module/v4 `[[fields]]`, plan B206; v3's `[[files]]` as file fields
     /// of the build)
     pub fields: Vec<crate::module_fields::ModuleField>,
@@ -239,7 +241,7 @@ struct ModuleToml {
     modes: BTreeMap<String, ModuleMode>,
     /// module/v3 (plan B198): files it needs to be built
     #[serde(default)]
-    files: Vec<crate::needed_files::NeededFile>,
+    files: Vec<omaflake_core::needed_files::NeededFile>,
     /// module/v4 (plan B206): what it asks for, and the command that takes a VM's values
     #[serde(default)]
     fields: Vec<crate::module_fields::ModuleField>,
@@ -309,7 +311,7 @@ impl ModuleStore {
         if !folder.join("default.nix").exists() {
             return Err(vm_err!("{}: a module needs default.nix", folder.display()));
         }
-        if let Some(problem) = m.files.iter().find_map(crate::needed_files::NeededFile::problem) {
+        if let Some(problem) = m.files.iter().find_map(omaflake_core::needed_files::NeededFile::problem) {
             return Err(vm_err!("{}: {}", file.display(), problem));
         }
         if let Some(problem) = crate::module_fields::problem(&m.fields, m.setup.as_ref()) {
@@ -380,7 +382,7 @@ impl ModuleStore {
         self.list(settings).into_iter().find(|m| m.id == id)
     }
 
-    pub fn installed(&self) -> BTreeMap<String, crate::parts::InstalledPart> {
+    pub fn installed(&self) -> BTreeMap<String, omaflake_core::parts::InstalledPart> {
         self.parts().installed()
     }
 

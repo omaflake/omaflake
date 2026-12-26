@@ -90,7 +90,7 @@ pub(crate) fn modules_fixture() -> omaflake_core::types::ModulesAnswer {
     let part = |id: &str, kind: &str, title: &str| PartDto {
         signature: None,
         id: id.into(),
-        reference: omaflake_vm::parts::PartKind::Module.reference(id),
+        reference: omaflake_core::parts::PartKind::Module.reference(id),
         kind: kind.into(),
         platform: (kind == "module").then_some(GuestKind::Nixos),
         title: title.into(),

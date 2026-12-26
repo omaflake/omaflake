@@ -16,12 +16,14 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::parts::{CatalogPart, PartKind, PartStore};
+use crate::parts::PartStore;
 use crate::paths::{Paths, Settings};
-use crate::recipe_sources::{CatalogFile, RecipeCatalog, SourceClient};
+use crate::recipe_sources::{RecipeCatalog, SourceClient};
+use omaflake_core::catalog::CatalogFile;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::FileFormat;
+use omaflake_core::parts::{CatalogPart, PartKind};
 use omaflake_core::vm_err;
 
 // The API's kinds (plan B192: in omaflake-core)
@@ -146,7 +148,7 @@ impl LookStore {
     }
 
     /// Installed looks: id → (source, version, hash, when)
-    pub fn installed(&self) -> BTreeMap<String, crate::parts::InstalledPart> {
+    pub fn installed(&self) -> BTreeMap<String, omaflake_core::parts::InstalledPart> {
         self.parts().installed()
     }
 
@@ -173,7 +175,7 @@ impl LookStore {
         // guest's configuration
         if let Some((key, _)) = table.iter().find(|(key, v)| {
             (key.as_str() == "title" || key.starts_with("description"))
-                && !v.as_str().is_some_and(crate::parts::plain_text)
+                && !v.as_str().is_some_and(omaflake_core::parts::plain_text)
         }) {
             return Err(vm_err!("{}: {key} is one line of text", file.display()));
         }
@@ -191,7 +193,7 @@ impl LookStore {
                 colours(v, &mut found);
             }
         }
-        if let Some(bad) = found.iter().find(|c| !crate::parts::hex_color(c)) {
+        if let Some(bad) = found.iter().find(|c| !omaflake_core::parts::hex_color(c)) {
             return Err(vm_err!("{}: \"{}\" is not a colour (#RRGGBB)", file.display(), bad.escape_debug()));
         }
         let (author, name) = id.split_once(".look.").unwrap_or(("", id));

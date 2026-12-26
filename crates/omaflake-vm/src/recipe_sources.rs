@@ -16,6 +16,7 @@
 //! sorted order (Swift: the file system's), so of several files over the limit the first by name is named.
 
 use crate::file_format::FormatFiles;
+use omaflake_core::catalog::CatalogFile;
 use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_core::recipes::RecipeRef;
 use omaflake_core::url::UrlParts;
@@ -131,14 +132,6 @@ pub struct CatalogSource {
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub homepage: Option<String>,
-}
-
-/// One file of a recipe in catalog.json
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CatalogFile {
-    pub path: String,
-    pub size: u64,
-    pub sha256: String,
 }
 
 /// One recipe in catalog.json (Swift `RecipeCatalog.Recipe`)
@@ -1383,6 +1376,7 @@ mod tests {
     use super::*;
     use crate::image_store::ImageInfo;
     use crate::testing::temp_paths;
+    use omaflake_core::catalog::CatalogFile;
     use serde_json::json;
 
     fn put(root: &Path, rel: &str, text: &str) {

@@ -13,12 +13,14 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::parts::{CatalogPart, PartKind, PartStore};
+use crate::parts::PartStore;
 use crate::paths::{Paths, Settings};
-use crate::recipe_sources::{CatalogFile, RecipeCatalog, SourceClient};
+use crate::recipe_sources::{RecipeCatalog, SourceClient};
+use omaflake_core::catalog::CatalogFile;
 use omaflake_core::codes;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::file_format::FileFormat;
+use omaflake_core::parts::{CatalogPart, PartKind};
 use omaflake_core::vm_err;
 
 /// What a set gives an action (keymap/v2, plan B147): a key ("Ctrl+g"), several keys, or a table with `key` and/or
@@ -207,7 +209,7 @@ impl KeymapStore {
         };
         // Data only, checked before anything is built from it (the image flake checks it once more): texts are one
         // line, keys are keys
-        if !crate::parts::plain_text(&k.title) || !crate::parts::plain_text(&k.description) {
+        if !omaflake_core::parts::plain_text(&k.title) || !omaflake_core::parts::plain_text(&k.description) {
             return Err(vm_err!("{}: title and description are one line of text", file.display()));
         }
         for (module, actions) in &k.keys {
@@ -261,7 +263,7 @@ impl KeymapStore {
         self.list(settings).into_iter().find(|k| k.id == id)
     }
 
-    pub fn installed(&self) -> BTreeMap<String, crate::parts::InstalledPart> {
+    pub fn installed(&self) -> BTreeMap<String, omaflake_core::parts::InstalledPart> {
         self.parts().installed()
     }
 

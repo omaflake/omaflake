@@ -10,6 +10,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod catalog;
 pub mod codes;
 pub mod diagnostics;
 pub mod encoding;
@@ -18,8 +19,10 @@ pub mod file_format;
 pub mod instances;
 pub mod json;
 pub mod models;
+pub mod needed_files;
 pub mod networks;
 pub mod omaflake_id;
+pub mod parts;
 pub mod platform;
 pub mod protocol;
 pub mod recipe_sources;
