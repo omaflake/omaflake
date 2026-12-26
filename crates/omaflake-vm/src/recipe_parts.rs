@@ -43,7 +43,7 @@ pub fn parts_dto(
     spec: &omaflake_core::composition::RecipeSpec,
     modules: &[omaflake_core::modules::Module],
     keymaps: &[omaflake_core::keymaps::Keymap],
-    looks: &[crate::looks::Look],
+    looks: &[omaflake_core::looks::Look],
     capabilities: &BTreeMap<String, omaflake_core::modules::Capability>,
 ) -> RecipePartsDto {
     let c = omaflake_core::composition::Composition::of(spec, modules, keymaps, capabilities);

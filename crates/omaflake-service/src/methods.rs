@@ -2202,7 +2202,7 @@ impl Server {
             .into_iter()
             .filter(|s| s.is_enabled() && s.kind != omaflake_core::models::RecipeSourceKind::Folder)
             .collect();
-        let results: Vec<(String, omaflake_core::Result<omaflake_vm::recipe_sources::RecipeCatalog>)> =
+        let results: Vec<(String, omaflake_core::Result<omaflake_core::catalog::RecipeCatalog>)> =
             std::thread::scope(|scope| {
                 let handles: Vec<_> = remote
                     .iter()
@@ -2261,7 +2261,7 @@ impl Server {
         let recipes = self.recipes().unwrap_or_default();
         let language = self.language();
         let c = lock(&self.inner.catalogs);
-        let hash = |r: &omaflake_vm::recipe_sources::CatalogRecipe| r.content_hash();
+        let hash = |r: &omaflake_core::catalog::CatalogRecipe| r.content_hash();
         let offers = model::offered(&sources, &c.catalogs, &recipes, settings.developer_mode.unwrap_or(false), &hash);
         let suggested = model::suggested(&offers, &|r| r.runs_here());
         let updates = model::recipe_updates(&recipes.installed, &sources, &c.catalogs, &hash);
@@ -2293,7 +2293,7 @@ impl Server {
             |id: &str, author: &str| author == "omaflake" && sources.iter().any(|s| s.id() == id && s.is_official());
         let images = ImageStore::new(paths.clone()).list();
         let c = lock(&self.inner.catalogs);
-        let offered_hash = |l: &omaflake_vm::looks::Look| {
+        let offered_hash = |l: &omaflake_core::looks::Look| {
             c.catalogs.get(&l.source).and_then(|cat| cat.looks.iter().find(|x| x.id == l.id)).map(|x| x.hash.clone())
         };
         let dtos: Vec<LookDto> = looks
@@ -2701,7 +2701,7 @@ impl Server {
                 // Each on its own: one that fails does not keep the others out
                 let mut installed = Vec::new();
                 let mut first_error = None;
-                let mut catalogs: BTreeMap<String, omaflake_vm::recipe_sources::RecipeCatalog> = BTreeMap::new();
+                let mut catalogs: BTreeMap<String, omaflake_core::catalog::RecipeCatalog> = BTreeMap::new();
                 for (id, source) in &items {
                     let client = SourceClient::new(source.clone(), None);
                     let done = (|| -> omaflake_core::Result<String> {
@@ -2945,7 +2945,7 @@ impl Server {
 
     /// The remote sources with their catalogs for installing parts, in their order: the catalog fetched last, or fetched
     /// now; the official catalog last when it is not one of them – a reference always falls back to it (plan B141)
-    fn part_catalogs(&self) -> Vec<(RecipeSource, omaflake_vm::recipe_sources::RecipeCatalog)> {
+    fn part_catalogs(&self) -> Vec<(RecipeSource, omaflake_core::catalog::RecipeCatalog)> {
         let mut sources: Vec<RecipeSource> = Settings::load(&self.paths())
             .recipe_sources()
             .into_iter()

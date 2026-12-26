@@ -21,6 +21,7 @@ pub mod github;
 pub mod instances;
 pub mod json;
 pub mod keymaps;
+pub mod looks;
 pub mod models;
 pub mod module_fields;
 pub mod modules;

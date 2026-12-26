@@ -332,7 +332,7 @@ impl PartStore {
 pub fn install_recipe_parts(
     paths: &Paths,
     spec: &omaflake_core::composition::RecipeSpec,
-    catalogs: &[(omaflake_core::recipe_sources::RecipeSource, crate::recipe_sources::RecipeCatalog)],
+    catalogs: &[(omaflake_core::recipe_sources::RecipeSource, omaflake_core::catalog::RecipeCatalog)],
     log: &mut dyn FnMut(&str),
 ) -> Result<Vec<String>> {
     let settings = Settings::load(paths);
@@ -374,7 +374,7 @@ pub fn install_recipe_parts(
         };
         // The source does not matter, the content does: where two sources offer this version with different content,
         // one of them is not the author's part – neither is installed
-        let offer = |c: &crate::recipe_sources::RecipeCatalog| -> Option<(String, String)> {
+        let offer = |c: &omaflake_core::catalog::RecipeCatalog| -> Option<(String, String)> {
             match kind {
                 PartKind::Module => c.modules.iter().find(|m| m.id == id).map(|m| (m.version.clone(), m.hash.clone())),
                 PartKind::Keymap => c.keymaps.iter().find(|k| k.id == id).map(|k| (k.version.clone(), k.hash.clone())),
@@ -420,7 +420,7 @@ pub fn install_recipe_parts(
 
 /// Takes a catalog's signatures for every recipe, module, key binding set and look installed here unsigned with the
 /// same content (plan B213) – after each fetch of a catalog. Returns how many were taken.
-pub fn adopt_catalog_signatures(paths: &Paths, catalog: &crate::recipe_sources::RecipeCatalog) -> usize {
+pub fn adopt_catalog_signatures(paths: &Paths, catalog: &omaflake_core::catalog::RecipeCatalog) -> usize {
     crate::recipe_sources::RecipeLibrary::new(paths.clone()).adopt_signatures(catalog)
         + PartStore::new(paths.clone(), PartKind::Module).adopt_signatures(catalog.modules.iter().map(|m| m.part()))
         + PartStore::new(paths.clone(), PartKind::Keymap).adopt_signatures(catalog.keymaps.iter().map(|k| k.part()))
@@ -431,7 +431,7 @@ pub fn adopt_catalog_signatures(paths: &Paths, catalog: &crate::recipe_sources::
 /// `install_recipe_parts` outside the core service, which keeps the catalogs it fetched)
 pub fn fetch_part_catalogs(
     settings: &Settings,
-) -> Vec<(omaflake_core::recipe_sources::RecipeSource, crate::recipe_sources::RecipeCatalog)> {
+) -> Vec<(omaflake_core::recipe_sources::RecipeSource, omaflake_core::catalog::RecipeCatalog)> {
     let mut sources: Vec<omaflake_core::recipe_sources::RecipeSource> = settings
         .recipe_sources()
         .into_iter()
@@ -524,7 +524,7 @@ PbU4J2PAupHj2Qjn30ex7/f7OVCQ==
     fn a_recipes_parts_from_the_catalog_checkout() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../catalog");
         let Ok(data) = fs::read(root.join("catalog.json")) else { return };
-        let catalog = crate::recipe_sources::RecipeCatalog::decode(&data).unwrap();
+        let catalog = omaflake_core::catalog::RecipeCatalog::decode(&data).unwrap();
         let (_t, paths) = crate::testing::temp_paths();
         let mut s = Settings::load(&paths);
         s.sources = Some(vec![]);
@@ -563,7 +563,7 @@ PbU4J2PAupHj2Qjn30ex7/f7OVCQ==
     fn parallel_installs_keep_each_part_in_its_folder() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../catalog");
         let Ok(data) = fs::read(root.join("catalog.json")) else { return };
-        let catalog = crate::recipe_sources::RecipeCatalog::decode(&data).unwrap();
+        let catalog = omaflake_core::catalog::RecipeCatalog::decode(&data).unwrap();
         let (_t, paths) = crate::testing::temp_paths();
         let mut s = Settings::load(&paths);
         s.sources = Some(vec![]);

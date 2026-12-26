@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use omaflake_core::Result;
+use omaflake_core::catalog::{CatalogRecipe, RecipeCatalog};
 use omaflake_core::file_format::UnreadableFile;
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, PrerequisiteItem, PrerequisiteStatus, VmStatus};
@@ -28,7 +29,7 @@ use omaflake_vm::paths::{Paths, Settings};
 use omaflake_vm::prerequisites::Prerequisite;
 use omaflake_vm::qemu_runtime::QemuRuntime;
 use omaflake_vm::recipe_parts::recipe_parts;
-use omaflake_vm::recipe_sources::{CatalogRecipe, Installed, LocalSource, RecipeCatalog, RecipeLibrary, Version};
+use omaflake_vm::recipe_sources::{Installed, LocalSource, RecipeLibrary, Version};
 use omaflake_vm::vz_backend::VzBackend;
 
 // MARK: Recipes (AppModel.loadRecipes)

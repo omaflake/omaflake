@@ -52,7 +52,7 @@ pub fn list() -> Outcome {
 }
 
 /// The enabled remote sources with their catalogs (errors on stderr)
-fn catalogs(s: &Settings) -> Vec<(RecipeSource, omaflake_vm::recipe_sources::RecipeCatalog)> {
+fn catalogs(s: &Settings) -> Vec<(RecipeSource, omaflake_core::catalog::RecipeCatalog)> {
     s.recipe_sources()
         .into_iter()
         .filter(|x| x.is_enabled() && x.kind != RecipeSourceKind::Folder)

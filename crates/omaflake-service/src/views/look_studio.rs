@@ -14,9 +14,10 @@ use serde_json::{Map, Value, json};
 
 use super::Ctx;
 use super::text::tf;
+use omaflake_core::looks::Look;
 use omaflake_core::text::Text;
 use omaflake_core::views::common::*;
-use omaflake_vm::looks::{Look, LookStore};
+use omaflake_vm::looks::LookStore;
 use omaflake_vm::my_recipes::MyRecipes;
 
 // The page's model (plan B192: in omaflake-core); this file builds it

@@ -12,7 +12,8 @@ use std::path::Path;
 
 use crate::parts::PartStore;
 use crate::paths::{Paths, Settings};
-use crate::recipe_sources::{LocalSource, RecipeCatalog, SourceClient};
+use crate::recipe_sources::{LocalSource, SourceClient};
+use omaflake_core::catalog::RecipeCatalog;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::parts::PartKind;
 use omaflake_core::{codes, vm_err};

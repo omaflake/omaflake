@@ -25,6 +25,7 @@ use super::events::{ConnId, Events, Notify, Topic};
 use super::jobs::{Job, Jobs, panic_text};
 use super::model::{self, Doctor, RecipeCache, Snapshot, View};
 use super::protocol::{self, Incoming};
+use omaflake_core::catalog::RecipeCatalog;
 use omaflake_core::codes;
 use omaflake_core::error::Error;
 use omaflake_core::models::{GuestKind, NetworkMode, VmStatus};
@@ -34,7 +35,6 @@ use omaflake_vm::backend::{Backends, Readiness};
 use omaflake_vm::instance_store::InstanceStore;
 use omaflake_vm::paths::{Paths, Settings};
 use omaflake_vm::qemu_runtime::InstanceLock;
-use omaflake_vm::recipe_sources::RecipeCatalog;
 use omaflake_vm::sockets::Ports;
 use omaflake_vm::spawn::Pid;
 

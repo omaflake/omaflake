@@ -107,7 +107,7 @@ pub use prerequisites::{Prerequisite, Prerequisites};
 pub use qemu_command::QemuCommand;
 pub use qemu_runtime::{FileLock, InstanceLock, QemuRuntime, tail};
 pub use qmp_client::QmpClient;
-pub use recipe_sources::{RecipeCatalog, RecipeLibrary, SourceClient, SourceTokens};
+pub use recipe_sources::{RecipeLibrary, SourceClient, SourceTokens};
 pub use shell::{RunOptions, Shell, ShellResult, StreamOptions};
 pub use sockets::{Ports, connect_unix};
 pub use spawn::Pid;
