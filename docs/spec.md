@@ -87,7 +87,9 @@ catalogs (§11.3) → recipes/<author>/<platform>/<name>/recipe.toml + the modul
            omaf new → clonefile image folder + new VZMacMachineIdentifier + new MAC
            omaf start → omaf-runner <instance> [--window] (own process, socket, VZVirtualMachineView)
         ▲
-Rust core `omaflake-core` (crates/, one backend per guest kind) ── CLI `omaf` (linked)
+Rust engine `omaflake-vm` (crates/, one backend per guest kind) ── CLI `omaf` (linked)
+        ▲
+Service `omaflake-service` (the API's methods, jobs, page models)
         ▲  JSON-RPC 2.0 over stdio: `omaf serve` (docs/api.md)
 macOS app (SwiftUI, OmaflakeKit's CoreClient), the Linux app (Rust, iced; plan B119), `omaf ui`
 ```
@@ -226,7 +228,7 @@ While a required value is missing the VM's row says so.
 ### 6.2 Core library + CLI `omaf`
 
 **Rust workspace** (repo root, `Cargo.toml`; every crate on crates.io with omaflake's version, plan B192):
-`omaflake-core` (logic), `omaflake` (the program `omaf`: the CLI and, with `omaf serve`, the JSON-RPC interface every
+`omaflake-vm` (the engine), `omaflake-service` (the API's methods, jobs and page models), `omaflake` (the program `omaf`: the CLI and, with `omaf serve`, the JSON-RPC interface every
 UI uses – docs/api.md), `omaflake-sdk` (the client, the API's types, page models, texts, design tokens),
 `omaflake-tui` (`omaf ui`), `omaflake-gui` (the Linux app), `omaflake-i18n`, `omaflake-macros`; the guest agent
 `nix/agent` is `omaflake-agent`. **Swift package** (`Package.swift`): `OmaflakeKit`
@@ -956,7 +958,7 @@ joins it with a **second network card**. Its own card – the NAT with SSH and t
 | macOS (omaf-runner) | `--lan-mac/--lan-socket/--lan-switch`: a datagram socket bound to `<data>/run/<vm>/lan<i>.sock`, connected to `…/vz.sock`, given to `VZFileHandleNetworkDeviceAttachment` |
 | Switch | `omaf network-switch <name> --data <folder>` (hidden): one process per network |
 
-**The switch** (`crates/omaflake-core/src/networks/`) is a learning Ethernet switch in Rust (std and libc, no new
+**The switch** (`crates/omaflake-vm/src/networks/`) is a learning Ethernet switch in Rust (std and libc, no new
 dependency): QEMU's stream frames (a 4-byte big-endian length before each), and one datagram per frame from each
 runner's bound path – the sender's address is kept raw (std's `SocketAddr` on macOS drops the last byte of a path
 bound without a terminating NUL). Its own address `.1` answers ARP, ping and DHCP. omaflake starts it before a member

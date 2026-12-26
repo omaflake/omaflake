@@ -23,7 +23,7 @@ pub fn file() -> PathBuf {
     let config = std::env::var_os("XDG_CONFIG_HOME")
         .filter(|c| !c.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| omaflake_core::platform::home_dir().join(".config"));
+        .unwrap_or_else(|| omaflake_vm::platform::home_dir().join(".config"));
     config.join("omaflake").join("linux-app.json")
 }
 

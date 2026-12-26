@@ -376,7 +376,7 @@ in
   };
 
   # A larger disk (plan B164, B205) is made on the Mac before the VM starts – the partition table written anew without
-  # the fallback recovery, the system container grown (omaflake-core's mac_disk.rs): a guest with System Integrity
+  # the fallback recovery, the system container grown (omaflake-vm's mac_disk.rs): a guest with System Integrity
   # Protection on may not remove that recovery itself, so the guest does nothing for it.
 
   # Images are rebuilt deliberately – no automatic macOS updates in the guest

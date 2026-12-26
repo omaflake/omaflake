@@ -39,7 +39,7 @@ fn main() {
         unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
     }
     // Settings that cannot be read count as none: say so, or every list is silently empty
-    if let Some(problem) = omaflake_core::paths::Settings::problem(&omaflake_core::Paths::standard()) {
+    if let Some(problem) = omaflake_vm::paths::Settings::problem(&omaflake_vm::Paths::standard()) {
         eprintln!("Warning: {problem}");
     }
     let code = match commands::run(cli.command) {

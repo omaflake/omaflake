@@ -2,8 +2,8 @@
 //! `omaf volumes` (plan B187): folders of this computer that VMs share – a VM has none, one or several, each at
 //! /Volumes/<name> in the guest, the name its own per VM (by default the folder's name).
 
-use omaflake_core::instance_store::InstanceStore;
-use omaflake_core::volumes::Volumes;
+use omaflake_vm::instance_store::InstanceStore;
+use omaflake_vm::volumes::Volumes;
 
 use serde_json::json;
 

@@ -21,7 +21,7 @@
 //! - [`protocol`], [`codes`]: errors and their kinds; [`text`]: texts with their translation keys; [`time`]: dates
 //! - [`brand`]: omaflake's design tokens – colours, spacing, type – for interfaces of their own
 //!
-//! The core (`omaflake-core`) builds and serves all of it; it changes only with the API's version (`apiVersion`).
+//! The service (`omaflake-service`) builds and serves all of it; it changes only with the API's version (`apiVersion`).
 
 #![forbid(unsafe_code)]
 

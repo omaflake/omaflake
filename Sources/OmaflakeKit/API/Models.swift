@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
 
-// The types of api.md §4 as the core sends them (crates/omaflake-core/src/api/types.rs). Fields the server always
+// The types of api.md §4 as the core sends them (crates/omaflake-sdk/src/types.rs). Fields the server always
 // sends are decoded strictly – a missing one is a decoding error, never a silent default; optional ones are left out
 // by the server when unset. Enums stay open (an unknown value is `.unknown`, api.md §2). The golden files in
-// crates/omaflake-core/testdata/api/ pin both sides (APIContractTests).
+// crates/omaflake-service/testdata/api/ pin both sides (APIContractTests).
 
 public enum GuestKind: String, OpenEnum, CaseIterable {
     case nixos, macos, unknown

@@ -5,13 +5,13 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-use omaflake_core::MacBaseInstaller;
-use omaflake_core::mac_image_builder::BuildRequest;
-use omaflake_core::{
+use omaflake_sdk::models::{GuestKind, RecipeSourceKind};
+use omaflake_vm::MacBaseInstaller;
+use omaflake_vm::mac_image_builder::BuildRequest;
+use omaflake_vm::{
     BuildLog, Cancellation, Error, Lengths, MacImageBuilder, OmaflakeId, Platform, RecipeDefaults, RecipeId,
     RecipeLibrary, RecipeRef, SourceClient,
 };
-use omaflake_sdk::models::{GuestKind, RecipeSourceKind};
 
 use omaflake_sdk::client::Client;
 use omaflake_sdk::codes;
@@ -22,7 +22,7 @@ use super::{authors, service};
 use crate::cli;
 use crate::tty::Interrupts;
 use crate::util::{Env, Outcome, choose_recipe, folder_path, local_date, pad, shortest_argument, usage};
-use omaflake_core::signing::SignedKind;
+use omaflake_vm::signing::SignedKind;
 
 /// Header of `omaf recipes`
 pub fn recipes_header() -> String {
@@ -90,7 +90,7 @@ pub fn list(a: &cli::RecipesList) -> Outcome {
     let folders: HashMap<String, PathBuf> =
         library.available(&settings).into_iter().map(|r| (r.id, r.folder)).collect();
     let mark = |id: &str| -> &'static str {
-        let base = omaflake_core::recipe_sources::RecipeRef::id(RecipeId::base(id)).unwrap_or_default();
+        let base = omaflake_vm::recipe_sources::RecipeRef::id(RecipeId::base(id)).unwrap_or_default();
         let author = base.split('.').next().unwrap_or_default().to_string();
         match folders.get(id) {
             Some(f) => authors::recipe_mark(
@@ -169,7 +169,7 @@ fn build_in_service(
     client: &Client,
     env: &Env,
     recipe: &str,
-    choice: &omaflake_core::guest_settings::BuildChoice,
+    choice: &omaflake_vm::guest_settings::BuildChoice,
     base: Option<String>,
     a: &cli::Build,
 ) -> Outcome {
@@ -253,7 +253,7 @@ pub fn build(a: &cli::Build) -> Outcome {
     }
     // Files its modules need (plan B198): one found nowhere stops here, before anything is asked; those found are added
     // below when this command builds itself – in the core service its job does it (plan B203)
-    let add_files = omaflake_core::needed_files::to_add(&env.paths, &recipe)?;
+    let add_files = omaflake_vm::needed_files::to_add(&env.paths, &recipe)?;
     // Routine lines of the disk image tool are left out (BuildLog::is_noise, plan B83); --verbose shows everything
     let verbose = a.verbose;
     let log = move |line: &str| {
@@ -268,8 +268,8 @@ pub fn build(a: &cli::Build) -> Outcome {
             .available(&settings)
             .into_iter()
             .find(|x| x.id == recipe)
-            .and_then(|x| omaflake_core::composition::RecipeSpec::read(&x.folder).ok())
-            .and_then(|spec| omaflake_core::looks::LookStore::new(env.paths.clone()).suggested(&settings, &spec))
+            .and_then(|x| omaflake_vm::composition::RecipeSpec::read(&x.folder).ok())
+            .and_then(|spec| omaflake_vm::looks::LookStore::new(env.paths.clone()).suggested(&settings, &spec))
             .map(|l| l.id)
     } else {
         None
@@ -306,7 +306,7 @@ pub fn build(a: &cli::Build) -> Outcome {
             ))
             .into());
         };
-        let login = omaflake_core::credentials::Credentials::new(env.paths.clone()).login_of_base(&base)?;
+        let login = omaflake_vm::credentials::Credentials::new(env.paths.clone()).login_of_base(&base)?;
         // The base's user: each credential has its own base (plan B166)
         let user = login.user.clone();
         choice.credential = Some(login.credential.clone());
@@ -344,7 +344,7 @@ pub fn build(a: &cli::Build) -> Outcome {
         })?
     };
     for (f, path) in &add_files {
-        omaflake_core::needed_files::add_from(&env.paths, f, path, &token, &log)?;
+        omaflake_vm::needed_files::add_from(&env.paths, f, path, &token, &log)?;
     }
     let built = match mac {
         Some((builder, base, user, password)) => builder.build(
@@ -415,7 +415,7 @@ pub fn available(a: &cli::RecipesAvailable) -> Outcome {
             }
         };
         // What was installed before its author signed it takes the signature now (plan B213)
-        omaflake_core::parts::adopt_catalog_signatures(&env.paths, &catalog);
+        omaflake_vm::parts::adopt_catalog_signatures(&env.paths, &catalog);
         println!("{} – {}{}", catalog.source.name, s.display_name(), if s.is_official() { " (official)" } else { "" });
         for r in
             catalog.recipes.iter().filter(|r| (show_lab || !r.lab.unwrap_or(false)) && (a.all_systems || r.runs_here()))
@@ -511,7 +511,7 @@ pub fn remove(a: &cli::RecipesRemove) -> Outcome {
 }
 
 /// A version's state in `omaf recipes versions`: "in the folder" or when it came, "newest", "images: n"
-pub fn version_state(v: &omaflake_core::recipe_sources::Version) -> String {
+pub fn version_state(v: &omaflake_vm::recipe_sources::Version) -> String {
     let added =
         if v.is_live { Some("in the folder".to_string()) } else { v.added.map(|d| local_date(&d, "%Y-%m-%d %H:%M")) };
     let parts: Vec<String> = [
@@ -557,8 +557,8 @@ pub fn versions(a: &cli::RecipesVersions) -> Outcome {
 /// `omaf recipes show`: what a recipe is made of (plan B142) – its modules (here or missing), look, key bindings, every
 /// key, and what is wrong; `--install` installs what is missing
 pub fn show(a: &cli::RecipesShow) -> Outcome {
-    use omaflake_core::composition::{Composition, RecipeSpec};
     use omaflake_sdk::models::Issue;
+    use omaflake_vm::composition::{Composition, RecipeSpec};
     let env = Env::new();
     let settings = env.settings();
     let library = RecipeLibrary::new(env.paths.clone());
@@ -573,17 +573,17 @@ pub fn show(a: &cli::RecipesShow) -> Outcome {
         let job = service::rpc_job("recipes.installParts", json!({"id": id}), &mut service::to_stdout)?;
         service::finished(job, "Installing what the recipe is made of")?;
     }
-    let modules = omaflake_core::modules::ModuleStore::new(env.paths.clone());
+    let modules = omaflake_vm::modules::ModuleStore::new(env.paths.clone());
     let c = Composition::of(
         &spec,
         &modules.list(&settings),
-        &omaflake_core::keymaps::KeymapStore::new(env.paths.clone()).list(&settings),
+        &omaflake_vm::keymaps::KeymapStore::new(env.paths.clone()).list(&settings),
         &modules.capabilities(&settings),
     );
     println!("{} ({})", RecipeId::qualified(&id), spec.platform.as_str());
-    let base = omaflake_core::recipe_sources::RecipeRef::id(RecipeId::base(&id)).unwrap_or_default();
+    let base = omaflake_vm::recipe_sources::RecipeRef::id(RecipeId::base(&id)).unwrap_or_default();
     let author = base.split('.').next().unwrap_or_default();
-    match omaflake_core::signing::of_folder(&env.paths, author, SignedKind::Recipe, &base, "", &entry.folder) {
+    match omaflake_vm::signing::of_folder(&env.paths, author, SignedKind::Recipe, &base, "", &entry.folder) {
         Some(s) if s.known => println!("signed by its author, verified – key {}", s.fingerprint),
         Some(s) => {
             println!("signed with another key than the one known for {author} ({}) – see omaf authors", s.fingerprint)
@@ -702,7 +702,7 @@ mod tests {
 
     #[test]
     fn version_states() {
-        let mut v = omaflake_core::recipe_sources::Version {
+        let mut v = omaflake_vm::recipe_sources::Version {
             id: "omaflake.nixos.dev@apple".into(),
             source: "folder".into(),
             added: None,

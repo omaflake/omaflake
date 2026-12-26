@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The TUI on the golden page models of the core (`crates/omaflake-core/testdata/api/views/`): drawn to ratatui's
+//! The TUI on the golden page models of the core (`crates/omaflake-service/testdata/api/views/`): drawn to ratatui's
 //! `TestBackend`, and keys through actions to the requests they send – against a core that records them.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -37,7 +37,7 @@ impl Core for Fake {
 }
 
 fn fixture(name: &str) -> Value {
-    let path = format!("{}/../omaflake-core/testdata/api/views/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/../omaflake-service/testdata/api/views/{name}.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))).unwrap()
 }
 

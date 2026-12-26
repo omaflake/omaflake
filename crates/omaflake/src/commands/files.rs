@@ -5,12 +5,12 @@
 
 use serde_json::json;
 
-use omaflake_core::modules::{Module, ModuleStore};
-use omaflake_core::paths::Settings;
 use omaflake_sdk::codes;
+use omaflake_vm::modules::{Module, ModuleStore};
+use omaflake_vm::paths::Settings;
 
 use super::service;
-use omaflake_core::Error;
+use omaflake_vm::Error;
 
 use crate::util::{Env, Outcome, pad};
 

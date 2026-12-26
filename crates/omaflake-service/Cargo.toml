@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "omaflake-service"
+description = "omaflake's service: every method of its JSON-RPC API, the jobs, the page models and the socket (omaf serve) – internal to omaflake"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["omaflake", "json-rpc", "virtual-machine", "nix"]
+categories = ["virtualization"]
+
+[dependencies]
+omaflake-sdk.workspace = true
+omaflake-vm.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+libc.workspace = true
+# The name of a socket for a data folder whose path is too long (service.rs)
+sha2.workspace = true
+
+[dev-dependencies]
+omaflake-vm = { workspace = true, features = ["testing"] }
+tempfile.workspace = true
+# Every error and view text has German (src/translated.rs)
+omaflake-i18n.workspace = true
+
+[lints]
+workspace = true

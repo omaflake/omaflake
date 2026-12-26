@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [package]
 name = "omaflake-macros"
-description = "omaflake's procedural macros: the keyed error macro behind omaflake-core's vm_err!"
+description = "omaflake's procedural macros: the keyed error macro behind omaflake-vm's vm_err!"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

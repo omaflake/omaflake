@@ -2,9 +2,9 @@
 //! `omaf locales` (plan B141): where a guest lives – language and region, time zone, one to three keyboards. Created
 //! like credentials, kept in config.json; an image is built with one (`omaf build --locale`), the default otherwise.
 
-use omaflake_core::guest_settings::GuestSettings;
-use omaflake_core::locales::{GuestLocale, LocaleChange, Locales};
-use omaflake_core::{GuestChoices, Settings};
+use omaflake_vm::guest_settings::GuestSettings;
+use omaflake_vm::locales::{GuestLocale, LocaleChange, Locales};
+use omaflake_vm::{GuestChoices, Settings};
 
 use serde_json::json;
 
@@ -48,16 +48,16 @@ pub fn list() -> Outcome {
 }
 
 /// The locale `id` as it is stored now
-fn stored(id: &str) -> omaflake_core::Result<GuestLocale> {
+fn stored(id: &str) -> omaflake_vm::Result<GuestLocale> {
     Locales::new(Env::new().paths)
         .list()
         .into_iter()
         .find(|l| l.id == id)
-        .ok_or_else(|| omaflake_core::Error::new(format!("No locale {id} – see omaf locales")))
+        .ok_or_else(|| omaflake_vm::Error::new(format!("No locale {id} – see omaf locales")))
 }
 
 /// `locales.add` / `locales.update`: only what is given
-fn change(method: &str, id: Option<&str>, c: LocaleChange) -> omaflake_core::Result<GuestLocale> {
+fn change(method: &str, id: Option<&str>, c: LocaleChange) -> omaflake_vm::Result<GuestLocale> {
     let mut params = json!({});
     let texts = [("id", id.map(str::to_string)), ("name", c.name), ("locale", c.locale), ("timeZone", c.time_zone)];
     for (key, value) in texts {

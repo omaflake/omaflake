@@ -24,11 +24,11 @@ pub mod tunnels;
 pub mod ui;
 pub mod volumes;
 
-use omaflake_core::Error;
+use omaflake_vm::Error;
 
 use crate::cli::*;
 use crate::util::Outcome;
-use omaflake_core::api;
+use omaflake_service as api;
 
 pub fn run(command: Command) -> Outcome {
     match command {
@@ -206,7 +206,7 @@ fn diagnose(a: &Diagnose) -> Outcome {
 
 /// `omaf bridge` (hidden; plan B126): runs until the VM closes its agent port
 fn bridge(a: &Bridge) -> Outcome {
-    let options = omaflake_core::host_bridge::BridgeOptions {
+    let options = omaflake_vm::host_bridge::BridgeOptions {
         agent: a.agent.clone(),
         agent_state: a.agent_state.clone(),
         clipboard: a.clipboard,
@@ -219,16 +219,16 @@ fn bridge(a: &Bridge) -> Outcome {
             .forwards
             .iter()
             .map(|f| {
-                omaflake_core::agent_protocol::AgentForward::parse(f)
+                omaflake_vm::agent_protocol::AgentForward::parse(f)
                     .ok_or_else(|| Error::new(format!("--forward {f}: <port>=<address>:<port>")))
             })
             .collect::<Result<_, _>>()?,
     };
-    match omaflake_core::host_bridge::run(&options) {
+    match omaflake_vm::host_bridge::run(&options) {
         Ok(end) => {
             eprintln!(
                 "bridge: {}",
-                if end == omaflake_core::agent_protocol::LinkEnd::Closed {
+                if end == omaflake_vm::agent_protocol::LinkEnd::Closed {
                     "the VM closed the port"
                 } else {
                     "stopped listening to the guest"
@@ -253,7 +253,7 @@ fn call(a: &Call) -> Outcome {
         Some(path) => {
             service::connect_at(path).ok_or_else(|| Error::new(format!("No service answers on {}", path.display())))?
         }
-        None => service::ensure_running(&omaflake_core::Paths::standard())?.client,
+        None => service::ensure_running(&omaflake_vm::Paths::standard())?.client,
     };
     let rpc = |method: &str, params: serde_json::Value| client.call(method, params).map_err(Error::from);
     rpc("events.subscribe", serde_json::json!({"topics": ["jobs"]}))?;
@@ -276,7 +276,7 @@ fn call(a: &Call) -> Outcome {
     Ok(())
 }
 
-pub fn parse_params(text: Option<&str>) -> omaflake_core::Result<serde_json::Value> {
+pub fn parse_params(text: Option<&str>) -> omaflake_vm::Result<serde_json::Value> {
     match text {
         None => Ok(serde_json::Value::Null),
         Some(t) => serde_json::from_str(t).map_err(|e| Error::new(format!("The params are not valid JSON: {e}"))),

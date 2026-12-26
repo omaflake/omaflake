@@ -19,7 +19,8 @@ name = "omaf"
 path = "src/main.rs"
 
 [dependencies]
-omaflake-core.workspace = true
+omaflake-vm.workspace = true
+omaflake-service.workspace = true
 omaflake-sdk.workspace = true
 omaflake-tui.workspace = true
 jiff.workspace = true

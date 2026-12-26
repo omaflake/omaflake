@@ -6,7 +6,7 @@ permalink: /contributing/
 
 # Contributing
 
-omaflake is a Rust workspace (`crates/`: the core `omaflake-core`, the program `omaf` (package `omaflake`), `omaflake-sdk`, `omaf ui`
+omaflake is a Rust workspace (`crates/`: the engine `omaflake-vm`, the service `omaflake-service`, the program `omaf` (package `omaflake`), `omaflake-sdk`, `omaf ui`
 (`omaflake-tui`), the Linux app (`omaflake-gui`), `omaflake-i18n`, `omaflake-macros` – all on crates.io, published by
 the release workflow on a tag `v*` once CI passed for that commit; the guest agent `nix/agent` is `omaflake-agent`) and a Swift package (the macOS menu
 bar app and `omaf-runner`), plus the image flake in `nix/` and the QEMU build in `qemu/`. It runs on macOS (Apple

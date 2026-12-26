@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! `omaf catalog` (plan B216): a catalog of one's own. `init` writes the official catalog's template (omaflake/catalog:
-//! its folder template/ and its tool) into a folder with the author's name in it (`omaflake_core::catalog_template`); `keygen` makes an Ed25519 key just
+//! its folder template/ and its tool) into a folder with the author's name in it (`omaflake_vm::catalog_template`); `keygen` makes an Ed25519 key just
 //! for signing with ssh-keygen and says where it goes. Nothing here talks to the service: no VM data is involved.
 
 use std::path::PathBuf;
 use std::process::Command;
 
-use omaflake_core::catalog_template::{self, TemplateSource};
-use omaflake_core::platform::{home_dir, host_tool};
-use omaflake_core::recipe_sources::RecipeRef;
-use omaflake_core::vm_err;
+use omaflake_vm::catalog_template::{self, TemplateSource};
+use omaflake_vm::platform::{home_dir, host_tool};
+use omaflake_vm::recipe_sources::RecipeRef;
+use omaflake_vm::vm_err;
 
 use crate::cli::{CatalogInit, CatalogKeygen};
 use crate::util::Outcome;

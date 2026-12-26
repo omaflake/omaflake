@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Recipe sources (spec §11.3, plan B107) – port of the `Sources*` commands of Sources/omaf/Sources.swift.
 
-use omaflake_core::{RecipeLibrary, RecipeSource, SourceClient, SourceTokens};
 use omaflake_sdk::models::RecipeSourceKind;
 use omaflake_sdk::types::SourceAdded;
+use omaflake_vm::{RecipeLibrary, RecipeSource, SourceClient, SourceTokens};
 use serde_json::json;
 
 use super::service;

@@ -12,10 +12,10 @@ use std::time::Duration;
 
 use iced::futures::channel::mpsc::Sender;
 use iced::futures::{SinkExt, Stream};
-use omaflake_core::Paths;
-use omaflake_core::api::Server;
 use omaflake_sdk::client::Client;
 use omaflake_sdk::protocol::RpcError;
+use omaflake_service::Server;
+use omaflake_vm::Paths;
 use serde_json::{Value, json};
 
 /// A failed call: what to show

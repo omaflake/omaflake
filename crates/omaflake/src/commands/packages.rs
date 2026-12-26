@@ -3,15 +3,15 @@
 
 use std::path::Path;
 
-use omaflake_core::{Package, PackageKind, RecipeId, RecipeLibrary, Settings, Transfer};
 use omaflake_sdk::types::{ExportResult, ImportResult, PackageKindDto};
+use omaflake_vm::{Package, PackageKind, RecipeId, RecipeLibrary, Settings, Transfer};
 use serde_json::json;
 
 use super::service;
 use crate::util::{Env, Outcome, folder_path};
 
 /// `packages.export` as a job of the core service: its log lines on stdout, the package's place as the answer
-fn export(kind: &str, name: &str, folder: &str, with_image: Option<bool>) -> omaflake_core::Result<String> {
+fn export(kind: &str, name: &str, folder: &str, with_image: Option<bool>) -> omaflake_vm::Result<String> {
     let mut params = json!({"kind": kind, "name": name, "folder": folder_path(folder)});
     if let Some(w) = with_image {
         params["withImage"] = json!(w);

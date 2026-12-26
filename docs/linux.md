@@ -276,8 +276,8 @@ least be `git add`ed); from the app's bundled flake, the revision of `github:oma
 ## Development
 
 - `cargo run -p omaflake-gui`; `cargo test -p omaflake-gui` – the tests decode every golden page model of the core
-  (`crates/omaflake-core/testdata/api/views/`) and draw it, build the tray menu from them and check the terminal choice.
-- `OMAFLAKE_DEMO_VIEWS=crates/omaflake-core/testdata/api/views` draws those golden models without a core (for looking
+  (`crates/omaflake-service/testdata/api/views/`) and draw it, build the tray menu from them and check the terminal choice.
+- `OMAFLAKE_DEMO_VIEWS=crates/omaflake-service/testdata/api/views` draws those golden models without a core (for looking
   at pages without VMs); `OMAFLAKE_DEMO_TAB=images`, `OMAFLAKE_DEMO_PAGE=build` (or `build.failed`, `doctor`,
   `settings`, `settings.linux`, `newVm`, `macBase`, `vm`, `image`), `OMAFLAKE_DEMO_VARIANT=linux,loading` (the home
   tabs' `<page>.<variant>.json` where there is one: `home.linux`, `recipes.loading`) and

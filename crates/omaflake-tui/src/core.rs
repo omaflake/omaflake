@@ -7,9 +7,9 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use omaflake_core::api::Server;
 use omaflake_sdk::client::Client;
 use omaflake_sdk::protocol::RpcError;
+use omaflake_service::Server;
 use serde_json::{Value, json};
 
 /// A refused or failed request: the core's message – in the TUI's language when it has a key (`data.text`) – and its
@@ -106,7 +106,7 @@ impl Core for Local {
 }
 
 /// A server of its own on `paths`, initialized as `client`
-pub fn in_process(paths: omaflake_core::Paths, client: &str) -> Result<Connection, CoreError> {
+pub fn in_process(paths: omaflake_vm::Paths, client: &str) -> Result<Connection, CoreError> {
     let (tx, rx): (Sender<Event>, Receiver<Event>) = mpsc::channel();
     let tx = std::sync::Mutex::new(tx);
     let server = Server::new(

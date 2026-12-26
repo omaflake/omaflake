@@ -7,7 +7,7 @@
 use clap::{Args, Parser, Subcommand};
 
 #[derive(Debug, Parser)]
-#[command(name = "omaf", about = "Clean NixOS and macOS VMs from Nix recipes.", version = omaflake_core::VERSION)]
+#[command(name = "omaf", about = "Clean NixOS and macOS VMs from Nix recipes.", version = omaflake_vm::VERSION)]
 #[command(subcommand_required = true, arg_required_else_help = true)]
 pub struct Cli {
     #[command(subcommand)]

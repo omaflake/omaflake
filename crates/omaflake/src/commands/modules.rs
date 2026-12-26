@@ -3,18 +3,18 @@
 //! catalogs (or used from a local folder source). Installing a recipe brings what it needs; these install and remove
 //! one by hand.
 
-use omaflake_core::Settings;
-use omaflake_core::keymaps::KeymapStore;
-use omaflake_core::modules::ModuleStore;
-use omaflake_core::parts::PartKind;
-use omaflake_core::recipe_sources::{RecipeCatalog, RecipeSource, SourceClient};
 use omaflake_sdk::models::RecipeSourceKind;
+use omaflake_vm::Settings;
+use omaflake_vm::keymaps::KeymapStore;
+use omaflake_vm::modules::ModuleStore;
+use omaflake_vm::parts::PartKind;
+use omaflake_vm::recipe_sources::{RecipeCatalog, RecipeSource, SourceClient};
 
 use serde_json::json;
 
 use super::{authors, service};
 use crate::util::{Env, Outcome, pad, usage};
-use omaflake_core::signing::SignedKind;
+use omaflake_vm::signing::SignedKind;
 
 /// "<author>/<platform>/<name>" → a module's id, "<author>/<name>" → key bindings' (ids pass as they are)
 fn id_of(reference: &str) -> Option<String> {

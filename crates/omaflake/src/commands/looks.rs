@@ -2,16 +2,16 @@
 //! `omaf looks` (plan B141): how the guests look – installed from the sources' catalogs (or used from a local folder
 //! source), one of them the default for new images; `omaf build --look` chooses another.
 
-use omaflake_core::Settings;
-use omaflake_core::looks::LookStore;
-use omaflake_core::recipe_sources::{RecipeSource, SourceClient};
 use omaflake_sdk::models::RecipeSourceKind;
+use omaflake_vm::Settings;
+use omaflake_vm::looks::LookStore;
+use omaflake_vm::recipe_sources::{RecipeSource, SourceClient};
 
 use serde_json::json;
 
 use super::{authors, service};
 use crate::util::{Env, Outcome, pad, usage};
-use omaflake_core::signing::SignedKind;
+use omaflake_vm::signing::SignedKind;
 
 fn store(env: &Env) -> LookStore {
     LookStore::new(env.paths.clone())
@@ -51,7 +51,7 @@ pub fn list() -> Outcome {
 }
 
 /// The enabled remote sources with their catalogs (errors on stderr)
-fn catalogs(s: &Settings) -> Vec<(RecipeSource, omaflake_core::recipe_sources::RecipeCatalog)> {
+fn catalogs(s: &Settings) -> Vec<(RecipeSource, omaflake_vm::recipe_sources::RecipeCatalog)> {
     s.recipe_sources()
         .into_iter()
         .filter(|x| x.is_enabled() && x.kind != RecipeSourceKind::Folder)

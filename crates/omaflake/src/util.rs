@@ -6,13 +6,13 @@ use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
-use omaflake_core::platform::{expand_tilde, standardize};
-use omaflake_core::recipe_sources::RecipeRef;
-use omaflake_core::{
+use omaflake_sdk::time::Date;
+use omaflake_vm::platform::{expand_tilde, standardize};
+use omaflake_vm::recipe_sources::RecipeRef;
+use omaflake_vm::{
     Backends, Error, ImageStore, LinePlace, OmaflakeId, OmaflakeIdKind, Paths, RecipeDefaults, RecipeId, RecipeLibrary,
     Result, Settings,
 };
-use omaflake_sdk::time::Date;
 
 /// How a command fails, and the exit code (swift-argument-parser's behaviour)
 #[derive(Debug)]
@@ -234,10 +234,10 @@ pub fn resolve_image(input: &str, env: &Env) -> Result<String> {
 /// with sudo's status.
 pub fn sudo(script: &str) -> Outcome {
     use std::os::unix::process::ExitStatusExt;
-    let status = std::process::Command::new(omaflake_core::platform::host_tool("/usr/bin/sudo"))
+    let status = std::process::Command::new(omaflake_vm::platform::host_tool("/usr/bin/sudo"))
         .args(["/bin/sh", "-c", script])
         .status()
-        .map_err(|e| Error::new(omaflake_core::error::os_text(&e)))?;
+        .map_err(|e| Error::new(omaflake_vm::error::os_text(&e)))?;
     // Swift's terminationStatus: the exit code, or the signal's number
     let code = status.code().or_else(|| status.signal()).unwrap_or(1);
     if code != 0 {

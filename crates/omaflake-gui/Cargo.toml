@@ -18,7 +18,8 @@ name = "omaflake"
 path = "src/main.rs"
 
 [dependencies]
-omaflake-core.workspace = true
+omaflake-vm.workspace = true
+omaflake-service.workspace = true
 omaflake-sdk.workspace = true
 omaflake-i18n.workspace = true
 serde.workspace = true

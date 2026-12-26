@@ -4,11 +4,11 @@
 use std::io::Write;
 use std::path::Path;
 
-use omaflake_core::MacBaseInstaller;
-use omaflake_core::credentials::Credentials;
-use omaflake_core::mac_base_installer::{BaseOutcome, BaseRequest};
-use omaflake_core::mac_base_unchain::UnchainRequest;
 use omaflake_sdk::types::BaseResult;
+use omaflake_vm::MacBaseInstaller;
+use omaflake_vm::credentials::Credentials;
+use omaflake_vm::mac_base_installer::{BaseOutcome, BaseRequest};
+use omaflake_vm::mac_base_unchain::UnchainRequest;
 use serde_json::json;
 
 use crate::cli;
@@ -155,7 +155,7 @@ pub fn unchain(a: &cli::MacUnchain) -> Outcome {
         // This Mac's keyboard for the base (it has the US one): the password for the extension's approval is typed
         keyboard: env.settings().host_keyboard,
     };
-    let step = |n: u32, title: &str| println!("[{n}/{}] {title}", omaflake_core::mac_base_unchain::STEPS);
+    let step = |n: u32, title: &str| println!("[{n}/{}] {title}", omaflake_vm::mac_base_unchain::STEPS);
     let outcome = installer.unchain(
         &request,
         &|line: &str| {

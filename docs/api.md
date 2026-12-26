@@ -6,7 +6,8 @@ permalink: /api/
 
 # omaflake core API (v1)
 
-omaflake's logic lives in one **Rust core** (`crates/omaflake-core`). Every user interface talks to it through the
+omaflake's logic lives in one **Rust core**: the service (`crates/omaflake-service`) on the engine
+(`crates/omaflake-vm`). Every user interface talks to it through the
 interface described here: the macOS app (SwiftUI; menu bar, window or both – plan B119), the Linux app (native Rust
 with iced, plan B119, issue #4, [docs/linux.md](linux.md)), a terminal interface (`omaf ui`, macOS and Linux, plan B121), scripts and tests. The CLI `omaf` is built on the same core. Rust programs use the crate
 [omaflake-sdk](https://crates.io/crates/omaflake-sdk): the client (`omaflake_sdk::client::Client`), the API's types,
@@ -15,10 +16,10 @@ image or a recipe is, what may be done with it and what happens then is decided 
 
 ```
 SwiftUI app (macOS) ─┐                                   ┌─ omaf-runner (Swift, Virtualization.framework, macOS guests)
-Linux UI, TUI     ───┼─ JSON-RPC 2.0 ─ omaf serve --socket ─ omaflake-core (Rust) ─┼─ qemu-system-*, qemu-img, nix, ssh
+Linux UI, TUI     ───┼─ JSON-RPC 2.0 ─ omaf serve --socket ─ omaflake-service + -vm ─┼─ qemu-system-*, qemu-img, nix, ssh
 CLI (omaf build …) ──┤  (Unix socket, NDJSON;            └─ ~/.omaflake (data folder, spec §5)
 scripts, tests    ───┘   one service per user)
-CLI omaf (other commands) ───────────────────────── omaflake-core (linked)
+CLI omaf (other commands) ───────────────────────── omaflake-vm (linked)
 ```
 
 The core reads every state from the data folder (spec §5): VMs started by the CLI show up in a UI and the other way
@@ -80,7 +81,7 @@ The rest holds for both:
   scripts and tests. It initializes itself and sends no events; a method that starts a job waits for it and prints
   the ended job (its `state` tells whether it finished). `omaf call --socket[=<path>] …` sends it to the service
   instead (started on demand) and follows a job the same way – Ctrl-C cancels it.
-- The same dispatcher is a Rust API (`omaflake_core::api`), so a Rust UI (the Linux app, iced) can link it in-process with exactly
+- The same dispatcher is a Rust API (`omaflake_service`), so a Rust UI (the Linux app, iced) can link it in-process with exactly
   these methods and JSON shapes: `Server::new(paths, notify)` (`notify: Fn(method, params)` receives the events, from
   the server's threads – it must not block on the server), then `server.handle(request)` (a JSON-RPC object in, the
   response out) or `server.call(method, params)` (the result or an `RpcError`); `server.connect(notify)` adds a
@@ -556,9 +557,9 @@ API v1 is new with the Rust core (plan B117). The method tables are the contract
 `crates/omaflake-sdk/src/types.rs` (crate `omaflake-sdk` on crates.io) are its implementation, and their JSON Schema is OPEN (to be generated from
 those types and published under `schema/api/`).
 
-**Contract tests.** `crates/omaflake-core/testdata/api/*.json` holds a representative value of every result, event
-and error (and the params `initialize` and `vms.create` get): the Rust tests (`api::contract`) write them from the
-types (`OMAF_UPDATE_GOLDEN=1 cargo test -p omaflake-core api::contract` after a deliberate change, otherwise they
+**Contract tests.** `crates/omaflake-service/testdata/api/*.json` holds a representative value of every result, event
+and error (and the params `initialize` and `vms.create` get): the Rust tests (`contract`) write them from the
+types (`OMAF_UPDATE_GOLDEN=1 cargo test -p omaflake-service contract` after a deliberate change, otherwise they
 compare), and the Swift tests (`APIContractTests`) decode each with the app's types – strictly, a required field is
 never defaulted. The page models of §10 are in `testdata/api/views/` (every page from one fixture context, the
 `view.changed` event and the params of `views.get`/`views.subscribe`); the interfaces decode against them. `CoreEndToEndTests` starts the real `omaf serve` (`OMAF_BIN=target/debug/omaf swift test`) on a
@@ -574,7 +575,7 @@ filters, sorting and form fields with their defaults and what is wrong with them
 expanded, the filter it asked with, what the user is typing, whether the activity was seen, launch at login, its
 language. The model is the app's presentation as of B117, its types are in `crates/omaflake-sdk/src/views/` (one module
 per page; the Rust types there are the contract, the JSON below their shape), the core builds them in
-`crates/omaflake-core/src/api/views/`.
+`crates/omaflake-service/src/views/`.
 
 ### 10.1 Getting and following pages
 
@@ -661,7 +662,7 @@ Everything a user reads is a **text**: `{key, text, args}`.
   (a confirmation naming the folder just chosen).
 - B117's OPEN about core texts is closed: every page, action, question and activity line has a key, and so has every
   error made with `vm_err!` (§3, plan B125) – an activity line or a build page that shows an error carries it as a text
-  arg. Every key has German (`de.lproj`); a test (`api::translated`) fails for a view key – from the golden files of
+  arg. Every key has German (`de.lproj`); a test (`translated` in `omaflake-service`) fails for a view key – from the golden files of
   both hosts and the pages built for a Mac and a Linux host – or an error key without it. Still English only: the
   details of the Doctor's checks (paths, versions), the `job.log` lines, values inside a message (an OS's or a tool's
   output) and the CLI `omaf` (docs/cli.md).

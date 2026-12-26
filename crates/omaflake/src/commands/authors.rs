@@ -3,9 +3,9 @@
 //! author makes its key theirs; signatures with that key show as "verified", with another key as "other key". When
 //! an author changes their key, forget the old one: the next valid signature's key becomes theirs.
 
-use omaflake_core::Paths;
-use omaflake_core::signing::{SignedKind, of_entry, of_folder};
 use omaflake_sdk::types::SignatureDto;
+use omaflake_vm::Paths;
+use omaflake_vm::signing::{SignedKind, of_entry, of_folder};
 use serde_json::json;
 
 use super::service;
@@ -54,7 +54,7 @@ pub fn entry_mark(
 
 pub fn list() -> Outcome {
     let env = Env::new();
-    let answer = omaflake_core::signing::authors_answer(&env.paths);
+    let answer = omaflake_vm::signing::authors_answer(&env.paths);
     for a in &answer.authors {
         let when = match a.seen {
             _ if a.shipped => "ships with omaflake".to_string(),

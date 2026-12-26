@@ -2,12 +2,12 @@
 //! `omaf networks` (plan B170, spec §11.12): networks between VMs – each member gets a second card on a switch omaflake
 //! runs; its own NAT stays. `omaf network-switch` is that switch (hidden, started before a member starts).
 
-use omaflake_core::networks::Networks;
-use omaflake_core::networks::packets::mac_text;
-use omaflake_core::networks::switch::Switch;
-use omaflake_core::paths::Paths;
 use omaflake_sdk::networks::Network;
 use omaflake_sdk::networks::SwitchStatus;
+use omaflake_vm::networks::Networks;
+use omaflake_vm::networks::packets::mac_text;
+use omaflake_vm::networks::switch::Switch;
+use omaflake_vm::paths::Paths;
 
 use serde_json::json;
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! A Rust format string as a text key (docs/api.md §3, §10.2): every placeholder (`{}`, `{name}`, `{0:?}`, `{x:.1}`)
 //! becomes `%@`, `{{`/`}}` become braces and `%` becomes `%%` – the key the translations are looked up by. Shared by
-//! the `vm_err!` macro and omaflake-core's tests (which read the macro's format strings out of the sources).
+//! the `vm_err!` macro and omaflake-service's tests (which read the macro's format strings out of the sources).
 
 /// What a format string says
 #[derive(Debug, Clone, PartialEq, Eq)]

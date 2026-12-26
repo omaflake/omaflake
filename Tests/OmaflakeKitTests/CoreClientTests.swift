@@ -181,7 +181,7 @@ struct CoreClientTests {
     }
 
     @Test func notificationsBecomeEvents() async throws {
-        // A VM as the server sends it (the golden file of api::contract), turned into a macOS guest
+        // A VM as the server sends it (the golden file of contract), turned into a macOS guest
         var vm = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: APIContractTests.golden("vms.get"))) as? [String: Any])
         vm["kind"] = "macos"
         nonisolated(unsafe) let changed = ["vms": [vm], "unreadable": []] as [String: Any]

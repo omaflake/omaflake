@@ -20,6 +20,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   Claude Code 2.1.347, VS Code 1.150, Docker 29.10.1, Zellij 0.46.1, Pandoc 3.11 and Linux 6.18.68. Existing VMs stay as
   they are until their image is built again. Mesa stays at 26.2.4 in NixOS VMs: with 26.3 their desktop is black in
   a window with 3D.
+- For developers: the crate `omaflake-core` is split. The service behind the interfaces (the methods, events and jobs of
+  the API) is `omaflake-service`; what works with VMs, images and files is `omaflake-vm`. Commands, the API, file
+  formats and paths stay as they are.
 
 ## [0.9.7] – 2026-12-18
 

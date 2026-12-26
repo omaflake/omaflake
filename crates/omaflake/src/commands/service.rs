@@ -17,11 +17,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use omaflake_core::api::service::{self, Options, is_newer, socket_path};
-use omaflake_core::platform::home_dir;
-use omaflake_core::{Error, Paths, Result};
 use omaflake_sdk::client::Client;
 use omaflake_sdk::types::{CoreIdentity, InitializeResult, JobDto};
+use omaflake_service::service::{self, Options, is_newer, socket_path};
+use omaflake_vm::platform::home_dir;
+use omaflake_vm::{Error, Paths, Result};
 use serde_json::{Value, json};
 
 use crate::cli::{Serve, ServiceCommand};
@@ -44,7 +44,7 @@ const HANDOVER_WAIT: Duration = Duration::from_secs(60);
 /// `omaf serve [--socket[=<path>]] [--idle-exit <secs>]`
 pub fn serve(a: &Serve) -> Outcome {
     let Some(socket) = &a.socket else {
-        return Ok(omaflake_core::api::serve_stdio()?);
+        return Ok(omaflake_service::serve_stdio()?);
     };
     let options = Options { socket: socket.clone(), idle_exit: a.idle_exit.map(Duration::from_secs) };
     match service::serve_socket(options) {
@@ -107,11 +107,11 @@ pub fn connect(socket: &Path) -> Option<(Client, InitializeResult)> {
 /// not newer (plan B165: an app replaced in place keeps its version) – None when it stays. A service newer than this
 /// omaf stays (an old `omaf` must not take an update back); so does one whose restart would not bring this omaf.
 fn replaced_because(init: &InitializeResult, this: Option<&CoreIdentity>) -> Option<Replace> {
-    if is_newer(omaflake_core::VERSION, &init.omaf_version) {
+    if is_newer(omaflake_vm::VERSION, &init.omaf_version) {
         return Some(Replace::Older);
     }
     let other_core = matches!((&init.core, this), (Some(theirs), Some(ours)) if theirs != ours);
-    (other_core && !is_newer(&init.omaf_version, omaflake_core::VERSION)).then_some(Replace::OtherCore)
+    (other_core && !is_newer(&init.omaf_version, omaflake_vm::VERSION)).then_some(Replace::OtherCore)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -137,7 +137,7 @@ pub fn ensure_running(paths: &Paths) -> Result<Running> {
             match why {
                 Replace::Older => eprintln!(
                     "omaf: the service (omaf {version}) finishes {jobs} job(s), then omaf {} takes over – waiting up to {} s",
-                    omaflake_core::VERSION,
+                    omaflake_vm::VERSION,
                     HANDOVER_WAIT.as_secs()
                 ),
                 Replace::OtherCore => eprintln!(
@@ -642,7 +642,7 @@ mod tests {
     #[test]
     fn another_core_of_the_same_version_is_replaced() {
         let ours = CoreIdentity::current().expect("this test's executable");
-        let v = omaflake_core::VERSION;
+        let v = omaflake_vm::VERSION;
         assert_eq!(replaced_because(&init(v, Some(ours.clone())), Some(&ours)), None);
         let mut theirs = ours.clone();
         theirs.size += 1;

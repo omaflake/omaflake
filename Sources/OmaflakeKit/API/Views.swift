@@ -2,10 +2,10 @@
 import Foundation
 
 // The presentation model (docs/api.md §10, plan B121): what each page shows, as the core builds it
-// (crates/omaflake-core/src/api/views/). A UI draws these and sends the actions they name. Decoded strictly: a field
+// (crates/omaflake-service/src/views/). A UI draws these and sends the actions they name. Decoded strictly: a field
 // the server always sends is required; fields it leaves out when empty or false (`args`, `ask`, `destructive`, …)
 // default to empty/false, as the server's `skip_serializing_if` says. The golden models in
-// crates/omaflake-core/testdata/api/views/ pin both sides (APIContractTests).
+// crates/omaflake-service/testdata/api/views/ pin both sides (APIContractTests).
 
 extension KeyedDecodingContainer {
     /// A field the server leaves out when it is empty or false

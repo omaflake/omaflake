@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Rust core of omaflake (port of Sources/OmaflakeCore, see crates/omaflake-core/PORTING.md).
+# The Rust side of omaflake: engine, service, client and interfaces (docs/spec.md; CLAUDE.md, Layout).
 # nix/agent is the guest agent's own Cargo project (built by Nix), not a member of this workspace.
 
 [workspace]
 resolver = "3"
-members = ["crates/omaflake-core", "crates/omaflake-sdk", "crates/omaflake", "crates/omaflake-tui", "crates/omaflake-gui",
+members = ["crates/omaflake-vm", "crates/omaflake-service", "crates/omaflake-sdk", "crates/omaflake", "crates/omaflake-tui", "crates/omaflake-gui",
     "crates/omaflake-i18n", "crates/omaflake-macros"]
 exclude = ["nix/agent"]
 
@@ -31,7 +31,8 @@ homepage = "https://omaflake.dev"
 # be younger.
 [workspace.dependencies]
 # omaflake's own crates: the path here, the version on crates.io – raise it with workspace.package's version
-omaflake-core = { path = "crates/omaflake-core", version = "0.9.7" }
+omaflake-vm = { path = "crates/omaflake-vm", version = "0.9.7" }
+omaflake-service = { path = "crates/omaflake-service", version = "0.9.7" }
 omaflake-sdk = { path = "crates/omaflake-sdk", version = "0.9.7" }
 omaflake-tui = { path = "crates/omaflake-tui", version = "0.9.7" }
 omaflake-i18n = { path = "crates/omaflake-i18n", version = "0.9.7" }

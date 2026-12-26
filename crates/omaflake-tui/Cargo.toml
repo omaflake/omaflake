@@ -14,7 +14,8 @@ keywords = ["omaflake", "tui", "ratatui", "virtual-machine"]
 categories = ["command-line-interface", "virtualization"]
 
 [dependencies]
-omaflake-core.workspace = true
+omaflake-vm.workspace = true
+omaflake-service.workspace = true
 omaflake-sdk.workspace = true
 omaflake-i18n.workspace = true
 serde_json.workspace = true

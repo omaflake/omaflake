@@ -7,19 +7,19 @@ use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use omaflake_core::builder_health::{BuilderHealth, Trust};
-use omaflake_core::builder_maintenance::BuilderMaintenance;
-use omaflake_core::cli_link::CliLink;
-use omaflake_core::guest_choices::GuestChoices;
-use omaflake_core::linux_builder::LinuxBuilder;
-use omaflake_core::qemu_command::Accel;
-use omaflake_core::volumes::Volumes;
-use omaflake_core::{
+use omaflake_sdk::models::{DisplayMode, GuestKind, NetworkMode, PrerequisiteStatus, VmStatus};
+use omaflake_sdk::types::{DataMoveResult, RecipeSettings, StopAnswer};
+use omaflake_vm::builder_health::{BuilderHealth, Trust};
+use omaflake_vm::builder_maintenance::BuilderMaintenance;
+use omaflake_vm::cli_link::CliLink;
+use omaflake_vm::guest_choices::GuestChoices;
+use omaflake_vm::linux_builder::LinuxBuilder;
+use omaflake_vm::qemu_command::Accel;
+use omaflake_vm::volumes::Volumes;
+use omaflake_vm::{
     AgentState, Error, GlBackend, GuestSettings, InstanceConfig, Lengths, MacOsRelease, OmaflakeId, Paths,
     Prerequisite, Prerequisites, RecipeDefaults, RecipeId, VmBackend,
 };
-use omaflake_sdk::models::{DisplayMode, GuestKind, NetworkMode, PrerequisiteStatus, VmStatus};
-use omaflake_sdk::types::{DataMoveResult, RecipeSettings, StopAnswer};
 use serde_json::json;
 
 use super::service;
@@ -45,8 +45,8 @@ pub fn images_remove(name: &str) -> Outcome {
 /// `omaf images unchain <name>` (plan B184): the unchained copy of a macOS image – here, never in the service: the
 /// steps in Recovery and the extension's approval are done by the person at this terminal, in the VM's window
 pub fn images_unchain(name: &str, no_tools: bool) -> Outcome {
-    use omaflake_core::MacBaseInstaller;
-    use omaflake_core::credentials::Credentials;
+    use omaflake_vm::MacBaseInstaller;
+    use omaflake_vm::credentials::Credentials;
     let env = Env::new();
     let image = env.images().image(&resolve_image(name, &env)?)?;
     let credentials = Credentials::new(env.paths.clone());
@@ -65,7 +65,7 @@ pub fn images_unchain(name: &str, no_tools: bool) -> Outcome {
             "This omaflake has no omaflake Tools with the camera extension – the copy gets System Integrity Protection off only."
         );
     }
-    let step = |n: u32, title: &str| println!("[{n}/{}] {title}", omaflake_core::mac_base_unchain::STEPS);
+    let step = |n: u32, title: &str| println!("[{n}/{}] {title}", omaflake_vm::mac_base_unchain::STEPS);
     let copy = installer.unchain_image(
         &image,
         &login.user,
@@ -106,7 +106,7 @@ pub fn images_list() -> Outcome {
         println!("    Look:      {look}");
         let credential = match &image.info.credential {
             None => "this computer's user and name".to_string(),
-            Some(id) => omaflake_core::credentials::Credentials::new(env.paths.clone())
+            Some(id) => omaflake_vm::credentials::Credentials::new(env.paths.clone())
                 .get(id)
                 .map(|c| c.name)
                 .or_else(|| image.info.credential_name.clone().map(|n| format!("{n} (removed)")))
@@ -217,7 +217,7 @@ pub fn new(a: &cli::New) -> Outcome {
         settings.share = v;
     }
     // A profile's CPU cores and RAM (plan B142): the one named, else the default; --cpus and --memory win
-    let profiles = omaflake_core::profiles::Profiles::new(env.paths.clone());
+    let profiles = omaflake_vm::profiles::Profiles::new(env.paths.clone());
     let profile = match &a.profile {
         Some(p) => {
             Some(profiles.find(p).ok_or_else(|| usage(&["new"], format!("No profile {p} – see omaf profiles")))?)
@@ -275,7 +275,7 @@ pub fn new(a: &cli::New) -> Outcome {
             );
         }
     }
-    let networks = omaflake_core::networks::Networks::new(env.paths.clone());
+    let networks = omaflake_vm::networks::Networks::new(env.paths.clone());
     for n in &a.join {
         networks.get(n)?; // before the VM exists: a wrong name leaves nothing behind
     }
@@ -395,8 +395,8 @@ pub fn display_for(
     headless: bool,
     no_gl: bool,
     c: &InstanceConfig,
-    gl: impl FnOnce() -> omaflake_core::Result<bool>,
-) -> omaflake_core::Result<DisplayMode> {
+    gl: impl FnOnce() -> omaflake_vm::Result<bool>,
+) -> omaflake_vm::Result<DisplayMode> {
     let wanted = if headless {
         DisplayMode::None
     } else if window {
@@ -476,7 +476,7 @@ pub fn accel_line(accel: Accel, kvm_usable: bool) -> Option<&'static str> {
 
 /// Whether this host's /dev/kvm can be used (a TCG start then was forced)
 fn kvm_usable() -> bool {
-    omaflake_core::qemu_host::KvmState::detect() == omaflake_core::qemu_host::KvmState::Usable
+    omaflake_vm::qemu_host::KvmState::detect() == omaflake_vm::qemu_host::KvmState::Usable
 }
 
 /// "<name> is running (PID <pid>[, SSH …])."
@@ -667,7 +667,7 @@ pub fn ssh(a: &cli::Ssh) -> Outcome {
     let args = backends.backend_for(&c)?.ssh_arguments(&c, &command);
     let Some((first, rest)) = args.split_first() else { return Err(Error::new("Could not start ssh").into()) };
     let e = std::process::Command::new(first).arg0("ssh").args(rest).exec();
-    Err(Error::new(format!("Could not start ssh: {}", omaflake_core::error::os_text(&e))).into())
+    Err(Error::new(format!("Could not start ssh: {}", omaflake_vm::error::os_text(&e))).into())
 }
 
 pub fn wait(a: &cli::Wait) -> Outcome {
@@ -679,7 +679,7 @@ pub fn wait(a: &cli::Wait) -> Outcome {
 }
 
 /// Swift `Wait.wait`: until sshd sends its banner, or the timeout
-pub fn wait_for_ssh(c: &InstanceConfig, backend: &dyn VmBackend, timeout: f64) -> omaflake_core::Result<()> {
+pub fn wait_for_ssh(c: &InstanceConfig, backend: &dyn VmBackend, timeout: f64) -> omaflake_vm::Result<()> {
     if c.network == NetworkMode::None {
         return Err(Error::new(format!("\"{}\" has no network – cannot check SSH", c.name)));
     }
@@ -718,7 +718,7 @@ pub fn agent(a: &cli::Agent) -> Outcome {
         .into());
     };
     if a.json {
-        println!("{}", String::from_utf8_lossy(&omaflake_core::json::to_pretty(&state, true)?));
+        println!("{}", String::from_utf8_lossy(&omaflake_vm::json::to_pretty(&state, true)?));
         return Ok(());
     }
     for line in agent_lines(&state, omaflake_sdk::time::Date::now()) {
@@ -798,7 +798,7 @@ pub fn log(a: &cli::Log) -> Outcome {
     }
     args.push(file.to_string_lossy().into_owned());
     let _ =
-        std::process::Command::new(omaflake_core::platform::host_tool("/usr/bin/tail")).arg0("tail").args(&args).exec();
+        std::process::Command::new(omaflake_vm::platform::host_tool("/usr/bin/tail")).arg0("tail").args(&args).exec();
     Err(Error::new("Could not start tail").into())
 }
 
@@ -911,7 +911,7 @@ pub fn config(a: &cli::Config) -> Outcome {
         let folder = match f.as_str() {
             "default" | "" => json!(null),
             f => json!(
-                std::fs::canonicalize(omaflake_core::platform::expand_tilde(f))
+                std::fs::canonicalize(omaflake_vm::platform::expand_tilde(f))
                     .map_err(|_| Error::new(format!("--volumes-folder: no folder {f}")))?
             ),
         };
@@ -935,7 +935,7 @@ pub fn config(a: &cli::Config) -> Outcome {
 }
 
 /// What `omaf config` shows
-pub fn config_lines(s: &omaflake_core::Settings, paths: &Paths, g: &GuestSettings) -> Vec<String> {
+pub fn config_lines(s: &omaflake_vm::Settings, paths: &Paths, g: &GuestSettings) -> Vec<String> {
     vec![
         format!("flake:  {}", s.flake.as_deref().unwrap_or("–")),
         format!("qemu:   {}", s.qemu.as_deref().unwrap_or("– (PATH)")),
@@ -951,20 +951,20 @@ pub fn config_lines(s: &omaflake_core::Settings, paths: &Paths, g: &GuestSetting
         format!("ssh keys: {} (into every guest)", g.authorized_keys.len()),
         format!(
             "default locale: {}",
-            omaflake_core::locales::Locales::new(paths.clone()).default_locale().map_or_else(
+            omaflake_vm::locales::Locales::new(paths.clone()).default_locale().map_or_else(
                 || "– (none yet: images get this computer's values; omaf locales add)".to_string(),
                 |l| format!("{} ({}, {}, {})", l.name, l.locale, l.time_zone, l.keyboards.join("+"))
             )
         ),
         format!(
             "default credential: {}",
-            omaflake_core::credentials::Credentials::new(paths.clone())
+            omaflake_vm::credentials::Credentials::new(paths.clone())
                 .default_credential()
                 .map_or_else(|| "– (none yet: omaf credentials add)".to_string(), |c| c.name)
         ),
         format!(
             "default look: {}",
-            omaflake_core::looks::LookStore::new(paths.clone())
+            omaflake_vm::looks::LookStore::new(paths.clone())
                 .default_look(s)
                 .map_or_else(|| "– (none installed: omaf looks install recommended)".to_string(), |l| l.title)
         ),
@@ -987,7 +987,7 @@ pub fn config_lines(s: &omaflake_core::Settings, paths: &Paths, g: &GuestSetting
         if cfg!(target_os = "macos") && s.volumes_in_finder.unwrap_or(true) {
             format!(
                 "volumes in the Finder: {} as “{}”",
-                omaflake_core::finder_volumes::folder(paths, s).display(),
+                omaflake_vm::finder_volumes::folder(paths, s).display(),
                 s.volumes_name.as_deref().unwrap_or("omaflake volumes")
             )
         } else {
@@ -1046,7 +1046,7 @@ pub fn doctor_lines(p: &Prerequisite) -> Vec<String> {
 /// `omaf doctor --install-cli` / `--uninstall-cli`: the link to this omaf (cli_link.rs); root through sudo on macOS
 fn cli_link(install: bool) -> Outcome {
     let link = CliLink::current();
-    let as_root = |script: &str| -> omaflake_core::Result<()> {
+    let as_root = |script: &str| -> omaflake_vm::Result<()> {
         println!("{} needs an administrator (sudo) …", link.link.display());
         sudo(script).map_err(|_| Error::new("sudo failed – nothing was changed"))
     };
@@ -1169,9 +1169,9 @@ pub fn builder_repair(force: bool) -> Outcome {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omaflake_core::agent_protocol::{AgentAddress, AgentDisk, AgentMemory, ProtocolRange};
-    use omaflake_core::{AgentHello, AgentStatus};
     use omaflake_sdk::models::PrerequisiteItem;
+    use omaflake_vm::agent_protocol::{AgentAddress, AgentDisk, AgentMemory, ProtocolRange};
+    use omaflake_vm::{AgentHello, AgentStatus};
 
     /// `omaf new -r` finds an imported image's recipe by its name, kind/name or author/kind/name
     #[test]
@@ -1337,10 +1337,10 @@ mod tests {
             goodbye_at: None,
             problem: None,
             features: None,
-            midi: Some(omaflake_core::agent_protocol::AgentMidiState {
+            midi: Some(omaflake_vm::agent_protocol::AgentMidiState {
                 endpoints: 4,
                 failed: vec!["Piano".into()],
-                round_trip_ms: Some(omaflake_core::agent_protocol::RoundTrip {
+                round_trip_ms: Some(omaflake_vm::agent_protocol::RoundTrip {
                     min: 0.2,
                     median: 0.31,
                     max: 1.5,

@@ -4,7 +4,7 @@ import Testing
 @testable import OmaflakeKit
 
 /// The page models of the presentation model (docs/api.md §10, plan B121): every golden file in
-/// crates/omaflake-core/testdata/api/views/ decodes with this app's view types – strictly – and the values the app
+/// crates/omaflake-service/testdata/api/views/ decodes with this app's view types – strictly – and the values the app
 /// draws arrive. Part of the contract tests (`APIContractTests`): a new file without a check here fails
 /// `everyViewFileIsChecked`.
 extension APIContractTests {

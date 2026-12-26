@@ -2292,7 +2292,7 @@ pub mod tests {
     use crate::app::{Modal, decode, page_ref};
 
     fn dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../omaflake-core/testdata/api/views")
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../omaflake-service/testdata/api/views")
     }
 
     pub fn golden_files() -> Vec<(String, Value)> {

@@ -3,10 +3,10 @@
 //! kept in the keychain for macOS bases and builds. An image is built with one of them (`omaf build --credential`), a
 //! macOS base is created with one; the default is the settings'. Only the first one starts from this computer's user.
 
-use omaflake_core::Paths;
-use omaflake_core::credentials::{Credential, CredentialChange, Credentials};
-use omaflake_core::guest_settings::BuildChoice;
-use omaflake_core::platform::{full_user_name, user_name};
+use omaflake_vm::Paths;
+use omaflake_vm::credentials::{Credential, CredentialChange, Credentials};
+use omaflake_vm::guest_settings::BuildChoice;
+use omaflake_vm::platform::{full_user_name, user_name};
 
 use omaflake_sdk::types::{CredentialAnswer, CredentialDto};
 use serde_json::json;
@@ -78,7 +78,7 @@ fn change(
 
 /// `credentials.add` / `credentials.update` in the core service: only what is given; where the password went when
 /// there is no keyring is said on stderr
-fn send(method: &str, id: Option<&str>, c: CredentialChange) -> omaflake_core::Result<CredentialDto> {
+fn send(method: &str, id: Option<&str>, c: CredentialChange) -> omaflake_vm::Result<CredentialDto> {
     let mut params = json!({});
     let fields = [
         ("id", id.map(str::to_string)),
@@ -148,10 +148,10 @@ pub fn copy_password(reference: &str) -> Outcome {
     let Some(password) = credentials.password(&c.id) else {
         return Err(usage(&["credentials", "copy-password"], format!("No password stored for {}", c.name)));
     };
-    if !omaflake_core::credentials::confirm_owner(&format!("copy the password of “{}”", c.name))? {
+    if !omaflake_vm::credentials::confirm_owner(&format!("copy the password of “{}”", c.name))? {
         return Err(usage(&["credentials", "copy-password"], "Not copied – not confirmed"));
     }
-    omaflake_core::credentials::copy_to_clipboard(&password)?;
+    omaflake_vm::credentials::copy_to_clipboard(&password)?;
     println!("Password of {} copied.", c.name);
     Ok(())
 }
@@ -179,8 +179,8 @@ pub fn build_choice(
     let look = match look.filter(|l| !l.is_empty()) {
         None => defaults.look,
         Some(l) => Some(
-            omaflake_core::looks::LookStore::new(paths.clone())
-                .find(&omaflake_core::Settings::load(paths), l)
+            omaflake_vm::looks::LookStore::new(paths.clone())
+                .find(&omaflake_vm::Settings::load(paths), l)
                 .ok_or_else(|| usage(&["build"], format!("--look {l}: not installed – see omaf looks")))?
                 .id,
         ),
@@ -188,7 +188,7 @@ pub fn build_choice(
     let locale = match locale.filter(|l| !l.is_empty()) {
         None => defaults.locale,
         Some(l) => Some(
-            omaflake_core::locales::Locales::new(paths.clone())
+            omaflake_vm::locales::Locales::new(paths.clone())
                 .find(l)
                 .ok_or_else(|| usage(&["build"], format!("--locale {l}: no such locale – see omaf locales")))?,
         ),
