@@ -23,6 +23,7 @@ use omaflake_core::models::{DisplayMode, GuestKind, StopResult, VmStatus};
 use omaflake_core::omaflake_id::OmaflakeId;
 use omaflake_core::platform::Platform;
 use omaflake_core::protocol::RpcError;
+use omaflake_core::qemu_command::GlBackend;
 use omaflake_core::recipe_sources::RecipeSource;
 use omaflake_core::recipes::{RecipeDefaults, RecipeId};
 use omaflake_core::types::*;
@@ -45,7 +46,6 @@ use omaflake_vm::packages::{Package, PackageKind};
 use omaflake_vm::paths::{Paths, Settings};
 use omaflake_vm::platform;
 use omaflake_vm::prerequisites::Prerequisites;
-use omaflake_vm::qemu_command::GlBackend;
 use omaflake_vm::qemu_runtime::{InstanceLock, QemuRuntime, tail};
 use omaflake_vm::recipe_sources::{LocalSource, RecipeLibrary, SourceClient, SourceTokens};
 use omaflake_vm::transfer::{Conflict, Transfer};
@@ -4589,7 +4589,7 @@ pub(crate) fn network_dtos(paths: &Paths) -> Vec<NetworkDto> {
                     NetworkMemberDto {
                         vm: vm.clone(),
                         address: n.address(*host).to_string(),
-                        mac: omaflake_vm::networks::packets::mac_text(&n.mac(*host)),
+                        mac: omaflake_core::networks::mac_text(&n.mac(*host)),
                         connected: port.is_some(),
                         rx_bytes: port.map_or(0, |p| p.rx_bytes),
                         tx_bytes: port.map_or(0, |p| p.tx_bytes),

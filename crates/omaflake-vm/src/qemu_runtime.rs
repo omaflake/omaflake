@@ -34,10 +34,9 @@ use serde_json::Value;
 use crate::backend::Readiness;
 use crate::instance_store::InstanceStore;
 use crate::nix_gl;
-use crate::paths::{InstancePaths, Paths, Settings};
+use crate::paths::{Paths, Settings};
 use crate::platform::{is_executable_file, resolve_symlinks};
 use crate::prerequisites::Prerequisites;
-use crate::qemu_command::{Accel, Arch, GlBackend, QemuCapabilities, QemuCommand, Target};
 use crate::qemu_host::{Firmware, descriptor_dirs, host_accel, linux_audio};
 use crate::qmp_client::QmpClient;
 use crate::shell::{RunOptions, Shell};
@@ -47,9 +46,11 @@ use crate::ssh_command::SshCommand;
 use crate::vz_backend::VzBackend;
 use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::error::{Error, IoContext, Result, os_text};
+use omaflake_core::instance_paths::InstancePaths;
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode, StopResult, VmStatus};
 use omaflake_core::platform::Platform;
+use omaflake_core::qemu_command::{Accel, Arch, GlBackend, QemuCapabilities, QemuCommand, Target, Ui};
 use omaflake_core::{codes, vm_err};
 
 /// Starts, stops and monitors QEMU processes. QEMU runs in its own session (setsid)
@@ -253,25 +254,18 @@ impl QemuRuntime {
         let icon = self.paths.dock_icon();
         let icon_text = icon.to_string_lossy().into_owned();
         let mut extra_env: Vec<(&str, &str)> = vec![];
-        if display != DisplayMode::None && target.ui == crate::qemu_command::Ui::Cocoa && write_asset(&icon, DOCK_ICON)
-        {
+        if display != DisplayMode::None && target.ui == Ui::Cocoa && write_asset(&icon, DOCK_ICON) {
             extra_env.push(("OMAFLAKE_DOCK_ICON", &icon_text));
         }
         // The loading image until the guest draws (patch qemu-cocoa-loading-image, the 3D window only)
         let loading = self.paths.loading_image();
         let loading_text = loading.to_string_lossy().into_owned();
-        if display == DisplayMode::Gpu
-            && target.ui == crate::qemu_command::Ui::Cocoa
-            && write_asset(&loading, LOADING_IMAGE)
-        {
+        if display == DisplayMode::Gpu && target.ui == Ui::Cocoa && write_asset(&loading, LOADING_IMAGE) {
             extra_env.push(("OMAFLAKE_LOADING_IMAGE", &loading_text));
         }
         // A 3D window of QEMU from Nix outside NixOS: Mesa from QEMU's nixpkgs (plan B127)
-        let gl_env = if display == DisplayMode::Gpu && target.ui == crate::qemu_command::Ui::Gtk {
-            self.nix_mesa_environment(&ip)
-        } else {
-            vec![]
-        };
+        let gl_env =
+            if display == DisplayMode::Gpu && target.ui == Ui::Gtk { self.nix_mesa_environment(&ip) } else { vec![] };
         extra_env.extend(gl_env.iter().map(|(k, v)| (k.as_str(), v.as_str())));
         // What an earlier run's agent reported must not count for this one
         let _ = std::fs::remove_file(ip.agent_state());
@@ -870,7 +864,7 @@ mod tests {
             assert_eq!(rt.target("aarch64-linux"), Target::MAC);
         } else {
             let t = rt.target("x86_64-linux");
-            assert_eq!((t.arch, t.ui), (Arch::X86_64, crate::qemu_command::Ui::Gtk));
+            assert_eq!((t.arch, t.ui), (Arch::X86_64, Ui::Gtk));
             assert_eq!(t.audio, None, "no QEMU, so no sound driver");
         }
     }

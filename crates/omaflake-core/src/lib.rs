@@ -19,6 +19,7 @@ pub mod encoding;
 pub mod error;
 pub mod file_format;
 pub mod github;
+pub mod instance_paths;
 pub mod instances;
 pub mod json;
 pub mod keymaps;
@@ -34,6 +35,7 @@ pub mod parts;
 pub mod platform;
 pub mod profiles;
 pub mod protocol;
+pub mod qemu_command;
 pub mod recipe_sources;
 pub mod recipes;
 #[cfg(any(test, feature = "testing"))]

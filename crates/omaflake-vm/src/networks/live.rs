@@ -12,11 +12,11 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 
-use super::packets::mac_text;
 use super::{Attachment, MAX_PER_VM};
 use crate::paths::Paths;
 use crate::qmp_client::QmpClient;
 use omaflake_core::error::{IoContext, Result};
+use omaflake_core::networks::mac_text;
 use omaflake_core::{codes, vm_err};
 
 /// The ports of a running VM: network → slot index (0–3)

@@ -3,8 +3,8 @@
 //! runs; its own NAT stays. `omaf network-switch` is that switch (hidden, started before a member starts).
 
 use omaflake_client::networks::{Network, SwitchStatus};
+use omaflake_core::networks::mac_text;
 use omaflake_vm::networks::Networks;
-use omaflake_vm::networks::packets::mac_text;
 use omaflake_vm::networks::switch::Switch;
 use omaflake_vm::paths::Paths;
 

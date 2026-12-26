@@ -20,10 +20,6 @@ const DHCP_MAGIC: [u8; 4] = [99, 130, 83, 99];
 /// A day; a VM's address never changes, so renewing is only a formality
 pub const LEASE_SECONDS: u32 = 86_400;
 
-pub fn mac_text(m: &Mac) -> String {
-    m.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")
-}
-
 pub fn parse_mac(text: &str) -> Option<Mac> {
     let parts: Vec<&str> = text.split(':').collect();
     if parts.len() != 6 {
@@ -453,6 +449,7 @@ pub fn mdns_answer(q: &MdnsQuery, answers: &[(String, Ipv4Addr)], server_ip: Ipv
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use omaflake_core::networks::mac_text;
 
     pub(crate) const VM: Mac = [0x02, 0x6f, 0x6d, 1, 10, 0];
     const SERVER: Mac = [0x02, 0x6f, 0x6d, 1, 1, 0];

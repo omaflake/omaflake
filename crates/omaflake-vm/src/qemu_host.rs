@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::qemu_command::{Accel, Arch};
+use omaflake_core::qemu_command::{Accel, Arch};
 
 /// The UEFI firmware for one architecture: the code (read-only pflash) and, where the firmware needs a formatted
 /// variable store, its template (x86_64's OVMF); None = a blank 64 MiB store works (aarch64's edk2)

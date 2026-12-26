@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use super::packets::{self, BROADCAST, DhcpAnswer, mac_text};
+use super::packets::{self, BROADCAST, DhcpAnswer};
 use super::{Networks, parse_member_mac};
 use crate::file_format::write_atomic;
 use crate::paths::Paths;
@@ -28,7 +28,7 @@ use omaflake_core::time::Date;
 use omaflake_core::vm_err;
 
 // In omaflake-core (plan B192): part of the API's page models
-use omaflake_core::networks::{Flow, Mac, Network, PortStatus, SwitchStatus};
+use omaflake_core::networks::{Flow, Mac, Network, PortStatus, SwitchStatus, mac_text};
 
 /// Largest frame accepted (QEMU's stream protocol allows more; jumbo frames are not configured anywhere)
 const MAX_FRAME: usize = 65_535;

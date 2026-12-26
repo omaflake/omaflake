@@ -8,12 +8,11 @@
 //! in Cocoa windows on CoreAudio (`Target::MAC`, the arguments the Swift code wrote); a Linux host runs guests of its
 //! own architecture with KVM – TCG when /dev/kvm cannot be used – in GTK windows on PipeWire or PulseAudio. Everything
 //! else (disk, network, share, agent ports, QMP, serial log) is the same on every host.
-use crate::networks::Attachment;
-use crate::networks::packets::mac_text;
-use crate::paths::InstancePaths;
-use omaflake_core::agent_protocol::AgentProtocol;
-use omaflake_core::instances::InstanceConfig;
-use omaflake_core::models::{DisplayMode, NetworkMode};
+use crate::agent_protocol::AgentProtocol;
+use crate::instance_paths::InstancePaths;
+use crate::instances::InstanceConfig;
+use crate::models::{DisplayMode, NetworkMode};
+use crate::networks::{Attachment, mac_text};
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -66,7 +65,7 @@ pub enum Arch {
 impl Arch {
     /// "aarch64-linux" → Aarch64, "x86_64-linux" → X86_64; None for other systems
     pub fn of_system(system: &str) -> Option<Arch> {
-        match omaflake_core::platform::Platform::architecture(system) {
+        match crate::platform::Platform::architecture(system) {
             "aarch64" => Some(Arch::Aarch64),
             "x86_64" => Some(Arch::X86_64),
             _ => None,
@@ -463,7 +462,7 @@ fn opt(path: impl AsRef<std::path::Path>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omaflake_core::testing::config as base_config;
+    use crate::testing::config as base_config;
     use std::collections::HashSet;
     use std::path::PathBuf;
 
@@ -557,7 +556,7 @@ mod tests {
     fn a_second_card_per_network() {
         let attachment = |name: &str, number: u8| crate::networks::Attachment {
             network: name.into(),
-            mac: omaflake_core::networks::mac_for(number, 10),
+            mac: crate::networks::mac_for(number, 10),
             address: std::net::Ipv4Addr::new(10, 231, number, 10),
             qemu_socket: format!("/data/run/net/{name}/qemu.sock").into(),
             vz_socket: format!("/data/run/net/{name}/vz.sock").into(),

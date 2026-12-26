@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
@@ -142,4 +143,21 @@ pub struct SwitchStatus {
     pub ports: Vec<PortStatus>,
     #[serde(default)]
     pub flows: Vec<Flow>,
+}
+
+/// "02:6f:6d:01:0a:00"
+pub fn mac_text(m: &Mac) -> String {
+    m.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")
+}
+
+/// A VM's card on a network, as a backend attaches it
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Attachment {
+    pub network: String,
+    pub mac: Mac,
+    pub address: Ipv4Addr,
+    /// QEMU connects here (`-netdev stream`)
+    pub qemu_socket: PathBuf,
+    /// omaf-runner sends its datagrams here (`VZFileHandleNetworkDeviceAttachment`)
+    pub vz_socket: PathBuf,
 }

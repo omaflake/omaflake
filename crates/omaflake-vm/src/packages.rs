@@ -53,7 +53,7 @@ pub enum Package {}
 
 impl Package {
     pub const VM: &'static str = "omaflake-vm";
-    pub const IMAGE: &'static str = "omaflake-image";
+    pub const IMAGE: &'static str = omaflake_core::instance_paths::IMAGE_PACKAGE;
     pub const RECIPE: &'static str = "omaflake-recipe";
 
     /// "research.omaflake-vm" → "research" (None for another kind). Swift `name(of:kind:)`.

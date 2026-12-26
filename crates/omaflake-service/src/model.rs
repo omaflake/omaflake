@@ -210,7 +210,7 @@ pub(crate) struct VmRow {
     pub address: Option<String>,
     pub agent: Option<AgentState>,
     /// NixOS while running: the accelerator QEMU was started with (plan B124)
-    pub accelerator: Option<omaflake_vm::qemu_command::Accel>,
+    pub accelerator: Option<omaflake_core::qemu_command::Accel>,
     pub location: Option<String>,
 }
 

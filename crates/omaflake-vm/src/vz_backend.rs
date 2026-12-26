@@ -179,7 +179,7 @@ impl VzBackend {
         &self,
         c: &InstanceConfig,
         options: StartOptions,
-        networks: &[crate::networks::Attachment],
+        networks: &[omaflake_core::networks::Attachment],
     ) -> Result<Vec<String>> {
         let ip = self.paths.instance(&c.name);
         let mut args: Vec<String> = vec![
@@ -236,7 +236,7 @@ impl VzBackend {
         for (i, n) in networks.iter().enumerate() {
             args.extend([
                 "--lan-mac".into(),
-                crate::networks::packets::mac_text(&n.mac),
+                omaflake_core::networks::mac_text(&n.mac),
                 "--lan-socket".into(),
                 path_string(&ip.network_socket(i)),
                 "--lan-switch".into(),

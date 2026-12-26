@@ -20,6 +20,7 @@ pub mod switch;
 pub mod tunnels;
 
 use crate::file_format::FormatFiles;
+use omaflake_core::networks::Attachment;
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
@@ -51,18 +52,6 @@ static NETWORKS_STEPS: [Step; 2] = [|_| Ok(()), |_| Ok(())];
 /// (network number, host number) of a MAC on one of omaflake's networks
 pub fn parse_member_mac(mac: &Mac) -> Option<(u8, u8)> {
     (mac[0..3] == MAC_PREFIX && mac[5] == 0).then_some((mac[3], mac[4]))
-}
-
-/// A VM's card on a network, as a backend attaches it
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Attachment {
-    pub network: String,
-    pub mac: Mac,
-    pub address: Ipv4Addr,
-    /// QEMU connects here (`-netdev stream`)
-    pub qemu_socket: PathBuf,
-    /// omaf-runner sends its datagrams here (`VZFileHandleNetworkDeviceAttachment`)
-    pub vz_socket: PathBuf,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -432,7 +421,7 @@ mod tests {
         let a = n.attachments("vm1");
         assert_eq!(a.len(), 2);
         assert_eq!(a[0].network, "dev");
-        assert_eq!(packets::mac_text(&a[0].mac), "02:6f:6d:01:0a:00");
+        assert_eq!(omaflake_core::networks::mac_text(&a[0].mac), "02:6f:6d:01:0a:00");
         assert_eq!(a[1].address, Ipv4Addr::new(10, 231, 2, 10));
         assert!(a[0].qemu_socket.ends_with("run/net/dev/qemu.sock"));
         assert!(a[1].vz_socket.ends_with("run/net/ops/vz.sock"));
