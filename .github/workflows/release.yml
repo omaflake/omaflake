@@ -113,21 +113,11 @@ jobs:
       - name: Publish
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-          VERSION: ${{ needs.gate.outputs.version }}
         run: |
-          there() {
-            curl -fsS -A "omaflake release (https://github.com/omaflake/omaflake)" \
-              "https://crates.io/api/v1/crates/$1/$VERSION" >/dev/null 2>&1
-          }
-          for name in omaflake-macros omaflake-i18n omaflake-core omaflake-client omaflake-vm omaflake-service omaflake-tui omaflake omaflake-gui; do
-            if there "$name"; then echo "$name $VERSION is on crates.io already"; continue; fi
-            cargo publish --locked --no-verify -p "$name"
-          done
-          if there omaflake-agent; then
-            echo "omaflake-agent $VERSION is on crates.io already"
-          else
-            cargo publish --locked --no-verify --manifest-path nix/agent/Cargo.toml
-          fi
+          # Cargo publishes them in the order they depend on each other. The script leaves out what is on crates.io already and
+          # waits when its index is slow to show one. CI has built this commit: not again here.
+          scripts/publish-crates.sh --no-verify omaflake-macros omaflake-i18n omaflake-core omaflake-client omaflake-vm omaflake-service omaflake-tui omaflake omaflake-gui
+          cd nix/agent && ../../scripts/publish-crates.sh --no-verify omaflake-agent
 
   app:
     name: The app – a draft release
