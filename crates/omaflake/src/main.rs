@@ -11,7 +11,7 @@ mod util;
 
 use std::ffi::OsString;
 
-use kernoid_runtime::cli::{self as arguments, Stop};
+use kernoid_runtime::cli::{self as arguments, Stop, Why};
 
 use crate::cli::Cli;
 use crate::util::{EX_USAGE, Failure};
@@ -53,34 +53,25 @@ fn main() {
 }
 
 fn read(args: impl IntoIterator<Item = impl Into<OsString>>) -> Result<Cli, Stop> {
-    let cli = arguments::read::<Cli>("omaf", omaflake_vm::VERSION, args, |_| None).map_err(answer)?;
-    // The list's flags belong to `omaf recipes` alone: before an action they would be dropped without a word
-    if let cli::Command::Recipes { args: cli::Recipes { command: Some(_), list } } = &cli.command
-        && list.any()
-    {
-        let text = format!(
-            "error: the options of the list go behind the action: 'omaf recipes list --all'\n\n{}\n",
-            usage_of(&["recipes"])
-        );
-        return Err(Stop { text, code: EX_USAGE as u8 });
-    }
-    Ok(cli)
+    arguments::read("omaf", omaflake_vm::VERSION, args, |_| None).map_err(answer)
 }
 
 /// How omaf ends when there is no command to run: a group without its subcommand shows its help, like
 /// swift-argument-parser (exit 0), an error in the arguments is a usage error (64).
 fn answer(stop: Stop) -> Stop {
-    if stop.code != 0 && !stop.text.starts_with("error: ") {
-        return Stop { code: 0, ..stop };
+    match stop.why {
+        Why::NoSubcommand => Stop { code: 0, ..stop },
+        _ => stop.with_usage_code(EX_USAGE as u8),
     }
-    stop.with_usage_code(EX_USAGE as u8)
 }
 
 /// "Usage: omaf <command…> …" of a subcommand
 fn usage_of(path: &[&str]) -> String {
-    let help = arguments::read::<Cli>("omaf", omaflake_vm::VERSION, path.iter().chain(&["--help"]), |_| None);
-    let text = help.err().map(|stop| stop.text).unwrap_or_default();
-    text.lines().find(|line| line.starts_with("Usage: ")).unwrap_or_default().to_string()
+    let mut command = &arguments::program::<Cli>("omaf");
+    for name in path {
+        command = command.subcommand(name).expect("a command of omaf");
+    }
+    command.usage(&format!("omaf {}", path.join(" ")))
 }
 
 #[cfg(test)]
@@ -132,7 +123,11 @@ mod tests {
             matches!(r.command, Some(cli::RecipesCommand::Versions { args: v }) if v.recipe.as_deref() == Some("dev"))
         );
         let stop = parse(&["recipes", "--all", "versions"]).unwrap_err();
-        assert!(stop.code == 64 && stop.text.contains("Usage: omaf recipes [OPTIONS] [COMMAND]"), "{}", stop.text);
+        assert!(
+            stop.code == 64 && stop.text.contains("Usage: omaf recipes [OPTIONS]\n       omaf recipes <COMMAND>"),
+            "{}",
+            stop.text
+        );
         assert!(matches!(parse(&["sources"]).unwrap().command, cli::Command::Sources(None)));
         assert!(matches!(parse(&["images", "rm", "x"]).unwrap().command, cli::Command::Images(_)));
         assert!(matches!(parse(&["external"]).unwrap().command, cli::Command::External(_)));

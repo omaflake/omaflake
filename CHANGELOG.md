@@ -25,6 +25,8 @@ are; nothing has to be done.
   - `omaf volumes create … --path … --stdin` without `--vault` is an error now; before, `--stdin` was ignored.
   - Linux: the tray icon also comes when the panel starts after omaflake, and closing the window keeps omaflake running
     only while a panel shows the icon. Passwords and tokens kept in the keyring stay where they are.
+  - Linux: a password or token for a keyring that nobody unlocks within a minute is not stored, and omaflake says so; before,
+    it went to `tokens.json`, unencrypted. That file is only for a computer without a keyring.
 
 ### Security
 

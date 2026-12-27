@@ -1,5 +1,5 @@
 (program)
-recipes alias=flavors optional-subcommand
+recipes alias=flavors optional-subcommand subcommand-alone
   --all switch
   --all-systems switch
   --long switch

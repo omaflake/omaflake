@@ -571,15 +571,14 @@ advisories; a release asks for one approval before anything is public.
 - *The command line* compared with clap's on 5625 lines: 5622 the same. Different: `omaf -- list` is `omaf list`;
   `omaf volumes create … --path … --stdin` without `--vault` is refused (clap dropped the check when `--path` was there).
   The interface and 1556 of the lines are kept as test data (`crates/omaflake/testdata`). `omaf recipes --all versions`
-  is refused by omaf itself: `cli` has no way to say it.
+  stays an error (`#[arg(command, alone)]`).
 - *Checked on Linux* (aarch64, Rust 1.98.1): a password the version before kept in GNOME's keyring is read, changed and
   removed, and the version before reads the changed one; the icon registers with a panel that starts after omaflake, a
-  click opens the window, Quit ends it. `kernoid-http` makes no client on a computer without any root certificates, not
-  even for plain HTTP (OPEN there).
+  click opens the window, Quit ends it.
 - *OPEN at the release:* the versions required (0.11.0 → 0.12) and `Cargo.lock`, which has kernoid's crates without
   source and checksum until 0.12 is on crates.io; `--locked` and the Nix package fail until then.
-- *OPEN, for `kernoid-crypt`:* asking whether an item is there without unlocking the keyring, a kind of error for a
-  dismissed prompt (now told by its words), and another collection where there is no default one.
+- *A token never goes to `tokens.json` because the keyring stayed locked*, was refused or was not unlocked within
+  60 s: that is an error (`keystore::Error::Refused`). The file is only for a computer without a keyring.
 - *No home directory in the programs:* a Mac of our own may build CI's app, which a release without a Developer ID ships
   as it is. `scripts/bundle-app.sh` gives Rust's and C's paths another name, both bundle scripts take the linker's debug
   notes out of the Swift programs (`strip -S`) before anything is signed, and a bundle that still names the home

@@ -519,7 +519,7 @@ commands! {
 commands! {
     // MARK: - Recipes & images
     pub struct Recipes {
-        #[arg(command)]
+        #[arg(command, alone)]
         pub command: Option<RecipesCommand>,
         /// `omaf recipes [--all] …` = `omaf recipes list …` (Swift `defaultSubcommand`)
         #[arg(flatten)]
@@ -580,13 +580,6 @@ commands! {
         /// Evaluate each recipe and mark images it has outgrown (a few seconds per recipe)
         #[arg(long)]
         pub check: bool,
-    }
-}
-
-impl RecipesList {
-    /// Whether any of its options was given
-    pub fn any(&self) -> bool {
-        self.all || self.all_systems || self.long || self.check
     }
 }
 

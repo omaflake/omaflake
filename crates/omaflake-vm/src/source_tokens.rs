@@ -373,7 +373,7 @@ mod secret_service_store {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    use kernoid_crypt::keystore::secret_service::Secrets;
+    use kernoid_crypt::keystore::{Error as KeyringError, secret_service::Secrets};
 
     use super::{SecretStore, SourceTokens, StoreError, TokenPlace};
     use omaflake_core::vm_err;
@@ -382,7 +382,8 @@ mod secret_service_store {
     /// answers is treated as none.
     pub struct SecretServiceStore;
 
-    /// Reading: a few seconds; storing may wait for the user to unlock the keyring
+    /// Reading: a few seconds; storing may wait for the user to unlock the keyring – longer than a service that does not
+    /// answer takes to be given up (30 s), so past it the user was asked
     const READ: Duration = Duration::from_secs(5);
     const WRITE: Duration = Duration::from_secs(60);
 
@@ -400,19 +401,22 @@ mod secret_service_store {
                 .is_some_and(|d| !d.is_empty() && std::path::Path::new(&d).join("bus").exists())
     }
 
-    /// A dismissed prompt is the user's answer: the token must not go to the file instead. Anything else – no service,
-    /// no session, no collection, locked without a way to ask – is as if there were no keyring.
-    /// OPEN: `kernoid-crypt` says so only in words; a kind of error is to come.
-    pub(super) fn mapped(e: &str) -> StoreError {
-        if e.contains("stayed locked") {
-            return StoreError::Failed(vm_err!("The keyring was not unlocked – the token was not stored"));
+    fn not_unlocked() -> StoreError {
+        StoreError::Failed(vm_err!("The keyring was not unlocked – the token was not stored"))
+    }
+
+    /// A keyring that stayed locked or refused is an answer: the token must not go to the file instead. Anything else – no
+    /// service, no session, no collection – is as if there were no keyring.
+    pub(super) fn mapped(e: KeyringError) -> StoreError {
+        match e {
+            KeyringError::Refused(_) => not_unlocked(),
+            _ => StoreError::Unavailable,
         }
-        StoreError::Unavailable
     }
 
     fn run<T: Send + 'static>(
         limit: Duration,
-        f: impl FnOnce(&mut Secrets) -> Result<T, String> + Send + 'static,
+        f: impl FnOnce(&mut Secrets) -> Result<T, KeyringError> + Send + 'static,
     ) -> Result<T, StoreError> {
         if !session_bus() {
             return Err(StoreError::Unavailable);
@@ -423,7 +427,8 @@ mod secret_service_store {
             let _ = tx.send(result);
         });
         match rx.recv_timeout(limit) {
-            Ok(result) => result.map_err(|e| mapped(&e)),
+            Ok(result) => result.map_err(mapped),
+            Err(_) if limit == WRITE => Err(not_unlocked()),
             Err(_) => Err(StoreError::Unavailable),
         }
     }
@@ -439,11 +444,9 @@ mod secret_service_store {
             Ok(secret.and_then(|s| String::from_utf8(s).ok()))
         }
 
-        /// OPEN: reads the secret, so a locked keyring asks to be unlocked; `kernoid-crypt` is to get a way to ask only
-        /// whether there is one, as omaflake did before.
         fn has(&self, account: &str) -> Result<bool, StoreError> {
             let item = attributes(account);
-            Ok(run(READ, move |secrets| secrets.get(&item))?.is_some())
+            run(READ, move |secrets| secrets.has(&item))
         }
 
         fn set(&self, account: &str, label: &str, token: &str) -> Result<(), StoreError> {
@@ -455,6 +458,14 @@ mod secret_service_store {
             let item = attributes(account);
             run(READ, move |secrets| secrets.delete(&item))
         }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn only_a_refusal_is_an_answer() {
+        assert!(matches!(mapped(KeyringError::Refused("locked".into())), StoreError::Failed(_)));
+        assert!(matches!(mapped(KeyringError::Unreachable("no bus".into())), StoreError::Unavailable));
+        assert!(matches!(mapped(KeyringError::Other("no collection".into())), StoreError::Unavailable));
     }
 }
 
@@ -474,15 +485,16 @@ mod tests {
     use std::collections::HashMap;
     use std::os::unix::fs::PermissionsExt;
 
-    /// A keyring in memory; `reachable` false = no Secret Service
+    /// A keyring in memory; `reachable` false = no Secret Service, `locked` = the user does not unlock it to store
     struct Fake {
         reachable: bool,
+        locked: bool,
         items: RefCell<HashMap<String, (String, String)>>,
     }
 
     impl Fake {
         fn new(reachable: bool) -> Fake {
-            Fake { reachable, items: RefCell::new(HashMap::new()) }
+            Fake { reachable, locked: false, items: RefCell::new(HashMap::new()) }
         }
         fn up(&self) -> std::result::Result<(), StoreError> {
             if self.reachable { Ok(()) } else { Err(StoreError::Unavailable) }
@@ -503,6 +515,9 @@ mod tests {
         }
         fn set(&self, account: &str, label: &str, token: &str) -> std::result::Result<(), StoreError> {
             self.up()?;
+            if self.locked {
+                return Err(StoreError::Failed(Error::new("The keyring was not unlocked")));
+            }
             self.items.borrow_mut().insert(account.into(), (label.into(), token.into()));
             Ok(())
         }
@@ -564,6 +579,19 @@ mod tests {
         assert!(!t.has(&s) && t.has(&other));
         t.set(None, &other).unwrap();
         assert!(!file.exists());
+    }
+
+    /// Who does not unlock the keyring has not agreed to a token anyone can read in a file
+    #[test]
+    fn a_locked_keyring_writes_no_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let fake = std::rc::Rc::new(Fake { locked: true, ..Fake::new(true) });
+        let t = tokens(&fake, dir.path());
+        let s = source();
+        let error = t.set(Some("ghp_x"), &s).unwrap_err();
+        assert!(error.message().contains("not unlocked"), "{error}");
+        assert!(!t.has(&s) && t.token(&s).is_none());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 
     /// A token moves out of the file once the keyring is there (stored again)
