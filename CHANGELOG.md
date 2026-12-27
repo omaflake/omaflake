@@ -7,6 +7,9 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+Current programs in new images, and an app that stands on fewer packages of others. VMs, images and settings stay as they
+are; nothing has to be done.
+
 ### Changed
 
 - New images get the current programs: the image flake's nixpkgs is of 2026-12-16 (before 2026-10-14), with
@@ -14,18 +17,6 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   Claude Code 2.1.347, VS Code 1.150, Docker 29.10.1, Zellij 0.46.1, Pandoc 3.11 and Linux 6.18.68. Existing VMs stay as
   they are until their image is built again. Mesa stays at 26.2.4 in NixOS VMs: with 26.3 their desktop is black in
   a window with 3D.
-- For developers: the crate `omaflake-core` is split. The service behind the interfaces (the methods, events and jobs of
-  the API) is `omaflake-service`; what works with VMs, images and files is `omaflake-vm`; `omaflake-core` keeps what
-  needs no files, network or processes: the API's types, recipes, modules, looks, key bindings and catalogs as data,
-  QEMU's arguments, the agent's protocol. `omaflake-sdk` is now `omaflake-client`: the same
-  modules under the new name (`omaflake_client::client`, `omaflake_client::types`, …). Only `CoreIdentity::of`,
-  `current` and `at_start` left it, as they read files. Commands, the API, file formats and paths stay as they are.
-- For developers: the crates name their dependencies with open ranges instead of exact versions, so that other programs
-  can build `omaflake-client` in. `crossterm` comes through `ratatui`, and the Linux app carries Lucide's icon font itself
-  instead of the crate `lucide-icons`: the same icons.
-- The signatures of authors are checked more strictly, with `aws-lc-rs` instead of `ring`: keys of small order in an
-  encoding that RFC 8032 does not allow – with which one signature can fit many texts – are refused. Every real key and
-  its signatures count as before.
 - The command line, HTTP, the keyring on Linux, the tray icon and notifications now stand on
   [kernoid](https://kernoid.dev)'s crates instead of six others. The commands, their options and exit codes are the
   same; help and errors look a little different. What that changes:
@@ -34,9 +25,27 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   - `omaf volumes create … --path … --stdin` without `--vault` is an error now; before, `--stdin` was ignored.
   - Linux: the tray icon also comes when the panel starts after omaflake, and closing the window keeps omaflake running
     only while a panel shows the icon. Passwords and tokens kept in the keyring stay where they are.
+
+### Security
+
+- The signatures of authors are checked more strictly, with `aws-lc-rs` instead of `ring`: keys of small order in an
+  encoding that RFC 8032 does not allow – with which one signature can fit many texts – are refused. Every real key and
+  its signatures count as before.
+- The programs in the app no longer name the folder they were built in.
+
+### For developers
+
+- The crate `omaflake-core` is split. The service behind the interfaces (the methods, events and jobs of
+  the API) is `omaflake-service`; what works with VMs, images and files is `omaflake-vm`; `omaflake-core` keeps what
+  needs no files, network or processes: the API's types, recipes, modules, looks, key bindings and catalogs as data,
+  QEMU's arguments, the agent's protocol. `omaflake-sdk` is now `omaflake-client`: the same
+  modules under the new name (`omaflake_client::client`, `omaflake_client::types`, …). Only `CoreIdentity::of`,
+  `current` and `at_start` left it, as they read files. Commands, the API, file formats and paths stay as they are.
+- The crates name their dependencies with open ranges instead of exact versions, so that other programs
+  can build `omaflake-client` in. `crossterm` comes through `ratatui`, and the Linux app carries Lucide's icon font itself
+  instead of the crate `lucide-icons`: the same icons.
 - The changelog is `CHANGELOG.md` in the repository's root; its page on omaflake.dev keeps its address. The
   documentation's text is under CC BY 4.0.
-- The programs in the app no longer name the folder they were built in.
 
 ## [0.9.7] – 2026-12-18
 

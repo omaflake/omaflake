@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Terminal helpers: a password prompt without echo (Swift `readpassphrase(…, RPP_REQUIRE_TTY)`) and Ctrl-C during a
 //! build (Swift: `SIGINT` ignored, a dispatch source cancels the build's token instead).
+//!
+//! The prompt is not `kernoid_runtime::terminal::read_hidden`: that leaves SIGTERM and SIGHUP to the program, so the
+//! handler here, the settings it puts back and all but one of the `unsafe` blocks would stay beside it.
 
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
