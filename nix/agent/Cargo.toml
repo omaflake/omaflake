@@ -3,6 +3,8 @@
 name = "omaflake-agent"
 version = "0.9.7"
 edition = "2024"
+# As the workspace's: the oldest that CI builds with
+rust-version = "1.98"
 description = "omaflake's guest agent: runs in omaflake's VMs and talks to omaflake on the host over the virtio port org.omaflake.agent"
 license = "AGPL-3.0-or-later"
 # On crates.io like omaflake's other crates (plan B192): the code in every image, readable per version
@@ -13,9 +15,9 @@ keywords = ["omaflake", "guest-agent", "virtio", "virtual-machine"]
 categories = ["virtualization"]
 
 [dependencies]
-libc = "=0.2.191"
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.157"
+libc = "0.2.191"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
 
 [profile.release]
 opt-level = "s"

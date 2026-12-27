@@ -282,5 +282,5 @@ least be `git add`ed); from the app's bundled flake, the revision of `github:oma
   `settings`, `settings.linux`, `newVm`, `macBase`, `vm`, `image`), `OMAFLAKE_DEMO_VARIANT=linux,loading` (the home
   tabs' `<page>.<variant>.json` where there is one: `home.linux`, `recipes.loading`) and
   `OMAFLAKE_DEMO_EXPAND=vm:research` pick what is shown. Actions do nothing there.
-- Icons: [Lucide](https://lucide.dev) (ISC, see `crates/omaflake-gui/NOTICE`), mapped from the views' icon names in
+- Icons: [Lucide](https://lucide.dev) (ISC and MIT, the font in `crates/omaflake-gui/assets/lucide/`, see `crates/omaflake-gui/NOTICE`), mapped from the views' icon names in
   `src/icons.rs`. Brand logos are not part of Lucide: macOS guests show an apple, GitHub sources a branch.

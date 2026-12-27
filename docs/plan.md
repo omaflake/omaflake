@@ -556,6 +556,19 @@ OPEN where it is described:
    script against a stub); the app, its client ID and a real run OPEN – B212. Since: released in 0.9.4, checked end to
    end with NixOS and macOS VMs; on x86_64-linux checked by the maintainer (2026-12-18).*
 
+**B227 (2026-12-27): falkOSS's rules in full.** Packages that a few lines or another package replace are gone
+(`crossterm`, `lucide-icons`, `ring`), each other one has its reason in `dependencies.toml`; open ranges; daily
+advisories; a release asks for one approval before anything is public.
+
+- *Signatures (signing.rs):* `aws-lc-rs` for `ring`; tests with every bit of key and signature changed, another key and
+  the second encoding of S (S + L). Compared with `ring` on 105,120 signatures: the same for every real key; only keys
+  of small order in an encoding RFC 8032 does not allow, which `ring` took, are refused now.
+- *Kept, OPEN until kernoid 0.12:* `ureq`, `secret-service`, `notify-rust`, `ksni`. `rfd` stays by decision.
+- *Kept, OPEN: `clap`.* `cli` of `kernoid-runtime` 0.11 cannot say what `omaf` has: a group without its action that lists
+  and takes flags (`omaf recipes --all`), flags of which the last wins (`--share`/`--no-share`), an option with or
+  without a value (`--socket[=path]`), everything after a name passed on (`omaf ssh dev ls -la`), other names (`flavors`,
+  `net`, `vol`), hidden commands, and exit code 64 for a usage error.
+
 **B226 (2026-12-26, the maintainer: `omaflake-core` is split up): crates named for what they are.** The same words mean the
 same in all of falkOSS's projects: `-core` is the domain without I/O, `-service` serves the API, `-client` talks to it.
 In the branch `crate-names`, not released.

@@ -53,7 +53,7 @@ any work and keep them up to date.
 - **Commits are signed off** (`git commit -s`, DCO – CI checks pull requests); no CLA.
 - **Brand:** the artwork lives in `omaflake/brand` (`../brand`); `brand/`, `docs/assets/` and the Plymouth images here
   are copies its `copy.py` writes – never edit them here.
-- **Changelog:** every user-visible change gets a line under `## [Unreleased]` in `docs/changelog.md` (on omaflake.dev)
+- **Changelog:** every user-visible change gets a line under `## [Unreleased]` in `CHANGELOG.md` (on omaflake.dev)
   in the same commit; a release turns that section into `## [x.y.z] – date`, and its text is the release's notes.
 - **No secrets** in the repository (passwords, tokens, keys). Developer-local files (e.g. tokens for tooling)
   belong outside the checkout: in the workspace's `.local/developer/` next to it (as in every falkOSS project) or in
@@ -62,21 +62,27 @@ any work and keep them up to date.
 ## falkOSS starterpack
 
 omaflake follows falkoss/starterpack (repositories, REUSE, DCO, CI calling its shared workflows pinned by commit,
-actions pinned by commit, docs on omaflake.dev through Actions, Rust 2024 with a pinned toolchain, exact dependency
-versions at least 14 days old, `cargo deny`). It deviates where it has a reason:
+actions pinned by commit, docs on omaflake.dev through Actions, Rust 2024 with a pinned toolchain, open ranges in
+Cargo.toml with versions at least 14 days old in Cargo.lock, a reason for each package in `dependencies.toml`, `cargo
+deny`). What is special here:
 
 - **Not the `--rust-app` shape:** a Swift menu bar app and `omaf-runner` (Virtualization.framework) beside the Rust
   core; the API is JSON-RPC over a socket (`omaf serve`, docs/api.md), not REST/OpenAPI, and there is no web app.
-- **`unsafe_code` is not forbidden** workspace-wide: the core, `omaf`, the Linux app and the guest agent call the
-  system through libc (sockets, terminals, signals, video devices, the pasteboard); each `unsafe` has a SAFETY comment,
-  and the crates without system calls forbid it. `missing_debug_implementations` is not enabled.
-- **`rust-version` is 1.98**, below the pinned toolchain: the Nix packages build with nixpkgs' rustc.
-- **The changelog is `docs/changelog.md`**, not `CHANGELOG.md`, so omaflake.dev shows it; the release workflow takes
-  its notes from there.
 - **Younger dependencies** only as `scripts/check-age.py` lists them: security fixes, and versions the code needs
   (with the date they are two weeks old – remove the entry then).
+- **`rust-version` is 1.98**, below the pinned toolchain: the Nix packages build with nixpkgs' rustc. CI checks with it.
 - **Catalog and recipes are MIT** (templates to copy; other sources build on them).
 - **History before 2026-10-29 has no sign-offs**; it is public and stays as it is.
+- **The changelog is `CHANGELOG.md`**; pages.yml makes the page omaflake.dev/changelog/ from it. No program reads it:
+  the app's updates come from the release's `update.json`.
+
+## Deviations from falkOSS practices
+
+- `unsafe`: omaflake-vm, omaflake-service, omaflake, omaflake-gui and the guest agent call the system through libc, ALSA
+  and LocalAuthentication (sockets, terminals, signals, video devices, MIDI, Touch ID). Their Cargo.toml says so, each
+  `unsafe` has a SAFETY comment. The other crates forbid it.
+- `macos-runner`: the release's job `app` puts the Developer ID certificate into a keychain and changes the user's list
+  of keychains, which a Mac of our own would keep. It runs on GitHub's Mac. The other macOS jobs ask macos-runner.yml.
 
 ## Layout
 
@@ -112,7 +118,7 @@ App/                       Info.plist, runner entitlements
 scripts/                   bundle-app.sh, release-version.py (one version everywhere; the release's gate), bundle-tools.sh (omaflake Tools for macOS guests, into omaflake.app; ad hoc two builds, plan B184), sign-runner.sh, notarize.sh, check-age.py, translations.py, repair-linux-builder.sh, dev-app.sh (the development build with its own data folder ~/.omaflake-dev), miditest.swift (MIDI end to end, plan B161), bootprobe.sh, trim-target.sh (leftovers of interrupted builds)
 qemu/                      QEMU build with virglrenderer + ANGLE, patches
 nix/modules/vm-guest.nix   guest module (root flake output nixosModules.vm-guest)
-docs/                      spec, plan, cli, api, app, recipes, linux, macos-base, linux-builder, contributing, changelog,
+docs/                      spec, plan, cli, api, app, recipes, linux, macos-base, linux-builder, contributing,
                            schema/ (JSON Schemas of every file omaflake reads and writes)
 brand/                     design tokens (brand/tokens.toml → brand/tokens.py; also writes BrandAssets.swift) and copies
                            of the artwork from omaflake/brand (../brand, its copy.py) – never edit the copies here

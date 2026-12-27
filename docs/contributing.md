@@ -24,8 +24,9 @@ scripts/sign-runner.sh             # after changes to omaf-runner (Virtualizatio
 scripts/bundle-app.sh              # build/omaflake.app
 ```
 
-The Rust toolchain is pinned in `rust-toolchain.toml` (rustup picks it up). Dependencies have exact versions, each
-the newest that is at least 14 days old: after changing `Cargo.lock`, run `scripts/check-age.py` (and
+The Rust toolchain is pinned in `rust-toolchain.toml` (rustup picks it up). Dependencies have open ranges in
+`Cargo.toml` (`"1.0.229"`, not `"=1.0.229"`) and a reason in `dependencies.toml`; `Cargo.lock` pins them, each the newest
+that is at least 14 days old: after changing `Cargo.lock`, run `scripts/check-age.py` (and
 `scripts/check-age.py --dir=nix/agent` for the guest agent); `cargo deny check` (CI) checks advisories, licences and
 sources.
 

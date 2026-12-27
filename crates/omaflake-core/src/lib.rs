@@ -12,8 +12,6 @@
 //!
 //! The service builds and serves the API's types; they change only with the API's version (`apiVersion`).
 
-#![forbid(unsafe_code)]
-
 pub mod agent_protocol;
 pub mod catalog;
 pub mod codes;

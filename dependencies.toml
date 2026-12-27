@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Why omaflake takes something from outside the falkOSS stack – each direct dependency with its reason. The rule is
+# "Own code first" (`own-code`) in falkoss/starterpack, docs/practices.md; its bin/check-project finds what is missing here
+# and what is no longer used.
+
+[cargo]
+aws-lc-rs = "Ed25519, for authors' signatures: cryptography is never our own, and this is the library of all projects"
+block2 = "Objective-C's blocks for objc2: the answer to the question for Touch ID"
+clap = "OPEN: the command line of omaf; kernoid-runtime's `cli` 0.11 reads less than omaf's needs (docs/plan.md, B227)"
+iced = "windows, widgets and drawing of the Linux app, beyond 2000 lines"
+image = "only on Linux: reads the icon of the system tray; iced brings it along anyway"
+jiff = "dates and time zones, beyond 2000 lines"
+ksni = "OPEN: only on Linux: the icon in the system tray; a building block of kernoid 0.12 is to replace it"
+libc = "the interface of the operating system"
+notify-rust = "OPEN: only in the Linux app: notifications; a D-Bus client from kernoid 0.12 is to replace it"
+objc2 = "Objective-C from Rust, for LocalAuthentication; Apple has no interface in C for it"
+objc2-foundation = "strings and errors of Foundation for objc2"
+objc2-local-authentication = "Touch ID or the login password before a password is copied, for objc2"
+ratatui = "layout, widgets and drawing of the terminal, with crossterm for its keys and modes, beyond 2000 lines"
+rfd = "the system's dialogs for files, delicate on several desktops: kept by decision"
+secret-service = "OPEN: only on Linux: tokens and passwords in the keyring; kernoid-crypt's keystore is to replace it"
+security-framework = "the login keychain, over Apple's interface in C"
+serde = "what the ecosystem has agreed on for serialisation"
+serde_json = "JSON for serde, for input that is not trusted"
+sha2 = "SHA-256 and SHA-512: cryptography is never our own"
+tempfile = "folders for tests that go away by themselves; not in what is released"
+toml = "TOML for serde: the files people write – recipes, modules, looks"
+ureq = "OPEN: HTTP without asynchronous code; kernoid-http is asynchronous, a blocking way is to come with 0.12"
+wgpu = "asks which graphics adapters there are before the window opens; iced draws with the same version anyway"
+zune-jpeg = "JPEG pictures of a camera, not trusted and 30 a second, beyond 2000 lines"

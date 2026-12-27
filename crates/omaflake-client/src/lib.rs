@@ -21,8 +21,6 @@
 //!
 //! The service (`omaflake-service`) serves all of it; it changes only with the API's version (`apiVersion`).
 
-#![forbid(unsafe_code)]
-
 pub mod brand;
 pub mod client;
 pub mod session;

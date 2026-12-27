@@ -175,7 +175,7 @@ pub fn verify(armored: &str, message: &[u8]) -> Option<PublicKey> {
     ssh_string(&mut signed, reserved);
     ssh_string(&mut signed, hash_alg);
     ssh_string(&mut signed, &digest);
-    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key).verify(&signed, sig).ok()?;
+    aws_lc_rs::signature::UnparsedPublicKey::new(&aws_lc_rs::signature::ED25519, key).verify(&signed, sig).ok()?;
     Some(PublicKey::from_blob(key_blob))
 }
 
@@ -469,6 +469,57 @@ jtSG08/aF1EGe4SKTnjnsAQGb0Aw==
         );
         assert!(verify(&SIGNATURE.replace('A', "B"), msg().as_bytes()).is_none());
         assert!(verify("not a signature", msg().as_bytes()).is_none());
+    }
+
+    /// `SIGNATURE` with its bytes changed: the signer's key (32 bytes) starts at 33, the signature's R and S (32 each)
+    /// are the last 64
+    fn changed(change: impl Fn(&mut Vec<u8>)) -> String {
+        let body: String = SIGNATURE.lines().filter(|l| !l.starts_with('-')).collect();
+        let mut blob = omaflake_core::encoding::from_base64(&body).expect("base64");
+        change(&mut blob);
+        let body = omaflake_core::encoding::base64(&blob);
+        format!("-----BEGIN SSH SIGNATURE-----\n{body}\n-----END SSH SIGNATURE-----\n")
+    }
+
+    /// Valid as it is; not with any one bit of the key, of R or of S changed
+    #[test]
+    fn a_changed_bit_is_not_valid() {
+        assert!(verify(&changed(|_| ()), msg().as_bytes()).is_some());
+        let len = {
+            let body: String = SIGNATURE.lines().filter(|l| !l.starts_with('-')).collect();
+            omaflake_core::encoding::from_base64(&body).expect("base64").len()
+        };
+        for at in (33..65).chain(len - 64..len) {
+            for bit in 0..8 {
+                assert!(verify(&changed(|b| b[at] ^= 1 << bit), msg().as_bytes()).is_none(), "byte {at}, bit {bit}");
+            }
+        }
+    }
+
+    /// Another author's key with this signature, and S + L (the same point, but not the one encoding RFC 8032 allows):
+    /// not valid
+    #[test]
+    fn another_key_or_encoding_is_not_valid() {
+        let other =
+            omaflake_core::encoding::from_base64(SHIPPED[0].1.split(' ').nth(1).expect("a key")).expect("base64");
+        assert!(
+            verify(&changed(|b| b[33..65].copy_from_slice(&other[other.len() - 32..])), msg().as_bytes()).is_none()
+        );
+        // L, the order of the base point: 2^252 + 27742317777372353535851937790883648493, little endian
+        const L: [u8; 32] = [
+            0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10,
+        ];
+        let malleable = changed(|b| {
+            let at = b.len() - 32;
+            let mut carry = 0;
+            for (s, l) in b[at..].iter_mut().zip(L) {
+                let sum = u16::from(*s) + u16::from(l) + carry;
+                *s = sum as u8;
+                carry = sum >> 8;
+            }
+        });
+        assert!(verify(&malleable, msg().as_bytes()).is_none());
     }
 
     #[test]

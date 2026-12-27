@@ -21,9 +21,8 @@ omaflake-i18n.workspace = true
 serde_json.workspace = true
 jiff.workspace = true
 libc.workspace = true
-# Only this crate draws a terminal interface (plan B121)
-ratatui = { version = "=0.30.2", default-features = false, features = ["crossterm", "layout-cache"] }
-crossterm = "=0.29.0"
+# Only this crate draws a terminal interface (plan B121); crossterm through it
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm", "layout-cache"] }
 
 [dev-dependencies]
 tempfile.workspace = true

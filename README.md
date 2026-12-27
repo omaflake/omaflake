@@ -6,7 +6,7 @@
 
 Clean NixOS and macOS virtual machines on Mac and Linux – one click away.
 
-**[Download](https://omaflake.app) · [Documentation](https://omaflake.dev) · [Changelog](docs/changelog.md) ·
+**[Download](https://omaflake.app) · [Documentation](https://omaflake.dev) · [Changelog](CHANGELOG.md) ·
 [Catalog](https://github.com/omaflake/catalog) · [crates.io](https://crates.io/crates/omaflake)**
 
 omaflake builds VM images from **recipes** you declare in Nix, and runs disposable **instances**
@@ -23,7 +23,7 @@ Images never change: *reset* throws an instance's state away and starts over fro
 | **macOS** 27 on Apple silicon | NixOS and macOS | menu bar app (or window), `omaf ui`, `omaf` |
 | **Linux** with Nix (or NixOS), x86_64 or aarch64 | NixOS | native app with tray icon, `omaf ui`, `omaf` – [docs/linux.md](docs/linux.md) |
 
-> **Status:** early development – unsigned alpha releases ([changelog](docs/changelog.md)); signing, notarization and
+> **Status:** early development – unsigned alpha releases ([changelog](CHANGELOG.md)); signing, notarization and
 > the first signed release are next (M12). Documentation: [omaflake.dev](https://omaflake.dev); see
 > [docs/spec.md](docs/spec.md) for the design and [docs/plan.md](docs/plan.md) for findings and milestones.
 
@@ -142,7 +142,7 @@ Details: [docs/cli.md](docs/cli.md), [docs/macos-base.md](docs/macos-base.md).
 | [docs/macos-base.md](docs/macos-base.md) | what a macOS base contains and how it is built |
 | [docs/linux-builder.md](docs/linux-builder.md) | building NixOS images on a Mac |
 | [docs/contributing.md](docs/contributing.md) | contributing to omaflake |
-| [docs/changelog.md](docs/changelog.md) | what changed in each release |
+| [CHANGELOG.md](CHANGELOG.md) | what changed in each release |
 | [nix/README.md](nix/README.md) | the image flake, its inputs and your local settings |
 | [qemu/README.md](qemu/README.md) | QEMU build with virglrenderer |
 | [brand/README.md](brand/README.md) | design tokens and the copies of the artwork; the brand kit itself is [omaflake/brand](https://github.com/omaflake/brand) |
@@ -171,6 +171,8 @@ under CC BY-ND 4.0; omaflake's name and brand are not covered by any licence. Th
 the QEMU patches in `qemu/patches/` modify QEMU and are GPL-2.0-or-later like QEMU itself;
 patches taken from try-omarchy are MIT ([qemu/patches/try-omarchy/LICENSE](qemu/patches/try-omarchy/LICENSE)),
 startergo's virglrenderer/libepoxy patches are MIT ([qemu/patches/startergo/NOTICE](qemu/patches/startergo/NOTICE)).
+The icon font of the Linux app is [Lucide](https://lucide.dev)'s, ISC and MIT
+([crates/omaflake-gui/NOTICE](crates/omaflake-gui/NOTICE)). The documentation's text in `docs/` is CC BY 4.0.
 omaflake IDs use BIP-39's English word list (bitcoin/bips, MIT), unchanged in
 [crates/omaflake-core/src/word_list.rs](crates/omaflake-core/src/word_list.rs).
 ANGLE comes from nixpkgs (BSD-3-Clause); see [qemu/README.md](qemu/README.md) for all versions.

@@ -5,7 +5,7 @@
 # (`omaf bridge`, plan B126) uses wl-clipboard or xclip: the wrappers of both programs append them to PATH (one the
 # user has comes first). MIDI (`omaf bridge --midi`, plan B161) loads libasound.so.2 at run time (dlopen, no link
 # dependency): the wrappers of both programs put alsa-lib on LD_LIBRARY_PATH.
-{ lib, rustPlatform, makeWrapper, wayland, libxkbcommon, vulkan-loader, libGL, libx11, libxcursor, libxi
+{ lib, rustPlatform, cmake, makeWrapper, wayland, libxkbcommon, vulkan-loader, libGL, libx11, libxcursor, libxi
 , libxrandr, libxcb, fontconfig, wl-clipboard, xclip, alsa-lib }:
 
 let
@@ -40,7 +40,13 @@ rustPlatform.buildRustPackage {
   # The tests run with `cargo test` in development (some need a data folder, Nix or QEMU)
   doCheck = false;
 
-  nativeBuildInputs = [ makeWrapper ];
+  # cmake builds aws-lc (authors' signatures); there is no CMake project here to configure
+  nativeBuildInputs = [ cmake makeWrapper ];
+  dontUseCmakeConfigure = true;
+  # AWS-LC as its crate brings it, the version the tests run with, not the one of nixpkgs, which its hook asks for
+  preBuild = ''
+    export AWS_LC_SYS_USE_SYSTEM=0
+  '';
 
   postInstall = ''
     install -Dm644 linux/omaflake.desktop $out/share/applications/omaflake.desktop

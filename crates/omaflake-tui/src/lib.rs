@@ -6,8 +6,6 @@
 //!
 //! Texts are the model's English `text`; translating by `key` is OPEN for the TUI.
 
-#![forbid(unsafe_code)]
-
 pub mod app;
 pub mod core;
 pub mod icons;
@@ -21,11 +19,11 @@ use std::io::{self, Write};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event, MouseButton, MouseEventKind};
-use crossterm::execute;
-use crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode};
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
+use ratatui::crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event, MouseButton, MouseEventKind};
+use ratatui::crossterm::execute;
+use ratatui::crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode};
 
 use crate::app::{App, Command, Effect, Msg};
 use crate::core::Connection;
@@ -143,7 +141,7 @@ fn leave(mouse: bool) -> io::Result<()> {
 
 /// Clicks select a row (the list starts on the third line); the wheel moves
 fn mouse(app: &mut App, m: event::MouseEvent) {
-    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     match m.kind {
         MouseEventKind::ScrollDown => app.key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
         MouseEventKind::ScrollUp => app.key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)),

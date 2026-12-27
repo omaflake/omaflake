@@ -14,8 +14,6 @@
 //! exactly as the message would have it. Names the string takes from the scope (`{path}`) become named args with the
 //! literal's span, so they resolve where the macro was called.
 
-#![forbid(unsafe_code)]
-
 use proc_macro::{Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree};
 
 mod key;

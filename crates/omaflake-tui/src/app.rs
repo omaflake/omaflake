@@ -11,10 +11,10 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use omaflake_client::protocol::RpcError;
 use omaflake_client::session::{self, FlowId, News, Notice, Question, Session};
 pub use omaflake_client::views::PageRef;
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use serde_json::{Map, Value, json};
 
 use crate::core::{Core, CoreError};
