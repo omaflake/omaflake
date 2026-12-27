@@ -145,6 +145,7 @@ pub fn live_pid(file: &Path, executable: &str) -> Option<Pid> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Read, Write};
 
     /// A process whose executable was removed while it runs (an update of omaflake.app, plan B221) is still found by its
     /// name
@@ -152,9 +153,27 @@ mod tests {
     fn a_process_whose_executable_is_gone_is_found_by_its_name() {
         let dir = tempfile::tempdir().unwrap();
         let exe = dir.path().join("omaf-runner");
-        std::fs::copy("/bin/sleep", &exe).unwrap();
-        let mut child = std::process::Command::new(&exe).arg("30").spawn().unwrap();
+        std::fs::copy("/bin/cat", &exe).unwrap();
+        // macOS kills a copy of one of its own programs, sooner or later after its start, unless it is signed anew
+        #[cfg(target_os = "macos")]
+        assert!(
+            std::process::Command::new("/usr/bin/codesign")
+                .args(["--force", "--sign", "-"])
+                .arg(&exe)
+                .stderr(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        );
+        let mut child = std::process::Command::new(&exe)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
         let pid = child.id() as Pid;
+        // It runs once it answers: one still starting ends when its file goes
+        child.stdin.as_mut().unwrap().write_all(b"up\n").unwrap();
+        child.stdout.as_mut().unwrap().read_exact(&mut [0u8; 3]).unwrap();
         let file = dir.path().join("runner.pid");
         std::fs::write(&file, pid.to_string()).unwrap();
         assert_eq!(live_pid(&file, "omaf-runner"), Some(pid));
