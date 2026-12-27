@@ -1,9 +1,3 @@
----
-title: Changelog
-nav_order: 10
-permalink: /changelog/
----
-
 # Changelog
 
 What changed in each release of omaflake – the app, the `omaf` CLI and the files they read and write. The format
@@ -26,6 +20,12 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   QEMU's arguments, the agent's protocol. `omaflake-sdk` is now `omaflake-client`: the same
   modules under the new name (`omaflake_client::client`, `omaflake_client::types`, …). Only `CoreIdentity::of`,
   `current` and `at_start` left it, as they read files. Commands, the API, file formats and paths stay as they are.
+- For developers: the crates name their dependencies with open ranges instead of exact versions, so that other programs
+  can build `omaflake-client` in. `crossterm` comes through `ratatui`, the signatures of authors are checked with
+  `aws-lc-rs` instead of `ring`, with the same result, and the Linux app carries Lucide's icon font itself instead of
+  the crate `lucide-icons`: the same icons.
+- The changelog is `CHANGELOG.md` in the repository's root; its page on omaflake.dev keeps its address. The
+  documentation's text is under CC BY 4.0.
 
 ## [0.9.7] – 2026-12-18
 

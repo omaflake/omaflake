@@ -19,8 +19,15 @@ permissions:
   contents: read
 
 jobs:
+  # Which Mac the macOS job takes: the organisation's own if it is online, else GitHub's.
+  mac:
+    uses: falkoss/starterpack/.github/workflows/macos-runner.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
+    secrets:
+      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+
   qemu:
-    runs-on: macos-latest
+    needs: mac
+    runs-on: ${{ fromJSON(needs.mac.outputs.runner) }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

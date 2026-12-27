@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# The documentation site omaflake.dev: docs/ built with Jekyll and published with GitHub Actions on every change of
-# docs/ on main; on a pull request only built. The domain lives in Settings → Pages (no CNAME file). The workflow comes
+# The documentation site omaflake.dev: docs/ and CHANGELOG.md (the page Changelog) built with Jekyll and
+# published with GitHub Actions on every change of them on main; on a pull request only built. The domain lives in Settings → Pages (no CNAME file). The workflow comes
 # from falkoss/starterpack, pinned by commit.
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths: ["docs/**", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "CHANGELOG.md", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["docs/**", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "CHANGELOG.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,9 +22,10 @@ concurrency:
 
 jobs:
   docs:
-    uses: falkoss/starterpack/.github/workflows/pages-jekyll.yml@1e2fad7b6afb0f45f7d62d6a9472c97484ff4585
+    uses: falkoss/starterpack/.github/workflows/pages-jekyll.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
     with:
       source: docs
+      changelog: true
       publish: ${{ github.event_name != 'pull_request' }}
     permissions:
       contents: read

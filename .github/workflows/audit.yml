@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Security advisories for the dependencies as they are locked on main, every week: an advisory published after the
+# Security advisories for the dependencies as they are locked on main, every day: an advisory published after the
 # last push shows here, not only with the next change (CI checks the same on every push).
 name: Audit
 
 on:
   schedule:
-    - cron: "41 4 * * 2"
+    - cron: "41 4 * * *"
   workflow_dispatch:
 
 permissions:

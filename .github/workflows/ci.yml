@@ -2,7 +2,7 @@
 # Every check, on every push to main and every pull request (plan B67). A release checks nothing again: release.yml
 # only asks whether this workflow passed for the tagged commit and takes the app this workflow built from it – so
 # everything a release relies on must be checked here, and a tag never starts this workflow.
-# The licence check (REUSE) and a sign-off (DCO) on every commit of a pull request come from falkoss/starterpack,
+# The licence check (REUSE) and a sign-off (DCO) on every commit come from falkoss/starterpack,
 # pinned by commit. Actions are pinned by commit, with the version as a comment.
 name: CI
 
@@ -60,11 +60,19 @@ jobs:
       - name: One version – crates, guest agent, Info.plist, changelog
         run: python3 scripts/release-version.py
 
+  # Which Mac the macOS job takes: the organisation's own if it is online, else GitHub's.
+  mac:
+    uses: falkoss/starterpack/.github/workflows/macos-runner.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
+    secrets:
+      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+
   macos:
     name: macOS (Rust core, Swift app, the app bundle)
     # The core drives macOS (Keychain, Virtualization through omaf-runner): built and tested on macOS. The macOS 27 SDK
-    # is needed (Package.swift): GitHub's xcode-27 image (preview; macOS 27.0.1, Xcode 27.0 by default)
-    runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
+    # is needed (Package.swift): a Mac of our own has it, of GitHub's only the xcode-27 image (preview; macOS 27.0.1,
+    # Xcode 27.0 by default) – not macos-latest, which macos-runner.yml would name. The variable MACOS_RUNNER overrules.
+    needs: mac
+    runs-on: ${{ vars.MACOS_RUNNER || (contains(needs.mac.outputs.runner, 'self-hosted') && fromJSON(needs.mac.outputs.runner)) || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +86,7 @@ jobs:
             echo "::error::macOS SDK $sdk – omaflake needs the macOS 27 SDK (Xcode 27). Use the xcode-27 image or set the repository variable MACOS_RUNNER to a runner with Xcode 27."
             exit 1
           fi
+      - uses: falkoss/starterpack/.github/actions/rustup@ecd773ca4e2203c50e1a99ce29de24acbc12ec79 # where a Mac of our own has none
       - name: Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install
       - name: Format
@@ -132,6 +141,12 @@ jobs:
         run: rustup toolchain install
       - name: Test (Linux host code paths)
         run: cargo test --locked
+      # What Cargo.toml promises (rust-version): nixpkgs' rustc, which builds the Nix packages
+      - name: The oldest Rust, 1.98
+        run: |
+          rustup toolchain install 1.98.1 --profile minimal
+          cargo +1.98.1 check --locked --workspace
+          cargo +1.98.1 check --locked --manifest-path nix/agent/Cargo.toml
       # The guest agent is its own workspace; its tests also run in the image build's checkPhase, where a failing
       # test breaks every NixOS image (plan B172) – caught here first
       - name: Guest agent – clippy and test
@@ -195,7 +210,7 @@ jobs:
         with:
           command: check
           manifest-path: nix/agent/Cargo.toml
-      # Exact versions at least 14 days old (CLAUDE.md, falkOSS starterpack); only where the dependencies changed –
+      # Locked versions at least 14 days old (CLAUDE.md, falkOSS starterpack); only where the dependencies changed –
       # an unchanged lock file has passed before
       - name: Age of new dependencies
         run: |
@@ -207,6 +222,6 @@ jobs:
           fi
 
   licences:
-    uses: falkoss/starterpack/.github/workflows/reuse.yml@1e2fad7b6afb0f45f7d62d6a9472c97484ff4585
+    uses: falkoss/starterpack/.github/workflows/reuse.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
   sign-off:
-    uses: falkoss/starterpack/.github/workflows/dco.yml@1e2fad7b6afb0f45f7d62d6a9472c97484ff4585
+    uses: falkoss/starterpack/.github/workflows/dco.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79

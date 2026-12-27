@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # One version everywhere: the workspace's crates (and the versions they name each other with), the guest agent,
 # the app's Info.plist. CI runs it on every push; a release runs it with its tag, which must name that version and have
-# its section in docs/changelog.md – the section's text is printed to --notes=<file> as the release's notes.
+# its section in CHANGELOG.md – the section's text is printed to --notes=<file> as the release's notes.
 #   scripts/release-version.py [--tag=v<version>] [--notes=<file>]
 # Prints the version. Exit status 1 with what differs.
 import plistlib
@@ -20,7 +20,7 @@ def option(name):
 
 def changelog_section(version):
     """The text under `## [<version>]` up to the next release's heading; None without that heading"""
-    lines = (ROOT / "docs/changelog.md").read_text(encoding="utf-8").splitlines()
+    lines = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()
     start = next((i for i, line in enumerate(lines) if line.startswith(f"## [{version}]")), None)
     if start is None:
         return None
@@ -51,7 +51,7 @@ def main():
             problems.append(f"the tag is {tag}, the code is {version}")
         notes = changelog_section(version)
         if not notes:
-            problems.append(f"docs/changelog.md has no section [{version}] (or it is empty)")
+            problems.append(f"CHANGELOG.md has no section [{version}] (or it is empty)")
         elif (out := option("notes")) is not None:
             Path(out).write_text(notes + "\n", encoding="utf-8")
 

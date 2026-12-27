@@ -10,8 +10,10 @@
 # Secrets (M12, in the environment `release`): DEVELOPER_ID_P12 (base64), DEVELOPER_ID_P12_PASSWORD, SIGN_IDENTITY
 # ("Developer ID Application: …"), TEAM_ID, NOTARY_KEY_P8 (base64), NOTARY_KEY_ID, NOTARY_ISSUER_ID. Without them: an
 # unsigned draft, marked as such.
-# Environments: `crates-io` (crates.io's trusted publisher names this workflow, release.yml, and it) and `release`;
-# an approval there is the maintainer's. By hand (workflow_dispatch) only from a tag: repeats what is not done yet.
+# Environments: `release` with a reviewer – the one approval of a release, which the app waits for, and everything after
+# it – and `crates-io` (crates.io's trusted publisher names this workflow, release.yml, and it), which asks nobody.
+# The crates come after the app, so that nothing is public before the approval. By hand (workflow_dispatch) only from a
+# tag: repeats what is not done yet.
 name: Release
 
 on:
@@ -63,6 +65,15 @@ jobs:
           path: notes.md
           retention-days: 7
           if-no-files-found: error
+      # GitHub makes a missing environment by itself, without reviewers: nobody would then be asked.
+      - name: The environment `release` has a reviewer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/release" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length') || reviewers=0
+          [ "$reviewers" -gt 0 ] 2>/dev/null \
+            || { echo "::error::the environment release is missing or has no required reviewers (Settings → Environments)"; exit 1; }
       # CI's run for this commit (a push to main, or started by hand for it): passed – go on; still running – wait;
       # failed, cancelled or none – no release. The newest run counts.
       - name: CI passed for this commit
@@ -97,7 +108,7 @@ jobs:
   # so the job can be repeated. Not built again (--no-verify): CI built, tested and packed exactly these sources.
   crates:
     name: Crates on crates.io
-    needs: gate
+    needs: [gate, app] # the approval is the app's
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: crates-io
@@ -122,6 +133,8 @@ jobs:
   app:
     name: The app – a draft release
     needs: gate
+    # Never a Mac of our own: the certificate goes into a keychain, and the user's list of keychains is changed
+    # (CLAUDE.md, "Deviations from falkOSS practices")
     runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 90
     environment: release
