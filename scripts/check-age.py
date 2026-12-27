@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 import tomllib
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -34,9 +35,15 @@ HEADERS = {"User-Agent": "omaflake check-age (https://github.com/omaflake/omafla
 
 
 def get(url):
-    time.sleep(1)
-    with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS)) as response:
-        return json.load(response)
+    # Too many requests (429): wait longer and try again, a few times.
+    for attempt in range(6):
+        time.sleep(1 if attempt == 0 else 30 * attempt)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS)) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code != 429 or attempt == 5:
+                raise
 
 
 def date(text):
