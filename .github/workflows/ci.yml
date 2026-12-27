@@ -113,7 +113,8 @@ jobs:
       - name: App bundle (ad hoc)
         run: |
           scripts/bundle-app.sh
-          tar -C build -cf build/omaflake-app.tar omaflake.app
+          # An archive names the owner of its files, and on a Mac of our own that is a person.
+          tar --uid 0 --gid 0 --uname "" --gname "" -C build -cf build/omaflake-app.tar omaflake.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: omaflake-app
