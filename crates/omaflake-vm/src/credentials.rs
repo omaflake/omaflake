@@ -132,15 +132,17 @@ impl Credentials {
             s.default_credential = Some(c.id.clone());
         }
         s.credentials = Some(all);
-        s.save(&self.paths)?;
-        let place = match change.password.as_deref() {
-            Some(p) if !p.is_empty() => self.tokens.set_account(&Self::account(&c.id), &Self::label(&c), Some(p))?,
-            _ => None,
-        };
+        // The password first: without one there is no credential
+        let account = Self::account(&c.id);
+        let place = self.tokens.set_account(&account, &Self::label(&c), change.password.as_deref())?;
+        if let Err(e) = s.save(&self.paths) {
+            let _ = self.tokens.set_account(&account, "", None);
+            return Err(e);
+        }
         Ok((c, place))
     }
 
-    /// Changes a credential; a new password replaces the stored one, "" removes it
+    /// Changes a credential; a new password replaces the stored one. When that cannot be stored, nothing changes.
     pub fn update(&self, id: &str, change: CredentialChange) -> Result<(Credential, Option<TokenPlace>)> {
         let mut s = Settings::load(&self.paths);
         let mut all = s.credentials.clone().unwrap_or_default();
@@ -159,16 +161,16 @@ impl Credentials {
         Self::apply(&mut all[i], &change)?;
         let c = all[i].clone();
         s.credentials = Some(all);
-        s.save(&self.paths)?;
         let place = match change.password.as_deref() {
             Some("") => return Err(vm_err!("A credential's password cannot be removed – only changed")),
             Some(p) => self.tokens.set_account(&Self::account(id), &Self::label(&c), Some(p))?,
             None => None,
         };
+        s.save(&self.paths)?;
         Ok((c, place))
     }
 
-    /// Removes a credential and its password; images built with it keep its name in their image.json
+    /// Removes a credential and its password – neither while the password cannot be removed; images built with it keep its name in their image.json
     pub fn remove(&self, id: &str) -> Result<Credential> {
         let mut s = Settings::load(&self.paths);
         let mut all = s.credentials.clone().unwrap_or_default();
@@ -181,8 +183,8 @@ impl Credentials {
             s.default_credential = all.first().map(|c| c.id.clone());
         }
         s.credentials = (!all.is_empty()).then_some(all);
+        self.tokens.set_account(&Self::account(id), &Self::label(&c), None)?;
         s.save(&self.paths)?;
-        let _ = self.tokens.set_account(&Self::account(id), &Self::label(&c), None);
         Ok(c)
     }
 
@@ -474,10 +476,18 @@ mod tests {
     use super::*;
     use crate::source_tokens::{SecretStore, StoreError, TokenFile};
     use std::collections::HashMap;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
     #[derive(Clone, Default)]
-    struct Fake(Arc<Mutex<HashMap<String, String>>>);
+    struct Fake(Arc<Mutex<HashMap<String, String>>>, Arc<AtomicBool>);
+
+    impl Fake {
+        /// What a locked keyring says
+        fn unlocked(&self) -> std::result::Result<(), StoreError> {
+            if self.1.load(Ordering::Relaxed) { Err(StoreError::Locked) } else { Ok(()) }
+        }
+    }
 
     impl SecretStore for Fake {
         fn place(&self) -> TokenPlace {
@@ -490,10 +500,12 @@ mod tests {
             Ok(self.0.lock().unwrap().contains_key(account))
         }
         fn set(&self, account: &str, _: &str, token: &str) -> std::result::Result<(), StoreError> {
+            self.unlocked()?;
             self.0.lock().unwrap().insert(account.into(), token.into());
             Ok(())
         }
         fn delete(&self, account: &str) -> std::result::Result<(), StoreError> {
+            self.unlocked()?;
             self.0.lock().unwrap().remove(account);
             Ok(())
         }
@@ -515,6 +527,24 @@ mod tests {
             password: password.map(str::to_string),
             ..Default::default()
         }
+    }
+
+    /// While the keyring is locked nothing is half done, and the same goes through once it is open
+    #[test]
+    fn a_locked_keyring_changes_nothing() {
+        let (_t, c, fake) = setup();
+        let (work, _) = c.add(change("Work", "alex", Some("old"))).unwrap();
+        fake.1.store(true, Ordering::Relaxed);
+        assert!(c.add(change("Private", "al", Some("pw"))).is_err());
+        assert!(c.update(&work.id, change("Job", "alex", Some("new"))).is_err());
+        assert!(c.remove(&work.id).unwrap_err().message().starts_with("Not removed"));
+        assert_eq!(c.list().iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Work"]);
+        assert_eq!(c.password(&work.id).unwrap().as_deref(), Some("old"));
+        fake.1.store(false, Ordering::Relaxed);
+        c.update(&work.id, change("Job", "alex", Some("new"))).unwrap();
+        assert_eq!(c.password(&work.id).unwrap().as_deref(), Some("new"));
+        c.remove(&work.id).unwrap();
+        assert!(c.list().is_empty() && fake.0.lock().unwrap().is_empty());
     }
 
     #[test]

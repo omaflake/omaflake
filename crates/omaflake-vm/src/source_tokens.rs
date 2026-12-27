@@ -70,6 +70,18 @@ fn locked() -> Error {
     }
 }
 
+/// The same about one that was to be removed: it is still there
+fn not_removed() -> Error {
+    if cfg!(target_os = "macos") {
+        vm_err!(
+            codes::PREREQUISITE,
+            "Not removed – the Keychain is locked, or omaflake may not change its item. Unlock it or allow it in the dialog, then try again"
+        )
+    } else {
+        vm_err!(codes::PREREQUISITE, "Not removed – the keyring is locked. Unlock it, then try again")
+    }
+}
+
 /// A system store for secrets – the Keychain or the Secret Service (a fake in tests)
 pub trait SecretStore {
     /// Where a token stored here is
@@ -203,8 +215,7 @@ impl Tokens {
         self.has_account(&source.id())
     }
 
-    /// Stores the token (None or "" removes it) and says where it went (None: removed). An older one goes from both
-    /// places first, so a token is never in the keyring and the file at once.
+    /// Stores the token (None or "" removes it) and says where it went (None: removed), see `set_account`
     pub fn set(&self, token: Option<&str>, source: &RecipeSource) -> Result<Option<TokenPlace>> {
         self.set_account(&source.id(), &format!("omaflake recipe source {}", source.display_name()), token)
     }
@@ -230,23 +241,42 @@ impl Tokens {
         matches!(self.store.has(account), Ok(true)) || self.file.as_ref().is_some_and(|f| f.has(account))
     }
 
-    /// Stores a secret under `account` (None or "" removes it), see `set`
+    /// Stores a secret under `account` (None or "" removes it: an error means it is still there). An older one is
+    /// replaced where the new one goes and removed from the other place only once that one is kept – when storing fails,
+    /// the old one still counts.
     pub fn set_account(&self, account: &str, label: &str, token: Option<&str>) -> Result<Option<TokenPlace>> {
-        let account = account.to_string();
-        let _ = self.store.delete(&account);
-        if let Some(file) = &self.file {
-            file.delete(&account)?;
-        }
-        let Some(token) = token.filter(|t| !t.is_empty()) else { return Ok(None) };
-        let label = label.to_string();
-        match self.store.set(&account, &label, token) {
-            Ok(()) => Ok(Some(self.store.place())),
+        let Some(token) = token.filter(|t| !t.is_empty()) else {
+            self.delete_kept(account)?;
+            if let Some(file) = &self.file {
+                file.delete(account)?;
+            }
+            return Ok(None);
+        };
+        match self.store.set(account, label, token) {
+            Ok(()) => {
+                if let Some(file) = &self.file {
+                    file.delete(account)?;
+                }
+                Ok(Some(self.store.place()))
+            }
             Err(StoreError::Locked) => Err(vm_err!("The keyring was not unlocked – the token was not stored")),
             Err(StoreError::Failed(e)) => Err(e),
-            Err(StoreError::Unavailable) => match &self.file {
-                Some(file) => file.set(&account, token).map(|()| Some(TokenPlace::File(file.path.clone()))),
-                None => Err(Error::unsupported("Storing a token (no keychain)")),
-            },
+            Err(StoreError::Unavailable) => {
+                let file = self.file.as_ref().ok_or_else(|| Error::unsupported("Storing a token (no keychain)"))?;
+                file.set(account, token)?;
+                // One in the store would be read before the file's
+                self.delete_kept(account)?;
+                Ok(Some(TokenPlace::File(file.path.clone())))
+            }
+        }
+    }
+
+    /// Removes the store's secret; without a store there is none
+    fn delete_kept(&self, account: &str) -> Result<()> {
+        match self.store.delete(account) {
+            Ok(()) | Err(StoreError::Unavailable) => Ok(()),
+            Err(StoreError::Locked) => Err(not_removed()),
+            Err(StoreError::Failed(e)) => Err(e),
         }
     }
 }
@@ -357,25 +387,25 @@ mod keychain {
     /// errSecUserCanceled, errSecAuthFailed, errSecInteractionNotAllowed (over SSH), errSecInteractionRequired
     const REFUSED: [i32; 4] = [-128, -25293, -25308, -25315];
 
-    /// Why an item was not read; None: there is no such item
-    fn not_read(code: i32) -> Option<StoreError> {
+    /// Why an item was not read or removed; None: there is no such item
+    fn refusal(code: i32) -> Option<StoreError> {
         match code {
             NOT_FOUND => None,
             code if NO_KEYCHAIN.contains(&code) => Some(StoreError::Unavailable),
             code if REFUSED.contains(&code) => Some(StoreError::Locked),
-            code => Some(StoreError::Failed(vm_err!("Cannot read the Keychain ({})", code))),
+            code => Some(StoreError::Failed(vm_err!("The Keychain answered with an error ({})", code))),
         }
     }
 
     #[cfg(test)]
     #[test]
     fn a_locked_keychain_is_not_an_empty_one() {
-        assert!(not_read(-25300).is_none());
-        assert!(matches!(not_read(-25307), Some(StoreError::Unavailable)));
+        assert!(refusal(-25300).is_none());
+        assert!(matches!(refusal(-25307), Some(StoreError::Unavailable)));
         for code in REFUSED {
-            assert!(matches!(not_read(code), Some(StoreError::Locked)), "{code}");
+            assert!(matches!(refusal(code), Some(StoreError::Locked)), "{code}");
         }
-        assert!(matches!(not_read(-50), Some(StoreError::Failed(e)) if e.message().contains("-50")));
+        assert!(matches!(refusal(-50), Some(StoreError::Failed(e)) if e.message().contains("-50")));
     }
 
     impl SecretStore for Keychain {
@@ -389,7 +419,7 @@ mod keychain {
             });
             match read {
                 Ok(data) => Ok(String::from_utf8(data).ok()),
-                Err(e) => not_read(e.code()).map_or(Ok(None), Err),
+                Err(e) => refusal(e.code()).map_or(Ok(None), Err),
             }
         }
 
@@ -406,18 +436,27 @@ mod keychain {
         }
 
         fn set(&self, account: &str, label: &str, token: &str) -> Result<(), StoreError> {
-            use security_framework::passwords::{PasswordOptions, set_generic_password_options};
-            let mut options = PasswordOptions::new_generic_password(SourceTokens::SERVICE, account);
-            options.set_label(label);
-            set_generic_password_options(token.as_bytes(), options)
-                .map_err(|e| StoreError::Failed(vm_err!("Cannot store the token in the Keychain ({})", e.code())))
+            use security_framework::item::{ItemClass, ItemSearchOptions, ItemUpdateOptions, update_item};
+            super::keychain_wait::watch(|| {
+                security_framework::passwords::set_generic_password(SourceTokens::SERVICE, account, token.as_bytes())
+            })
+            .map_err(|e| match refusal(e.code()) {
+                Some(StoreError::Locked) => StoreError::Locked,
+                _ => StoreError::Failed(vm_err!("Cannot store the token in the Keychain ({})", e.code())),
+            })?;
+            // Its name in Keychain Access, apart: with the password it would be what an older item is looked for by, and
+            // one that had another name would not be found. The password is stored whatever comes of it.
+            let mut item = ItemSearchOptions::new();
+            item.class(ItemClass::generic_password()).service(SourceTokens::SERVICE).account(account);
+            let _ = update_item(&item, ItemUpdateOptions::new().set_label(label));
+            Ok(())
         }
 
         fn delete(&self, account: &str) -> Result<(), StoreError> {
-            let _ = super::keychain_wait::watch(|| {
+            super::keychain_wait::watch(|| {
                 security_framework::passwords::delete_generic_password(SourceTokens::SERVICE, account)
-            });
-            Ok(())
+            })
+            .or_else(|e| refusal(e.code()).map_or(Ok(()), Err))
         }
     }
 }
@@ -512,7 +551,11 @@ mod secret_service_store {
 
         fn delete(&self, account: &str) -> Result<(), StoreError> {
             let item = attributes(account);
-            run(READ, move |secrets| secrets.delete(&item))
+            // May ask to unlock it, as storing does
+            match run(WRITE, move |secrets| secrets.delete(&item)) {
+                Err(StoreError::Unavailable) if matches!(self.has(account), Ok(true)) => Err(StoreError::Locked),
+                done => done,
+            }
         }
     }
 
@@ -582,6 +625,9 @@ mod tests {
         }
         fn delete(&self, account: &str) -> std::result::Result<(), StoreError> {
             self.up()?;
+            if self.locked && self.items.borrow().contains_key(account) {
+                return Err(StoreError::Locked);
+            }
             self.items.borrow_mut().remove(account);
             Ok(())
         }
@@ -669,6 +715,37 @@ mod tests {
         // One in the file is read all the same
         t.file.as_ref().unwrap().set(&kept.id(), "ghp_file").unwrap();
         assert_eq!(t.token(&kept).unwrap().as_deref(), Some("ghp_file"));
+    }
+
+    /// "Removed" is said only of what is gone; once unlocked, it goes
+    #[test]
+    fn a_locked_keyring_keeps_what_was_to_be_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = source();
+        let items = || RefCell::new(HashMap::from([(source().id(), (String::new(), "ghp_x".to_string()))]));
+        let locked = std::rc::Rc::new(Fake { locked: true, items: items(), ..Fake::new(true) });
+        let error = tokens(&locked, dir.path()).set(None, &s).unwrap_err();
+        assert!(error.message().starts_with("Not removed") && error.message().contains("try again"), "{error}");
+        assert!(tokens(&locked, dir.path()).has(&s));
+        // What is not there needs no unlocking
+        let other = RecipeSource::parse("https://github.com/someone/more", true).unwrap();
+        tokens(&locked, dir.path()).set(None, &other).unwrap();
+        let open = std::rc::Rc::new(Fake { items: items(), ..Fake::new(true) });
+        let t = tokens(&open, dir.path());
+        t.set(None, &s).unwrap();
+        assert!(!t.has(&s));
+    }
+
+    /// The old one counts until the new one is kept
+    #[test]
+    fn a_token_that_is_not_stored_leaves_the_old_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = source();
+        tokens(&std::rc::Rc::new(Fake::new(false)), dir.path()).set(Some("old"), &s).unwrap();
+        let locked = std::rc::Rc::new(Fake { locked: true, ..Fake::new(true) });
+        let t = tokens(&locked, dir.path());
+        assert!(t.set(Some("new"), &s).is_err());
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("old"));
     }
 
     /// A token moves out of the file once the keyring is there (stored again)

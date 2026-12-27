@@ -390,7 +390,7 @@ Params and results in short; the types are those of §4.
 | `credentials.list` | – | `[{id, name, user?, fullName?, email?, hasPassword, isDefault}]` (plan B137; a password never leaves the keychain/keyring) |
 | `credentials.add` | `name, user, password, fullName?, email?` | `{credential, note?}` – every credential has a user and a password (plan B138, B139); the first one becomes the default; `note` says when the password went to a file (no keyring) |
 | `credentials.update` | `id`, any of `name, user, fullName, email, password` (`""` clears a value; a password can be changed, not removed) | `{credential, note?}` – while images use it only `name` and `password` may change, while a macOS base uses it only `name` (`in-use` otherwise) |
-| `credentials.remove` | `id` | `null` – its password goes too; refused while images or a macOS base use it (`in-use`); another one becomes the default |
+| `credentials.remove` | `id` | `null` – its password goes too (`prerequisite` while the keychain/keyring is locked: nothing is removed); refused while images or a macOS base use it (`in-use`); another one becomes the default |
 | `credentials.copyPassword` | `id` | `null` – asks the owner first (macOS: Touch ID or the login password, LocalAuthentication), copies the password to the clipboard and clears it after 90 s; refused when not confirmed (plan B138) |
 | `locales.list` | – | `[{id, name, locale, timeZone, keyboards, isDefault, images}]` (plan B141) – where a guest lives: one language and region, one time zone, one to three keyboards (the first the default); kept in config.json, never in a catalog |
 | `locales.add` | `name, locale, timeZone, keyboards` | `{id}` – the first one becomes the default; names are unique (any case, `exists`); one to three keyboards, none twice |
@@ -490,7 +490,7 @@ values (plan B141). A recipe whose modules or key binding sets are not here is r
 | `sources.list` | – | `[Source]` |
 | `sources.add` | `input, private?, token?, branch?, first?` | `{source, note}` – checked before it is kept (`exists` when it is a source already); a private repository needs `token`, which goes to the system keychain, never into a file |
 | `catalog.init` | `folder, author, name?, from?` | `{source, note}` (plan B216) – a catalog of one's own: the official catalog's template (`template/` with its `tools/catalog.py`, `capabilities.toml`, `tags.toml`; `from` another catalog's `owner/repo[@branch]` or a checkout) copied into `folder` (absolute, new or empty – `exists` otherwise) with `author` in it, then added as the first source (as `sources.add {input: folder, first: true}`) |
-| `sources.remove` | `id` | `null` (its token leaves the keychain) |
+| `sources.remove` | `id` | `null` (its token leaves the keychain; `prerequisite` while that is locked: nothing is removed) |
 | `sources.setEnabled` | `id, enabled` | `[Source]` |
 | `sources.move` | `id, up` | `[Source]` |
 | `sources.check` | – | `{results: {sourceId: {ok, note}}}` |

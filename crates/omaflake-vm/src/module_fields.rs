@@ -14,13 +14,13 @@ use crate::cancellation::Cancellation;
 use crate::file_format::{FormatFiles, write_atomic};
 use crate::shell::{RunOptions, Shell};
 use crate::source_tokens::Tokens;
-use omaflake_core::error::Result;
+use omaflake_core::error::{Error, Result};
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::module_fields::{
     RunnerTokens, SETUP_ARGUMENT, SetupState, account, command_name, copy_line, guest_file_name, remote_line,
     runner_rows, runners_input,
 };
-use omaflake_core::types::{FieldType, FieldWhen, ModuleFieldsDto, VmModuleDto};
+use omaflake_core::types::{FieldType, FieldWhen, ModuleFieldDto, ModuleFieldsDto, VmModuleDto};
 use omaflake_core::{codes, vm_err};
 
 /// How long the guest may take to answer SSH after a start
@@ -95,18 +95,32 @@ pub fn runner_orgs(instance_dir: &Path) -> Vec<String> {
     orgs
 }
 
-/// Deletes the VM's secrets in the Keychain or Secret Service (when the VM is removed); setup.json goes with its folder
-pub fn forget_vm(vm: &InstanceConfig, instance_dir: &Path, tokens: &Tokens) {
-    let state = SetupState::read(instance_dir);
-    for (module, m) in &state.modules {
-        for name in &m.secrets {
-            let _ = tokens.set_account(&account(vm, module, name), "", None);
+/// Deletes the VM's secrets in the Keychain or Secret Service (when the VM is removed); setup.json goes with its folder.
+/// At the first that cannot be deleted it ends with an error, and setup.json names those still there for the next try.
+pub fn forget_vm(vm: &InstanceConfig, instance_dir: &Path, tokens: &Tokens) -> Result<()> {
+    let mut state = SetupState::read(instance_dir);
+    let mut done = Ok(());
+    let mut some = false;
+    'all: for (module, m) in &mut state.modules {
+        while let Some(name) = m.secrets.last().cloned() {
+            if let Err(e) = tokens.set_account(&account(vm, module, &name), "", None) {
+                done = Err(e);
+                break 'all;
+            }
+            m.secrets.pop();
+            m.new_secrets.retain(|s| s != &name);
+            some = true;
         }
     }
+    if some {
+        state.write(instance_dir)?;
+    }
+    done
 }
 
 /// Stores values for the VM (checked with `check_values`): a plain value in setup.json, a secret in the store. A value
-/// given replaces the one there; `clear` names fields to empty (back to their default).
+/// given replaces the one there; `clear` names fields to empty (back to their default). Once the store refuses, it is
+/// not asked again: the error names the secrets that are as they were, all the rest is saved.
 pub fn store_values(
     vm: &InstanceConfig,
     instance_dir: &Path,
@@ -116,6 +130,8 @@ pub fn store_values(
     tokens: &Tokens,
 ) -> Result<()> {
     let mut state = SetupState::read(instance_dir);
+    let mut refused: Option<Error> = None;
+    let mut unchanged: Vec<String> = Vec::new();
     for m in modules {
         let given = values.get(&m.reference);
         let cleared = clear.get(&m.reference);
@@ -123,15 +139,24 @@ pub fn store_values(
             continue;
         }
         let st = state.modules.entry(m.reference.clone()).or_default();
+        let mut keep = |f: &ModuleFieldDto, secret: Option<&str>| {
+            if refused.is_none() {
+                refused = tokens
+                    .set_account(&account(vm, &m.reference, &f.name), &label(vm, &m.reference, &f.name), secret)
+                    .err();
+            }
+            if refused.is_some() {
+                unchanged.push(format!("{} – {}", m.title, f.title));
+            }
+            refused.is_none()
+        };
         for f in m.fields.iter().filter(|f| f.when != FieldWhen::Build) {
             if let Some(v) = given.and_then(|g| g.get(&f.name)) {
                 if f.kind == FieldType::Secret {
                     let secret = v.as_str().unwrap_or_default();
-                    tokens.set_account(
-                        &account(vm, &m.reference, &f.name),
-                        &label(vm, &m.reference, &f.name),
-                        Some(secret),
-                    )?;
+                    if !keep(f, Some(secret)) {
+                        continue;
+                    }
                     if !st.secrets.contains(&f.name) {
                         st.secrets.push(f.name.clone());
                     }
@@ -143,7 +168,9 @@ pub fn store_values(
                 }
             } else if cleared.is_some_and(|c| c.contains(&f.name)) {
                 if f.kind == FieldType::Secret {
-                    let _ = tokens.set_account(&account(vm, &m.reference, &f.name), "", None);
+                    if !keep(f, None) {
+                        continue;
+                    }
                     st.secrets.retain(|s| s != &f.name);
                     st.new_secrets.retain(|s| s != &f.name);
                 } else {
@@ -152,7 +179,16 @@ pub fn store_values(
             }
         }
     }
-    state.write(instance_dir)
+    state.write(instance_dir)?;
+    match refused {
+        Some(e) => Err(vm_err!("{} Not changed: {}. Everything else is saved.", sentence(&e), unchanged.join(", "))),
+        None => Ok(()),
+    }
+}
+
+fn sentence(e: &Error) -> String {
+    let text = e.message();
+    if text.ends_with('.') { text.to_string() } else { format!("{text}.") }
 }
 
 // MARK: Handing them over
@@ -201,7 +237,7 @@ pub fn apply(
     let mut input = serde_json::Map::new();
     for f in &module.fields {
         let value = match f.kind {
-            FieldType::Secret if st.secrets.contains(&f.name) => {
+            FieldType::Secret if st.has_secret(f) => {
                 tokens.get_account(&account(vm, &module.reference, &f.name))?.map(Value::String)
             }
             FieldType::Secret => None,
@@ -262,8 +298,11 @@ pub fn apply(
     st.new_secrets.clear();
     for f in module.fields.iter().filter(|f| f.kind == FieldType::Secret && !f.keep) {
         if st.secrets.contains(&f.name) {
-            let _ = tokens.set_account(&account(vm, &module.reference, &f.name), "", None);
-            st.secrets.retain(|s| s != &f.name);
+            // The guest has it already: one that cannot be removed now stays named here, and goes the next time
+            match tokens.set_account(&account(vm, &module.reference, &f.name), "", None) {
+                Ok(_) => st.secrets.retain(|s| s != &f.name),
+                Err(e) => log(&format!("{} – {}: {e}", module.title, f.title)),
+            }
         }
     }
     state.write(instance_dir)
@@ -272,8 +311,11 @@ pub fn apply(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::source_tokens::StoreError;
     use omaflake_core::module_fields::{ModuleField, SetupState, account};
     use serde_json::json;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
 
     fn runner() -> Vec<ModuleFieldsDto> {
         let fields = json!([
@@ -289,6 +331,97 @@ mod tests {
             command: Some("github-runner-setup".into()),
             fields: fields.iter().map(ModuleField::dto).collect(),
         }]
+    }
+
+    /// A keyring that can be locked
+    #[derive(Clone, Default)]
+    struct Keyring {
+        items: Arc<Mutex<BTreeMap<String, String>>>,
+        locked: Arc<AtomicBool>,
+        asked: Arc<AtomicUsize>,
+    }
+    impl Keyring {
+        fn unlocked(&self) -> std::result::Result<std::sync::MutexGuard<'_, BTreeMap<String, String>>, StoreError> {
+            self.asked.fetch_add(1, Ordering::Relaxed);
+            if self.locked.load(Ordering::Relaxed) { Err(StoreError::Locked) } else { Ok(self.items.lock().unwrap()) }
+        }
+    }
+    impl crate::source_tokens::SecretStore for Keyring {
+        fn place(&self) -> crate::source_tokens::TokenPlace {
+            crate::source_tokens::TokenPlace::Keyring
+        }
+        fn get(&self, a: &str) -> std::result::Result<Option<String>, StoreError> {
+            Ok(self.unlocked()?.get(a).cloned())
+        }
+        fn has(&self, a: &str) -> std::result::Result<bool, StoreError> {
+            Ok(self.items.lock().unwrap().contains_key(a))
+        }
+        fn set(&self, a: &str, _: &str, t: &str) -> std::result::Result<(), StoreError> {
+            self.unlocked()?.insert(a.into(), t.into());
+            Ok(())
+        }
+        fn delete(&self, a: &str) -> std::result::Result<(), StoreError> {
+            self.unlocked()?.remove(a);
+            Ok(())
+        }
+    }
+
+    /// What is stored or removed is saved, what is not is named, and the next try does the rest
+    #[test]
+    fn a_locked_keyring_says_what_is_unchanged() {
+        let dir = tempfile::tempdir().unwrap();
+        let keyring = Keyring::default();
+        let tokens = Tokens { store: Box::new(keyring.clone()), file: None };
+        let d: omaflake_core::recipes::RecipeDefaults = serde_json::from_str(r#"{"systems":["aarch64-linux"],"cpus":2,"memory_gb":4,"disk_gb":40,"network":"shared","share":false,"ephemeral":false}"#).unwrap();
+        let vm = InstanceConfig::new("r", "f", "i", "/i", "aarch64-linux", &d, 2222, omaflake_core::time::now());
+        let fields: Vec<ModuleField> = serde_json::from_value(json!([
+            {"name": "url", "type": "text", "when": "always", "title": "URL"},
+            {"name": "a", "type": "secret", "when": "always", "title": "A"},
+            {"name": "b", "type": "secret", "when": "always", "title": "B"}
+        ]))
+        .unwrap();
+        let mut modules = runner();
+        modules[0].fields = fields.iter().map(ModuleField::dto).collect();
+        let module = modules[0].reference.clone();
+        let store = |values: Value, clear: &[&str]| {
+            let values = BTreeMap::from([(module.clone(), serde_json::from_value(values).unwrap())]);
+            let clear = BTreeMap::from([(module.clone(), clear.iter().map(|c| c.to_string()).collect())]);
+            store_values(&vm, dir.path(), &modules, &values, &clear, &tokens)
+        };
+        let state = || SetupState::read(dir.path()).modules[&module].clone();
+        store(json!({"a": "1", "b": "2"}), &[]).unwrap();
+        keyring.locked.store(true, Ordering::Relaxed);
+        keyring.asked.store(0, Ordering::Relaxed);
+        let error = store(json!({"url": "https://x", "b": "3"}), &["a"]).unwrap_err();
+        assert!(error.message().contains("Not changed: Runner – A, Runner – B."), "{error}");
+        assert_eq!(keyring.asked.load(Ordering::Relaxed), 1, "the user is asked to unlock it once");
+        assert_eq!(state().values["url"], json!("https://x"));
+        assert_eq!(state().secrets, ["a", "b"]);
+        // Removing the VM: refused, and nothing is forgotten that is still there
+        assert!(forget_vm(&vm, dir.path(), &tokens).is_err());
+        assert_eq!(state().secrets, ["a", "b"]);
+        keyring.locked.store(false, Ordering::Relaxed);
+        store(json!({"b": "3"}), &["a"]).unwrap();
+        assert_eq!(state().secrets, ["b"]);
+        assert_eq!(keyring.items.lock().unwrap().values().collect::<Vec<_>>(), ["3"]);
+        forget_vm(&vm, dir.path(), &tokens).unwrap();
+        assert!(keyring.items.lock().unwrap().is_empty() && state().secrets.is_empty());
+    }
+
+    /// A secret handed over and not to be kept, which could not be removed, is not handed over again
+    #[test]
+    fn a_used_secret_does_not_count() {
+        let modules = runner();
+        let token = modules[0].fields.iter().find(|f| f.name == "token").unwrap();
+        let mut st = omaflake_core::module_fields::ModuleState {
+            secrets: vec!["token".into()],
+            new_secrets: vec!["token".into()],
+            ..Default::default()
+        };
+        assert!(!token.keep && st.has_secret(token));
+        st.new_secrets.clear();
+        assert!(!st.has_secret(token));
+        assert_eq!(omaflake_core::module_fields::missing(&modules[0].fields[1..2], &st), ["token"]);
     }
 
     /// No system store: everything goes to the token file in the test's folder
@@ -364,7 +497,7 @@ mod tests {
         SetupState::forget_applied(dir.path()).unwrap();
         assert!(SetupState::read(dir.path()).modules[module].applied.is_none());
         store_values(&vm, dir.path(), &modules, &values, &BTreeMap::new(), &tokens).unwrap();
-        forget_vm(&vm, dir.path(), &tokens);
+        forget_vm(&vm, dir.path(), &tokens).unwrap();
         assert!(tokens.get_account(&account(&vm, module, "token")).unwrap().is_none());
     }
 }

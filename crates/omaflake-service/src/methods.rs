@@ -1189,12 +1189,12 @@ impl Server {
                 return Err(vm_err!(codes::VM_RUNNING, "running – stop it first"));
             }
             if remove {
-                // Plan B206: its modules' secrets in the Keychain go with it
+                // Plan B206: its modules' secrets in the Keychain go with it – first, as the VM is what knows them
                 omaflake_vm::module_fields::forget_vm(
                     &c,
                     &backends.store.paths.instance_dir(name),
                     &omaflake_vm::source_tokens::Tokens::system(),
-                );
+                )?;
                 backend.remove(&c)
             } else {
                 backend.reset(&c)?;
@@ -3140,7 +3140,7 @@ impl Server {
 
     fn sources_remove(&self, id: &str) -> Reply {
         let (mut list, i) = self.find_source(id)?;
-        let _ = SourceTokens::set(None, &list[i]);
+        SourceTokens::set(None, &list[i]).map_err(err)?;
         list.remove(i);
         self.save_sources(list)?;
         Ok(Answer::Value(Value::Null))

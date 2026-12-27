@@ -587,6 +587,14 @@ pub struct ModuleState {
     pub applied_values: BTreeMap<String, Value>,
 }
 
+impl ModuleState {
+    /// Whether there is a secret to hand over: one that is kept, or new. One that was handed over and is not to be kept
+    /// is named in `secrets` only while it could not be removed.
+    pub fn has_secret(&self, f: &ModuleFieldDto) -> bool {
+        self.secrets.contains(&f.name) && (f.keep || self.new_secrets.contains(&f.name))
+    }
+}
+
 /// `<instance>/setup.json`: the VM's values of its modules' fields (plan B206) – never a secret's
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SetupState {
@@ -634,7 +642,7 @@ pub fn missing(fields: &[ModuleFieldDto], st: &ModuleState) -> Vec<String> {
         .iter()
         .filter(|f| f.required && f.default.is_none())
         .filter(|f| match f.kind {
-            FieldType::Secret => !st.secrets.contains(&f.name) && st.applied.is_none(),
+            FieldType::Secret => !st.has_secret(f) && st.applied.is_none(),
             _ => !st.values.contains_key(&f.name),
         })
         .map(|f| f.name.clone())

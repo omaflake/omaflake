@@ -30,6 +30,11 @@ are; nothing has to be done.
 - A password or token in a keyring or Keychain that is locked, or that omaflake was not allowed to read, is no longer
   called missing: omaflake says so and what to do – when copying a password, building and updating macOS guests,
   setting up modules, reading private recipe sources and using the GitHub sign-in.
+- Removing a credential, a recipe source, a VM, a module's secret or the GitHub sign-in while the keyring or Keychain
+  is locked is an error now, and what was to go stays until it is tried again; before, omaflake said "removed" and left
+  the password or token there. For several module secrets at once it names those that are as they were.
+- A new password or token replaces the old one only once it is stored: when that fails, the old one goes on working and
+  the credential stays as it was. A credential whose password cannot be stored is not added.
 
 ### Security
 
