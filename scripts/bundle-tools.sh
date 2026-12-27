@@ -45,6 +45,10 @@ work=$(mktemp -d)
 # Apple's modules; a SwiftPM executable of the same source trapped in ExtensionFoundation (Package.swift)
 xcrun swiftc -target arm64-apple-macos27.0 -parse-as-library -O -module-name omaflake_volumes \
   "$root"/Sources/omaflake-volumes/*.swift -o "$work/omaflake-volumes" -Xlinker -e -Xlinker _NSExtensionMain
+# No debug notes in the programs: they name the folder they were built in, and a home directory names a person
+# (scripts/bundle-app.sh). On copies, before anything is signed.
+cp "$bindir/omaflake-tools" "$bindir/omaflake-camera" "$work/"
+strip -S "$work/omaflake-tools" "$work/omaflake-camera" "$work/omaflake-volumes"
 cp "$root/App/omaflake-camera.entitlements" "$work/extension.entitlements"
 plutil -insert com\\.apple\\.security\\.application-groups -json "[\"$group\"]" "$work/extension.entitlements"
 
@@ -59,7 +63,7 @@ bundle() {
     mkdir -p "$(dirname "$trash")" && mv "$app" "$trash"
   fi
   mkdir -p "$app/Contents/MacOS"
-  cp "$bindir/omaflake-tools" "$app/Contents/MacOS/omaflake-tools"
+  cp "$work/omaflake-tools" "$app/Contents/MacOS/omaflake-tools"
   cp "$root/App/omaflake-tools-Info.plist" "$app/Contents/Info.plist"
   # omaflake's icon (a copy of omaflake/brand's, like the app's)
   mkdir -p "$app/Contents/Resources"
@@ -69,7 +73,7 @@ bundle() {
   "$root/scripts/compile-icon.sh" "$app"   # Liquid Glass on macOS 26+ (Assets.car, CFBundleIconName; plan B196)
   if [[ $extension == yes ]]; then
     mkdir -p "$ext/Contents/MacOS"
-    cp "$bindir/omaflake-camera" "$ext/Contents/MacOS/omaflake-camera"
+    cp "$work/omaflake-camera" "$ext/Contents/MacOS/omaflake-camera"
     cp "$root/App/omaflake-camera-Info.plist" "$ext/Contents/Info.plist"
     plutil -insert CFBundleShortVersionString -string "$version" "$ext/Contents/Info.plist"
     plutil -insert CFBundleVersion -string "$build" "$ext/Contents/Info.plist"

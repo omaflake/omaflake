@@ -22,10 +22,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   `current` and `at_start` left it, as they read files. Commands, the API, file formats and paths stay as they are.
 - For developers: the crates name their dependencies with open ranges instead of exact versions, so that other programs
   can build `omaflake-client` in. `crossterm` comes through `ratatui`, the signatures of authors are checked with
-  `aws-lc-rs` instead of `ring`, with the same result, and the Linux app carries Lucide's icon font itself instead of
+  `aws-lc-rs` instead of `ring`, with the same result for every real key, and the Linux app carries Lucide's icon font itself instead of
   the crate `lucide-icons`: the same icons.
 - The changelog is `CHANGELOG.md` in the repository's root; its page on omaflake.dev keeps its address. The
   documentation's text is under CC BY 4.0.
+- The programs in the app no longer name the folder they were built in.
 
 ## [0.9.7] – 2026-12-18
 

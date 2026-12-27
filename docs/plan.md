@@ -564,6 +564,10 @@ advisories; a release asks for one approval before anything is public.
   the second encoding of S (S + L). Compared with `ring` on 105,120 signatures: the same for every real key; only keys
   of small order in an encoding RFC 8032 does not allow, which `ring` took, are refused now.
 - *Kept, OPEN until kernoid 0.12:* `ureq`, `secret-service`, `notify-rust`, `ksni`. `rfd` stays by decision.
+- *No home directory in the programs:* a Mac of our own may build CI's app, which a release without a Developer ID ships
+  as it is. `scripts/bundle-app.sh` gives Rust's and C's paths another name, both bundle scripts take the linker's debug
+  notes out of the Swift programs (`strip -S`) before anything is signed, and a bundle that still names the home
+  directory is refused.
 - *Kept, OPEN: `clap`.* `cli` of `kernoid-runtime` 0.11 cannot say what `omaf` has: a group without its action that lists
   and takes flags (`omaf recipes --all`), flags of which the last wins (`--share`/`--no-share`), an option with or
   without a value (`--socket[=path]`), everything after a name passed on (`omaf ssh dev ls -la`), other names (`flavors`,

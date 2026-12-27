@@ -20,7 +20,10 @@ swift_paths=()
 [[ -n ${SWIFT_SCRATCH_PATH:-} ]] && swift_paths=(--scratch-path "$SWIFT_SCRATCH_PATH")
 swift build ${swift_paths[@]+"${swift_paths[@]}"} -c release --product OmaflakeApp
 swift build ${swift_paths[@]+"${swift_paths[@]}"} -c release --product omaf-runner
-cargo build --release --locked -p omaflake
+# Compilers write the paths of source files into a program, and a home directory names a person: it gets another name.
+# C from the crates (AWS-LC) as well. What Swift's linker notes for a debugger goes with strip -S below.
+RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/home" CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/home" \
+  cargo build --release --locked -p omaflake
 bindir=$(swift build ${swift_paths[@]+"${swift_paths[@]}"} -c release --show-bin-path)
 cargo_target=${CARGO_TARGET_DIR:-$root/target}
 bin=$bindir/OmaflakeApp
@@ -65,6 +68,12 @@ if [[ -e $tools/unchained/omaflake\ Tools.app ]]; then
 fi
 mkdir -p "$app/Contents/Resources/Guides"                          # guides shown in the app (offline)
 cp "$root/docs/linux-builder.md" "$app/Contents/Resources/Guides/"
+# Before signing: no debug notes (they name the folder the app was built in), and no home directory left anywhere –
+# omaflake Tools.app is signed already, scripts/bundle-tools.sh did the same there
+strip -S "$app/Contents/MacOS/omaflake" "$helper/Contents/MacOS/omaf-runner"
+if left=$(cd "$app" && grep -rlaF "$HOME" .); then
+  echo "these files in the bundle name the home directory:" >&2; echo "$left" >&2; exit 1
+fi
 # Inside out: the nested runner first, then the bundle (without --deep, which would drop the runner's entitlement)
 identity=${SIGN_IDENTITY:--}
 release_flags=()
