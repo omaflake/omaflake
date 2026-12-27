@@ -101,7 +101,8 @@ impl Credentials {
         self.tokens.has_account(&Self::account(id))
     }
 
-    pub fn password(&self, id: &str) -> Option<String> {
+    /// The stored password; None: there is none. A store that stayed locked is an error.
+    pub fn password(&self, id: &str) -> Result<Option<String>> {
         self.tokens.get_account(&Self::account(id))
     }
 
@@ -367,7 +368,7 @@ impl Usage {
 impl Credentials {
     /// The account of a credential: its user and full name (else this computer's) and its stored password
     pub fn login(&self, c: &Credential) -> Result<Login> {
-        let password = self.password(&c.id).filter(|p| !p.is_empty()).ok_or_else(|| {
+        let password = self.password(&c.id)?.filter(|p| !p.is_empty()).ok_or_else(|| {
             vm_err!(
                 codes::PREREQUISITE,
                 "The credential \"{}\" has no password yet – set one under Credentials",
@@ -537,7 +538,7 @@ mod tests {
         let w1 = work.id.clone();
         assert!(w1.starts_with("c-") && w1.len() == 14 && work.user.as_deref() == Some("alex"));
         assert_eq!(place, Some(TokenPlace::Keychain));
-        assert_eq!(c.password(&w1).as_deref(), Some("secret"));
+        assert_eq!(c.password(&w1).unwrap().as_deref(), Some("secret"));
         assert!(!std::fs::read_to_string(&c.paths.config_file).unwrap().contains("secret"));
         // The first one is the default
         assert_eq!(c.default_credential().map(|d| d.id), Some(w1.clone()));
@@ -556,7 +557,7 @@ mod tests {
         assert!(c.update(&w1, CredentialChange { password: Some(String::new()), ..Default::default() }).is_err());
         assert!(c.has_password(&w1));
         c.update(&w1, CredentialChange { password: Some("new".into()), ..Default::default() }).unwrap();
-        assert_eq!(c.password(&w1).as_deref(), Some("new"));
+        assert_eq!(c.password(&w1).unwrap().as_deref(), Some("new"));
         assert_eq!(c.find("private").map(|p| p.id), Some(p2.clone()));
         // Removing the default makes another one the default; the password goes too
         c.remove(&w1).unwrap();

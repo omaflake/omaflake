@@ -145,7 +145,7 @@ pub fn copy_password(reference: &str) -> Outcome {
     let env = Env::new();
     let credentials = Credentials::new(env.paths.clone());
     let c = credential(&credentials, reference, "copy-password")?;
-    let Some(password) = credentials.password(&c.id) else {
+    let Some(password) = credentials.password(&c.id)? else {
         return Err(usage(&["credentials", "copy-password"], format!("No password stored for {}", c.name)));
     };
     if !omaflake_vm::credentials::confirm_owner(&format!("copy the password of “{}”", c.name))? {

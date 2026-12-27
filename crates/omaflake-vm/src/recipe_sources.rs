@@ -134,7 +134,7 @@ use omaflake_core::models::RecipeSourceKind;
 #[derive(Debug, Clone)]
 pub struct SourceClient {
     pub source: RecipeSource,
-    pub(crate) token: Option<String>,
+    pub(crate) token: Result<Option<String>>,
 }
 
 impl SourceClient {
@@ -145,7 +145,10 @@ impl SourceClient {
 
     /// `token` None = the stored one (`SourceTokens`) for a private repository
     pub fn new(source: RecipeSource, token: Option<String>) -> Self {
-        let token = token.or_else(|| if source.is_private_repository() { SourceTokens::token(&source) } else { None });
+        let token = match token {
+            None if source.is_private_repository() => SourceTokens::token(&source),
+            token => Ok(token),
+        };
         SourceClient { source, token }
     }
 
@@ -174,12 +177,17 @@ impl SourceClient {
         }
     }
 
+    /// The token, if there is one; the error of a store that stayed locked
+    fn token(&self) -> Result<Option<&str>> {
+        self.token.as_ref().map(Option::as_deref).map_err(Clone::clone)
+    }
+
     /// GET with the source's headers (`accept` overrides the private repository's); (status, body)
     fn get(&self, url: &str, accept: Option<&str>) -> Result<(u16, Vec<u8>)> {
         let network = |e: String| vm_err!(codes::NETWORK, "{}: {e}", self.source.display_name());
         let mut request = http::client("omaflake", Self::TIMEOUT).map_err(network)?.get(url);
         if self.source.is_private_repository() {
-            if let Some(token) = &self.token {
+            if let Some(token) = self.token()? {
                 request = request.bearer_auth(token);
             }
             request = request.header("Accept", accept.unwrap_or("application/vnd.github.raw"));
@@ -201,7 +209,7 @@ impl SourceClient {
                 vm_err!(code, "{url}: {}", omaflake_core::error::os_text(&e))
             });
         }
-        if self.source.is_private_repository() && self.token.is_none() {
+        if self.source.is_private_repository() && self.token()?.is_none() {
             return Err(vm_err!(codes::AUTH, "{name} is private – add a token in Settings → Recipe Sources"));
         }
         let (status, data) = self.get(&url, None)?;
@@ -244,7 +252,7 @@ impl SourceClient {
                 Ok(format!("{n} recipes"))
             }
             RecipeSourceKind::Github if self.source.is_private_repository() => {
-                if self.token.as_deref().is_none_or(str::is_empty) {
+                if self.token()?.is_none_or(str::is_empty) {
                     return Err(vm_err!(codes::AUTH, "Enter a fine-grained token with read access to the repository"));
                 }
                 let url = format!("https://api.github.com/repos/{}", self.source.location);
@@ -1626,9 +1634,13 @@ W2279nxjsIQTHbVXZ8GwfXvtRVDw==
         assert_eq!(client(&src).verify().unwrap(), "2 recipes");
         assert_eq!(client(&src).fetch("catalog.json").unwrap_err().code(), Some(codes::NOT_FOUND));
         let private = RecipeSource::new(RecipeSourceKind::Github, "a/b", None, Some(true), None);
-        let no_token = SourceClient { source: private, token: None };
+        let no_token = SourceClient { source: private.clone(), token: Ok(None) };
         assert_eq!(no_token.fetch("catalog.json").unwrap_err().code(), Some(codes::AUTH));
         assert_eq!(no_token.verify().unwrap_err().code(), Some(codes::AUTH));
+        // A token in a locked store is not a missing one
+        let locked = SourceClient { source: private, token: Err(Error::with_code(codes::PREREQUISITE, "locked")) };
+        assert_eq!(locked.fetch("catalog.json").unwrap_err().message(), "locked");
+        assert_eq!(locked.verify().unwrap_err().message(), "locked");
     }
 
     /// The public omaflake/catalog: read over the network, and – with a ../catalog checkout next to this one

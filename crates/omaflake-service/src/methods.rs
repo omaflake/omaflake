@@ -1324,7 +1324,9 @@ impl Server {
                                 .info
                                 .credential
                                 .as_deref()
-                                .and_then(|id| Credentials::new(paths.clone()).password(id))
+                                .map(|id| Credentials::new(paths.clone()).password(id))
+                                .transpose()?
+                                .flatten()
                                 .ok_or_else(|| {
                                     vm_err!(
                                         codes::PREREQUISITE,
@@ -2160,6 +2162,7 @@ impl Server {
             credentials.get(id).ok_or_else(|| RpcError::from(vm_err!(codes::NOT_FOUND, "No credential \"{}\"", id)))?;
         let password = credentials
             .password(id)
+            .map_err(err)?
             .ok_or_else(|| RpcError::from(vm_err!(codes::NOT_FOUND, "No password stored for \"{}\"", c.name)))?;
         if !omaflake_vm::credentials::confirm_owner(&format!("copy the password of “{}”", c.name)).map_err(err)? {
             return Err(RpcError::from(vm_err!(codes::CANCELLED, "Not copied – not confirmed")));

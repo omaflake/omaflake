@@ -18,9 +18,11 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use omaflake_core::codes;
 use omaflake_core::error::{Error, IoContext, Result};
 use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::recipe_sources::RecipeSource;
+use omaflake_core::vm_err;
 
 /// Where a token was put
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,8 +52,22 @@ impl TokenPlace {
 pub enum StoreError {
     /// No store reachable (no session bus, no Secret Service, no answer): the file takes over
     Unavailable,
-    /// The store answered with an error (e.g. the unlock prompt was dismissed)
+    /// It is locked and stayed so, or the person refused
+    Locked,
+    /// The store answered with another error
     Failed(Error),
+}
+
+/// What to do about a secret that is there but cannot be read now
+fn locked() -> Error {
+    if cfg!(target_os = "macos") {
+        vm_err!(
+            codes::PREREQUISITE,
+            "The Keychain is locked, or omaflake may not read its item – unlock it or allow it in the dialog, then try again"
+        )
+    } else {
+        vm_err!(codes::PREREQUISITE, "The keyring is locked – unlock it, then try again")
+    }
 }
 
 /// A system store for secrets – the Keychain or the Secret Service (a fake in tests)
@@ -179,7 +195,7 @@ impl Tokens {
         }
     }
 
-    pub fn token(&self, source: &RecipeSource) -> Option<String> {
+    pub fn token(&self, source: &RecipeSource) -> Result<Option<String>> {
         self.get_account(&source.id())
     }
 
@@ -193,12 +209,21 @@ impl Tokens {
         self.set_account(&source.id(), &format!("omaflake recipe source {}", source.display_name()), token)
     }
 
-    /// Any secret by its account (a source's ID, `credential:<id>` – plan B137)
-    pub fn get_account(&self, account: &str) -> Option<String> {
-        if let Ok(Some(token)) = self.store.get(account) {
-            return Some(token);
+    /// Any secret by its account (a source's ID, `credential:<id>` – plan B137). None: there is none; one in a store that
+    /// stayed locked is an error that says what to do.
+    pub fn get_account(&self, account: &str) -> Result<Option<String>> {
+        let kept = self.store.get(account);
+        if let Ok(Some(token)) = kept {
+            return Ok(Some(token));
         }
-        self.file.as_ref().and_then(|f| f.get(account))
+        if let Some(token) = self.file.as_ref().and_then(|f| f.get(account)) {
+            return Ok(Some(token));
+        }
+        match kept {
+            Err(StoreError::Locked) => Err(locked()),
+            Err(StoreError::Failed(e)) => Err(e),
+            Ok(_) | Err(StoreError::Unavailable) => Ok(None),
+        }
     }
 
     pub fn has_account(&self, account: &str) -> bool {
@@ -216,6 +241,7 @@ impl Tokens {
         let label = label.to_string();
         match self.store.set(&account, &label, token) {
             Ok(()) => Ok(Some(self.store.place())),
+            Err(StoreError::Locked) => Err(vm_err!("The keyring was not unlocked – the token was not stored")),
             Err(StoreError::Failed(e)) => Err(e),
             Err(StoreError::Unavailable) => match &self.file {
                 Some(file) => file.set(&account, token).map(|()| Some(TokenPlace::File(file.path.clone()))),
@@ -254,7 +280,8 @@ pub enum SourceTokens {}
 impl SourceTokens {
     pub const SERVICE: &'static str = "app.omaflake.recipe-source";
 
-    pub fn token(source: &RecipeSource) -> Option<String> {
+    /// The stored token; None: there is none. A store that stayed locked is an error.
+    pub fn token(source: &RecipeSource) -> Result<Option<String>> {
         Tokens::system().token(source)
     }
 
@@ -323,17 +350,47 @@ mod keychain {
 
     pub struct Keychain;
 
+    /// errSecItemNotFound
+    const NOT_FOUND: i32 = -25300;
+    /// errSecNotAvailable, errSecNoSuchKeychain, errSecNoDefaultKeychain
+    const NO_KEYCHAIN: [i32; 3] = [-25291, -25294, -25307];
+    /// errSecUserCanceled, errSecAuthFailed, errSecInteractionNotAllowed (over SSH), errSecInteractionRequired
+    const REFUSED: [i32; 4] = [-128, -25293, -25308, -25315];
+
+    /// Why an item was not read; None: there is no such item
+    fn not_read(code: i32) -> Option<StoreError> {
+        match code {
+            NOT_FOUND => None,
+            code if NO_KEYCHAIN.contains(&code) => Some(StoreError::Unavailable),
+            code if REFUSED.contains(&code) => Some(StoreError::Locked),
+            code => Some(StoreError::Failed(vm_err!("Cannot read the Keychain ({})", code))),
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn a_locked_keychain_is_not_an_empty_one() {
+        assert!(not_read(-25300).is_none());
+        assert!(matches!(not_read(-25307), Some(StoreError::Unavailable)));
+        for code in REFUSED {
+            assert!(matches!(not_read(code), Some(StoreError::Locked)), "{code}");
+        }
+        assert!(matches!(not_read(-50), Some(StoreError::Failed(e)) if e.message().contains("-50")));
+    }
+
     impl SecretStore for Keychain {
         fn place(&self) -> TokenPlace {
             TokenPlace::Keychain
         }
 
         fn get(&self, account: &str) -> Result<Option<String>, StoreError> {
-            Ok(super::keychain_wait::watch(|| {
+            let read = super::keychain_wait::watch(|| {
                 security_framework::passwords::get_generic_password(SourceTokens::SERVICE, account)
-            })
-            .ok()
-            .and_then(|data| String::from_utf8(data).ok()))
+            });
+            match read {
+                Ok(data) => Ok(String::from_utf8(data).ok()),
+                Err(e) => not_read(e.code()).map_or(Ok(None), Err),
+            }
         }
 
         fn has(&self, account: &str) -> Result<bool, StoreError> {
@@ -376,7 +433,6 @@ mod secret_service_store {
     use kernoid_crypt::keystore::{Error as KeyringError, secret_service::Secrets};
 
     use super::{SecretStore, SourceTokens, StoreError, TokenPlace};
-    use omaflake_core::vm_err;
 
     /// The Secret Service of the session bus. Every call runs on its own thread with a time limit: a keyring that never
     /// answers is treated as none.
@@ -401,15 +457,11 @@ mod secret_service_store {
                 .is_some_and(|d| !d.is_empty() && std::path::Path::new(&d).join("bus").exists())
     }
 
-    fn not_unlocked() -> StoreError {
-        StoreError::Failed(vm_err!("The keyring was not unlocked – the token was not stored"))
-    }
-
     /// A keyring that stayed locked or refused is an answer: the token must not go to the file instead. Anything else – no
     /// service, no session, no collection – is as if there were no keyring.
     pub(super) fn mapped(e: KeyringError) -> StoreError {
         match e {
-            KeyringError::Refused(_) => not_unlocked(),
+            KeyringError::Refused(_) => StoreError::Locked,
             _ => StoreError::Unavailable,
         }
     }
@@ -428,7 +480,7 @@ mod secret_service_store {
         });
         match rx.recv_timeout(limit) {
             Ok(result) => result.map_err(mapped),
-            Err(_) if limit == WRITE => Err(not_unlocked()),
+            Err(_) if limit == WRITE => Err(StoreError::Locked),
             Err(_) => Err(StoreError::Unavailable),
         }
     }
@@ -440,8 +492,12 @@ mod secret_service_store {
 
         fn get(&self, account: &str) -> Result<Option<String>, StoreError> {
             let item = attributes(account);
-            let secret = run(READ, move |secrets| secrets.get(&item))?;
-            Ok(secret.and_then(|s| String::from_utf8(s).ok()))
+            match run(READ, move |secrets| secrets.get(&item)) {
+                Ok(secret) => Ok(secret.and_then(|s| String::from_utf8(s).ok())),
+                // No answer in time, but it is there: the desktop still asks to unlock it
+                Err(StoreError::Unavailable) if matches!(self.has(account), Ok(true)) => Err(StoreError::Locked),
+                Err(e) => Err(e),
+            }
         }
 
         fn has(&self, account: &str) -> Result<bool, StoreError> {
@@ -463,7 +519,7 @@ mod secret_service_store {
     #[cfg(test)]
     #[test]
     fn only_a_refusal_is_an_answer() {
-        assert!(matches!(mapped(KeyringError::Refused("locked".into())), StoreError::Failed(_)));
+        assert!(matches!(mapped(KeyringError::Refused("locked".into())), StoreError::Locked));
         assert!(matches!(mapped(KeyringError::Unreachable("no bus".into())), StoreError::Unavailable));
         assert!(matches!(mapped(KeyringError::Other("no collection".into())), StoreError::Unavailable));
     }
@@ -485,7 +541,7 @@ mod tests {
     use std::collections::HashMap;
     use std::os::unix::fs::PermissionsExt;
 
-    /// A keyring in memory; `reachable` false = no Secret Service, `locked` = the user does not unlock it to store
+    /// A keyring in memory; `reachable` false = no Secret Service, `locked` = the user does not unlock it
     struct Fake {
         reachable: bool,
         locked: bool,
@@ -507,7 +563,10 @@ mod tests {
         }
         fn get(&self, account: &str) -> std::result::Result<Option<String>, StoreError> {
             self.up()?;
-            Ok(self.items.borrow().get(account).map(|i| i.1.clone()))
+            match self.items.borrow().get(account) {
+                Some(_) if self.locked => Err(StoreError::Locked),
+                item => Ok(item.map(|i| i.1.clone())),
+            }
         }
         fn has(&self, account: &str) -> std::result::Result<bool, StoreError> {
             self.up()?;
@@ -516,7 +575,7 @@ mod tests {
         fn set(&self, account: &str, label: &str, token: &str) -> std::result::Result<(), StoreError> {
             self.up()?;
             if self.locked {
-                return Err(StoreError::Failed(Error::new("The keyring was not unlocked")));
+                return Err(StoreError::Locked);
             }
             self.items.borrow_mut().insert(account.into(), (label.into(), token.into()));
             Ok(())
@@ -542,10 +601,10 @@ mod tests {
         let fake = std::rc::Rc::new(Fake::new(true));
         let t = tokens(&fake, dir.path());
         let s = source();
-        assert!(!t.has(&s) && t.token(&s).is_none());
+        assert!(!t.has(&s) && t.token(&s).unwrap().is_none());
         assert_eq!(t.set(Some("ghp_x"), &s).unwrap(), Some(TokenPlace::Keyring));
         assert!(t.has(&s));
-        assert_eq!(t.token(&s).as_deref(), Some("ghp_x"));
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("ghp_x"));
         let items = fake.items.borrow();
         let (label, _) = &items[&s.id()];
         assert_eq!(label, &format!("omaflake recipe source {}", s.display_name()));
@@ -568,7 +627,7 @@ mod tests {
         assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
         assert_eq!(std::fs::metadata(file.parent().unwrap()).unwrap().permissions().mode() & 0o777, 0o700);
         assert!(t.has(&s));
-        assert_eq!(t.token(&s).as_deref(), Some("ghp_y"));
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("ghp_y"));
         let written: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
         assert_eq!(written["$schema"], "https://omaflake.dev/schema/tokens/v1.json");
         assert_eq!(written["tokens"][s.id()], "ghp_y");
@@ -590,8 +649,26 @@ mod tests {
         let s = source();
         let error = t.set(Some("ghp_x"), &s).unwrap_err();
         assert!(error.message().contains("not unlocked"), "{error}");
-        assert!(!t.has(&s) && t.token(&s).is_none());
+        assert!(!t.has(&s) && t.token(&s).unwrap().is_none());
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    /// "None stored" would send the user to set a password that is there
+    #[test]
+    fn a_locked_keyring_is_not_an_empty_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let (kept, other) = (source(), RecipeSource::parse("https://github.com/someone/more", true).unwrap());
+        let items = RefCell::new(HashMap::from([(kept.id(), (String::new(), "ghp_x".to_string()))]));
+        let fake = std::rc::Rc::new(Fake { locked: true, items, ..Fake::new(true) });
+        let t = tokens(&fake, dir.path());
+        assert!(t.has(&kept));
+        let error = t.token(&kept).unwrap_err();
+        assert!(error.message().contains("is locked") && error.message().contains("unlock it"), "{error}");
+        assert_eq!(error.code(), Some(codes::PREREQUISITE));
+        assert_eq!(t.token(&other).unwrap(), None);
+        // One in the file is read all the same
+        t.file.as_ref().unwrap().set(&kept.id(), "ghp_file").unwrap();
+        assert_eq!(t.token(&kept).unwrap().as_deref(), Some("ghp_file"));
     }
 
     /// A token moves out of the file once the keyring is there (stored again)
@@ -603,10 +680,10 @@ mod tests {
         tokens(&off, dir.path()).set(Some("old"), &s).unwrap();
         let on = std::rc::Rc::new(Fake::new(true));
         let t = tokens(&on, dir.path());
-        assert_eq!(t.token(&s).as_deref(), Some("old"));
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("old"));
         assert_eq!(t.set(Some("new"), &s).unwrap(), Some(TokenPlace::Keyring));
         assert!(!dir.path().join("omaflake/tokens.json").exists());
-        assert_eq!(t.token(&s).as_deref(), Some("new"));
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("new"));
     }
 
     #[test]

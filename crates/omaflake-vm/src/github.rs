@@ -315,8 +315,8 @@ impl Github {
         Ok(())
     }
 
-    fn stored(&self) -> Option<Stored> {
-        self.tokens.get_account(ACCOUNT).and_then(|j| serde_json::from_str(&j).ok())
+    fn stored(&self) -> Result<Option<Stored>> {
+        Ok(self.tokens.get_account(ACCOUNT)?.and_then(|j| serde_json::from_str(&j).ok()))
     }
 
     /// Signs out: the tokens and github.json go. (The app stays authorised on GitHub until the user revokes it there –
@@ -334,7 +334,7 @@ impl Github {
     /// A user access token that is good for a while: refreshed first when it ends within five minutes
     pub fn access_token(&self) -> Result<String> {
         let signed_out = || vm_err!(codes::AUTH, "Not signed in to GitHub – Settings → GitHub, or omaf github login");
-        let s = self.stored().ok_or_else(signed_out)?;
+        let s = self.stored()?.ok_or_else(signed_out)?;
         if s.expires == 0 || s.expires - now() > REFRESH_BEFORE {
             return Ok(s.access);
         }
@@ -609,7 +609,7 @@ mod tests {
         assert!(Github::status(&gh.paths).pending.is_none());
 
         // An ending token is refreshed with the client ID alone
-        let mut s = gh.stored().unwrap();
+        let mut s = gh.stored().unwrap().unwrap();
         s.expires = now() + 10;
         gh.store(&s).unwrap();
         script.replies.lock().unwrap().extend([

@@ -27,6 +27,9 @@ are; nothing has to be done.
     only while a panel shows the icon. Passwords and tokens kept in the keyring stay where they are.
   - Linux: a password or token for a keyring that nobody unlocks within a minute is not stored, and omaflake says so; before,
     it went to `tokens.json`, unencrypted. That file is only for a computer without a keyring.
+- A password or token in a keyring or Keychain that is locked, or that omaflake was not allowed to read, is no longer
+  called missing: omaflake says so and what to do – when copying a password, building and updating macOS guests,
+  setting up modules, reading private recipe sources and using the GitHub sign-in.
 
 ### Security
 

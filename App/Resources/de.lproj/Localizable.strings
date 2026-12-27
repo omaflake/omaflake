@@ -944,6 +944,9 @@
 "The guest's nix-daemon does not trust %@" = "Der nix-daemon des Gasts vertraut %@ nicht";
 "The image %@ is here already – replace it or cancel" = "Die Vorlage %@ ist schon hier – ersetze sie oder brich ab";
 "The image %@ is missing – the VM cannot be exported without it" = "Die Vorlage %@ fehlt – ohne sie lässt sich die VM nicht exportieren";
+"Cannot read the Keychain (%@)" = "Der Schlüsselbund lässt sich nicht lesen (%@)";
+"The Keychain is locked, or omaflake may not read its item – unlock it or allow it in the dialog, then try again" = "Der Schlüsselbund ist gesperrt, oder omaflake darf den Eintrag nicht lesen – entsperre ihn oder erlaube es im Dialog und versuche es noch einmal";
+"The keyring is locked – unlock it, then try again" = "Der Schlüsselbund ist gesperrt – entsperre ihn und versuche es noch einmal";
 "The keyring was not unlocked – the token was not stored" = "Der Schlüsselbund wurde nicht entsperrt – der Token wurde nicht abgelegt";
 "The new data folder must not be inside the old one or contain it" = "Der neue Datenordner darf nicht im alten liegen und ihn nicht enthalten";
 "The package is named %@, the VM inside %@ – rename it back first" = "Das Paket heißt %1$@, die VM darin %2$@ – benenne es zuerst zurück";

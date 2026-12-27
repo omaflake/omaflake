@@ -201,12 +201,10 @@ pub fn apply(
     let mut input = serde_json::Map::new();
     for f in &module.fields {
         let value = match f.kind {
-            FieldType::Secret => st
-                .secrets
-                .contains(&f.name)
-                .then(|| tokens.get_account(&account(vm, &module.reference, &f.name)))
-                .flatten()
-                .map(Value::String),
+            FieldType::Secret if st.secrets.contains(&f.name) => {
+                tokens.get_account(&account(vm, &module.reference, &f.name))?.map(Value::String)
+            }
+            FieldType::Secret => None,
             FieldType::File => match st.values.get(&f.name).and_then(Value::as_str) {
                 Some(path) => {
                     let data =
@@ -338,7 +336,7 @@ mod tests {
         let text = std::fs::read_to_string(SetupState::path(dir.path())).unwrap();
         assert!(text.contains("https://omaflake.dev/schema/setup/v2.json"));
         assert!(!text.contains("t1"), "never a secret's value");
-        assert_eq!(tokens.get_account(&account(&vm, module, "token")).as_deref(), Some("t1"));
+        assert_eq!(tokens.get_account(&account(&vm, module, "token")).unwrap().as_deref(), Some("t1"));
         let dto = &SetupState::read(dir.path()).dtos(&modules)[0];
         assert!(dto.missing.is_empty() && dto.pending);
         assert_eq!(dto.secrets, vec!["token".to_string()]);
@@ -367,6 +365,6 @@ mod tests {
         assert!(SetupState::read(dir.path()).modules[module].applied.is_none());
         store_values(&vm, dir.path(), &modules, &values, &BTreeMap::new(), &tokens).unwrap();
         forget_vm(&vm, dir.path(), &tokens);
-        assert!(tokens.get_account(&account(&vm, module, "token")).is_none());
+        assert!(tokens.get_account(&account(&vm, module, "token")).unwrap().is_none());
     }
 }
