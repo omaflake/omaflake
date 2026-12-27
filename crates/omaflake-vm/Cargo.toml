@@ -27,7 +27,7 @@ sha2.workspace = true
 # Ed25519 of authors' signatures (signing.rs, plan B211)
 aws-lc-rs = "1.19.0"
 libc.workspace = true
-ureq.workspace = true
+kernoid-http.workspace = true
 # MJPEG camera frames on a Linux host (host_bridge::convert): pure Rust, Zlib/MIT/Apache-2.0
 zune-jpeg = "0.5.15"
 tempfile = { workspace = true, optional = true }
@@ -43,7 +43,7 @@ security-framework.workspace = true
 
 # The Secret Service over D-Bus (recipe source tokens, source_tokens.rs): pure Rust (zbus, RustCrypto), MIT/Apache-2.0
 [target.'cfg(target_os = "linux")'.dependencies]
-secret-service = { version = "5.2.0", default-features = false, features = ["rt-async-io-crypto-rust"] }
+kernoid-crypt.workspace = true
 
 [dev-dependencies]
 omaflake-core = { workspace = true, features = ["testing"] }

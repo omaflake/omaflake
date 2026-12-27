@@ -1,0 +1,1557 @@
+# Command lines and what omaf reads them as, or the code it ends with (main.rs: UPDATE_TESTDATA=1 writes them anew).
+	exit 0
+--help	exit 0
+-h	exit 0
+--version	exit 0
+-V	exit 0
+bogus	exit 64
+--bogus	exit 64
+help	exit 0
+help bogus	exit 64
+help recipes	exit 0
+help macos install	exit 0
+macos help	exit 0
+help net	exit 0
+-x	exit 64
+list -V	exit 64
+list --version	exit 64
+Recipes	exit 64
+flavors	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+flavors list	Cli { command: Recipes { args: Recipes { command: Some(List { args: RecipesList { all: false, all_systems: false, long: false, check: false } }), list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+net	Cli { command: Networks(None) }
+net list	Cli { command: Networks(Some(List)) }
+net join a b	Cli { command: Networks(Some(Join { args: NetworkMember { network: "a", vm: "b" } })) }
+vol	Cli { command: Volumes(None) }
+vol create a	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "a", path: None, vault: false, stdin: false } })) }
+networks	Cli { command: Networks(None) }
+recipes list extra	exit 64
+recipes bogus	exit 64
+recipes --bogus	exit 64
+--	exit 0
+-- list	Cli { command: List { args: List { long: false } } }
+list --	Cli { command: List { args: List { long: false } } }
+macos	exit 0
+macos bogus	exit 64
+macos remove	exit 64
+images x	exit 64
+images remove x	exit 64
+images rm	exit 64
+external rm x	exit 64
+external remove x	Cli { command: External(Some(Remove { name: "x" })) }
+recipes --help	exit 0
+recipes extra more	exit 64
+recipes -- -5	exit 64
+recipes --	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+recipes help	exit 0
+recipes --all	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: true, all_systems: false, long: false, check: false } } } }
+recipes --all --all	exit 64
+recipes --all=true	exit 64
+recipes --all=	exit 64
+recipes --al	exit 64
+recipes --all-systems	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: true, long: false, check: false } } } }
+recipes --all-systems --all-systems	exit 64
+recipes --all-systems=true	exit 64
+recipes --all-systems=	exit 64
+recipes --all-system	exit 64
+recipes --long	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: false, long: true, check: false } } } }
+recipes --long --long	exit 64
+recipes --long=true	exit 64
+recipes --long=	exit 64
+recipes --lon	exit 64
+recipes --check	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: false, long: false, check: true } } } }
+recipes --check --check	exit 64
+recipes --check=true	exit 64
+recipes --check=	exit 64
+recipes --chec	exit 64
+recipes --all --all-systems	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: true, all_systems: true, long: false, check: false } } } }
+recipes --all-systems --all	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: true, all_systems: true, long: false, check: false } } } }
+recipes --all --all-systems --all	exit 64
+recipes --all-systems --all --all-systems	exit 64
+recipes --all --long	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: true, all_systems: false, long: true, check: false } } } }
+recipes --long --all	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: true, all_systems: false, long: true, check: false } } } }
+recipes --all --long --all	exit 64
+recipes --long --all --long	exit 64
+recipes --all --check	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: true, all_systems: false, long: false, check: true } } } }
+recipes --check --all	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: true, all_systems: false, long: false, check: true } } } }
+recipes --all --check --all	exit 64
+recipes --check --all --check	exit 64
+recipes --all-systems --long	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: true, long: true, check: false } } } }
+recipes --long --all-systems	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: true, long: true, check: false } } } }
+recipes --all-systems --long --all-systems	exit 64
+recipes --long --all-systems --long	exit 64
+recipes --all-systems --check	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: true, long: false, check: true } } } }
+recipes --check --all-systems	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: true, long: false, check: true } } } }
+recipes --all-systems --check --all-systems	exit 64
+recipes --check --all-systems --check	exit 64
+recipes --long --check	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: false, long: true, check: true } } } }
+recipes --check --long	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: false, all_systems: false, long: true, check: true } } } }
+recipes --long --check --long	exit 64
+recipes --check --long --check	exit 64
+recipes list -h	exit 0
+recipes list -5	exit 64
+recipes list ''	exit 64
+recipes list --all=	exit 64
+recipes list --all-systems=true	exit 64
+recipes list --long --long	exit 64
+recipes list --check	Cli { command: Recipes { args: Recipes { command: Some(List { args: RecipesList { all: false, all_systems: false, long: false, check: true } }), list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+recipes list --chec	exit 64
+recipes list --all-systems --all --all-systems	exit 64
+recipes list --long --all --long	exit 64
+recipes list --check --all --check	exit 64
+recipes list --long --all-systems --long	exit 64
+recipes list --check --all-systems --check	exit 64
+recipes list --check --long --check	exit 64
+recipes versions --bogus	exit 64
+recipes versions -5	exit 64
+recipes versions ''	Cli { command: Recipes { args: Recipes { command: Some(Versions { args: RecipesVersions { recipe: Some("") } }), list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+recipes available --bogus	exit 64
+recipes available -5	exit 64
+recipes available ''	exit 64
+recipes available --all=	exit 64
+recipes available --all-systems=true	exit 64
+recipes available --all-systems --all	Cli { command: Recipes { args: Recipes { command: Some(Available { args: RecipesAvailable { all: true, all_systems: true } }), list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+recipes install --help	exit 0
+recipes install x0 -z	exit 64
+recipes install x0 -- -5	exit 64
+recipes install x0 --help	exit 0
+recipes show --help	exit 0
+recipes show x0 -z	exit 64
+recipes show x0 -- -5	exit 64
+recipes show x0 --help	exit 0
+recipes show x0 --install --install	exit 64
+recipes show x0 --instal	exit 64
+recipes remove x0	Cli { command: Recipes { args: Recipes { command: Some(Remove { args: RecipesRemove { recipe: "x0", all: false } }), list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+recipes remove x0 extra more	exit 64
+recipes remove x0 --	Cli { command: Recipes { args: Recipes { command: Some(Remove { args: RecipesRemove { recipe: "x0", all: false } }), list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+recipes remove ''	Cli { command: Recipes { args: Recipes { command: Some(Remove { args: RecipesRemove { recipe: "", all: false } }), list: RecipesList { all: false, all_systems: false, long: false, check: false } } } }
+recipes remove x0 --all=	exit 64
+sources --help	exit 0
+sources extra	exit 64
+sources --	Cli { command: Sources(None) }
+sources list --help	exit 0
+sources list extra	exit 64
+sources list --	Cli { command: Sources(Some(List)) }
+sources add --help	exit 0
+sources add x0 -z	exit 64
+sources add x0 -- -5	exit 64
+sources add x0 --help	exit 0
+sources add x0 --private --private	exit 64
+sources add x0 --privat	exit 64
+sources add x0 --branch=7	Cli { command: Sources(Some(Add { args: SourcesAdd { location: "x0", private: false, branch: Some("7"), first: false } })) }
+sources add x0 --branch=-5	Cli { command: Sources(Some(Add { args: SourcesAdd { location: "x0", private: false, branch: Some("-5"), first: false } })) }
+sources add x0 --branch=-x	Cli { command: Sources(Some(Add { args: SourcesAdd { location: "x0", private: false, branch: Some("-x"), first: false } })) }
+sources add x0 --branch=300	Cli { command: Sources(Some(Add { args: SourcesAdd { location: "x0", private: false, branch: Some("300"), first: false } })) }
+sources add x0 --branch=	Cli { command: Sources(Some(Add { args: SourcesAdd { location: "x0", private: false, branch: Some(""), first: false } })) }
+sources add x0 --branch 7 --branch 8	exit 64
+sources add x0 --first --first	exit 64
+sources add x0 --firs	exit 64
+sources add --first x0 --private	Cli { command: Sources(Some(Add { args: SourcesAdd { location: "x0", private: true, branch: None, first: true } })) }
+sources add --first x0 --branch=7	Cli { command: Sources(Some(Add { args: SourcesAdd { location: "x0", private: false, branch: Some("7"), first: true } })) }
+sources remove x0	Cli { command: Sources(Some(Remove { args: SourceRef { source: "x0" } })) }
+sources remove x0 extra more	exit 64
+sources remove x0 --	Cli { command: Sources(Some(Remove { args: SourceRef { source: "x0" } })) }
+sources remove ''	Cli { command: Sources(Some(Remove { args: SourceRef { source: "" } })) }
+sources enable x0	Cli { command: Sources(Some(Enable { args: SourceRef { source: "x0" } })) }
+sources enable x0 extra more	exit 64
+sources enable x0 --	Cli { command: Sources(Some(Enable { args: SourceRef { source: "x0" } })) }
+sources enable ''	Cli { command: Sources(Some(Enable { args: SourceRef { source: "" } })) }
+sources disable x0	Cli { command: Sources(Some(Disable { args: SourceRef { source: "x0" } })) }
+sources disable x0 extra more	exit 64
+sources disable x0 --	Cli { command: Sources(Some(Disable { args: SourceRef { source: "x0" } })) }
+sources disable ''	Cli { command: Sources(Some(Disable { args: SourceRef { source: "" } })) }
+sources check --bogus	exit 64
+sources check -5	exit 64
+sources check ''	exit 64
+build x0	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 extra more	exit 64
+build x0 --	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build ''	Cli { command: Build { args: Build { recipe: "", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --set=7	Cli { command: Build { args: Build { recipe: "x0", set: ["7"], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --set=-5	Cli { command: Build { args: Build { recipe: "x0", set: ["-5"], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --set=-x	Cli { command: Build { args: Build { recipe: "x0", set: ["-x"], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --set=300	Cli { command: Build { args: Build { recipe: "x0", set: ["300"], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --set=	Cli { command: Build { args: Build { recipe: "x0", set: [""], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --set 7 --set 8	Cli { command: Build { args: Build { recipe: "x0", set: ["7", "8"], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --base=x	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("x"), unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --base=0	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("0"), unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --base=1.5	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("1.5"), unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --base=--	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("--"), unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --base=4294967296	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("4294967296"), unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build --base 7 x0	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("7"), unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build x0 --bas 7	exit 64
+build x0 --unchained=	exit 64
+build x0 --keep-failed --keep-failed	exit 64
+build x0 --keep-faile	exit 64
+build x0 --window=	exit 64
+build x0 --verbose --verbose	exit 64
+build x0 --verbos	exit 64
+build x0 --credential=7	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: Some("7"), look: None, locale: None } } }
+build x0 --credential=-5	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: Some("-5"), look: None, locale: None } } }
+build x0 --credential=-x	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: Some("-x"), look: None, locale: None } } }
+build x0 --credential=300	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: Some("300"), look: None, locale: None } } }
+build x0 --credential=	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: Some(""), look: None, locale: None } } }
+build x0 --credential 7 --credential 8	exit 64
+build x0 --look=x	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: Some("x"), locale: None } } }
+build x0 --look=0	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: Some("0"), locale: None } } }
+build x0 --look=1.5	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: Some("1.5"), locale: None } } }
+build x0 --look=--	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: Some("--"), locale: None } } }
+build x0 --look=4294967296	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: Some("4294967296"), locale: None } } }
+build --look 7 x0	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: Some("7"), locale: None } } }
+build x0 --loo 7	exit 64
+build x0 --locale=7	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: Some("7") } } }
+build x0 --locale=-5	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: Some("-5") } } }
+build x0 --locale=-x	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: Some("-x") } } }
+build x0 --locale=300	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: Some("300") } } }
+build x0 --locale=	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: Some("") } } }
+build x0 --locale 7 --locale 8	exit 64
+build --base=7 x0 --set=7	Cli { command: Build { args: Build { recipe: "x0", set: ["7"], base: Some("7"), unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build --keep-failed x0 --set=7	Cli { command: Build { args: Build { recipe: "x0", set: ["7"], base: None, unchained: false, keep_failed: true, window: false, verbose: false, credential: None, look: None, locale: None } } }
+build --verbose x0 --set=7	Cli { command: Build { args: Build { recipe: "x0", set: ["7"], base: None, unchained: false, keep_failed: false, window: false, verbose: true, credential: None, look: None, locale: None } } }
+build --look=7 x0 --set=7	Cli { command: Build { args: Build { recipe: "x0", set: ["7"], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: Some("7"), locale: None } } }
+build --unchained x0 --base=7	exit 64
+build --window x0 --base=7	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("7"), unchained: false, keep_failed: false, window: true, verbose: false, credential: None, look: None, locale: None } } }
+build --credential=7 x0 --base=7	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("7"), unchained: false, keep_failed: false, window: false, verbose: false, credential: Some("7"), look: None, locale: None } } }
+build --locale=7 x0 --base=7	Cli { command: Build { args: Build { recipe: "x0", set: [], base: Some("7"), unchained: false, keep_failed: false, window: false, verbose: false, credential: None, look: None, locale: Some("7") } } }
+build x0 --keep-failed --unchained --keep-failed	exit 64
+build x0 --window --unchained --window	exit 64
+build x0 --verbose --unchained --verbose	exit 64
+build --look=7 x0 --unchained	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: true, keep_failed: false, window: false, verbose: false, credential: None, look: Some("7"), locale: None } } }
+build --window x0 --keep-failed	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: true, window: true, verbose: false, credential: None, look: None, locale: None } } }
+build --verbose x0 --keep-failed	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: true, window: false, verbose: true, credential: None, look: None, locale: None } } }
+build --credential=7 x0 --keep-failed	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: true, window: false, verbose: false, credential: Some("7"), look: None, locale: None } } }
+build --locale=7 x0 --keep-failed	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: true, window: false, verbose: false, credential: None, look: None, locale: Some("7") } } }
+build x0 --verbose --window --verbose	exit 64
+build --look=7 x0 --window	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: true, verbose: false, credential: None, look: Some("7"), locale: None } } }
+build --credential=7 x0 --verbose	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: true, credential: Some("7"), look: None, locale: None } } }
+build --locale=7 x0 --verbose	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: true, credential: None, look: None, locale: Some("7") } } }
+build --locale=7 x0 --credential=7	Cli { command: Build { args: Build { recipe: "x0", set: [], base: None, unchained: false, keep_failed: false, window: false, verbose: false, credential: Some("7"), look: None, locale: Some("7") } } }
+credentials --help	exit 0
+credentials extra	exit 64
+credentials --	Cli { command: Credentials(None) }
+credentials list --help	exit 0
+credentials list extra	exit 64
+credentials list --	Cli { command: Credentials(Some(List)) }
+credentials add --help	exit 0
+credentials add x0 -z	exit 64
+credentials add x0 -- -5	exit 64
+credentials add x0 --help	exit 0
+credentials add x0 --rename=x	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: Some("x"), user: None, full_name: None, email: None, password: false } })) }
+credentials add x0 --rename=0	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: Some("0"), user: None, full_name: None, email: None, password: false } })) }
+credentials add x0 --rename=1.5	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: Some("1.5"), user: None, full_name: None, email: None, password: false } })) }
+credentials add x0 --rename=--	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: Some("--"), user: None, full_name: None, email: None, password: false } })) }
+credentials add x0 --rename=4294967296	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: Some("4294967296"), user: None, full_name: None, email: None, password: false } })) }
+credentials add --rename 7 x0	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: Some("7"), user: None, full_name: None, email: None, password: false } })) }
+credentials add x0 --renam 7	exit 64
+credentials add x0 --user=7	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: Some("7"), full_name: None, email: None, password: false } })) }
+credentials add x0 --user=-5	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: Some("-5"), full_name: None, email: None, password: false } })) }
+credentials add x0 --user=-x	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: Some("-x"), full_name: None, email: None, password: false } })) }
+credentials add x0 --user=300	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: Some("300"), full_name: None, email: None, password: false } })) }
+credentials add x0 --user=	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: Some(""), full_name: None, email: None, password: false } })) }
+credentials add x0 --user 7 --user 8	exit 64
+credentials add x0 --full-name=x	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("x"), email: None, password: false } })) }
+credentials add x0 --full-name=0	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("0"), email: None, password: false } })) }
+credentials add x0 --full-name=1.5	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("1.5"), email: None, password: false } })) }
+credentials add x0 --full-name=--	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("--"), email: None, password: false } })) }
+credentials add x0 --full-name=4294967296	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("4294967296"), email: None, password: false } })) }
+credentials add --full-name 7 x0	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("7"), email: None, password: false } })) }
+credentials add x0 --full-nam 7	exit 64
+credentials add x0 --email=7	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("7"), password: false } })) }
+credentials add x0 --email=-5	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("-5"), password: false } })) }
+credentials add x0 --email=-x	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("-x"), password: false } })) }
+credentials add x0 --email=300	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("300"), password: false } })) }
+credentials add x0 --email=	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some(""), password: false } })) }
+credentials add x0 --email 7 --email 8	exit 64
+credentials add x0 --password --password	exit 64
+credentials add x0 --passwor	exit 64
+credentials add --full-name=7 x0 --rename=7	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: Some("7"), user: None, full_name: Some("7"), email: None, password: false } })) }
+credentials add --password x0 --rename=7	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: Some("7"), user: None, full_name: None, email: None, password: true } })) }
+credentials add --email=7 x0 --user=7	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: Some("7"), full_name: None, email: Some("7"), password: false } })) }
+credentials add --email=7 x0 --full-name=7	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("7"), email: Some("7"), password: false } })) }
+credentials add --password x0 --email=7	Cli { command: Credentials(Some(Add { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("7"), password: true } })) }
+credentials edit x0	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: None, password: false } })) }
+credentials edit x0 extra more	exit 64
+credentials edit x0 --	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: None, password: false } })) }
+credentials edit ''	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "", rename: None, user: None, full_name: None, email: None, password: false } })) }
+credentials edit x0 --rename=7	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: Some("7"), user: None, full_name: None, email: None, password: false } })) }
+credentials edit x0 --rename=-5	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: Some("-5"), user: None, full_name: None, email: None, password: false } })) }
+credentials edit x0 --rename=-x	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: Some("-x"), user: None, full_name: None, email: None, password: false } })) }
+credentials edit x0 --rename=300	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: Some("300"), user: None, full_name: None, email: None, password: false } })) }
+credentials edit x0 --rename=	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: Some(""), user: None, full_name: None, email: None, password: false } })) }
+credentials edit x0 --rename 7 --rename 8	exit 64
+credentials edit x0 --user=x	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: Some("x"), full_name: None, email: None, password: false } })) }
+credentials edit x0 --user=0	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: Some("0"), full_name: None, email: None, password: false } })) }
+credentials edit x0 --user=1.5	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: Some("1.5"), full_name: None, email: None, password: false } })) }
+credentials edit x0 --user=--	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: Some("--"), full_name: None, email: None, password: false } })) }
+credentials edit x0 --user=4294967296	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: Some("4294967296"), full_name: None, email: None, password: false } })) }
+credentials edit --user 7 x0	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: Some("7"), full_name: None, email: None, password: false } })) }
+credentials edit x0 --use 7	exit 64
+credentials edit x0 --full-name=7	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("7"), email: None, password: false } })) }
+credentials edit x0 --full-name=-5	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("-5"), email: None, password: false } })) }
+credentials edit x0 --full-name=-x	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("-x"), email: None, password: false } })) }
+credentials edit x0 --full-name=300	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("300"), email: None, password: false } })) }
+credentials edit x0 --full-name=	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some(""), email: None, password: false } })) }
+credentials edit x0 --full-name 7 --full-name 8	exit 64
+credentials edit x0 --email=x	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("x"), password: false } })) }
+credentials edit x0 --email=0	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("0"), password: false } })) }
+credentials edit x0 --email=1.5	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("1.5"), password: false } })) }
+credentials edit x0 --email=--	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("--"), password: false } })) }
+credentials edit x0 --email=4294967296	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("4294967296"), password: false } })) }
+credentials edit --email 7 x0	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: None, email: Some("7"), password: false } })) }
+credentials edit x0 --emai 7	exit 64
+credentials edit x0 --password=	exit 64
+credentials edit --user=7 x0 --rename=7	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: Some("7"), user: Some("7"), full_name: None, email: None, password: false } })) }
+credentials edit --email=7 x0 --rename=7	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: Some("7"), user: None, full_name: None, email: Some("7"), password: false } })) }
+credentials edit --full-name=7 x0 --user=7	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: Some("7"), full_name: Some("7"), email: None, password: false } })) }
+credentials edit --password x0 --user=7	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: Some("7"), full_name: None, email: None, password: true } })) }
+credentials edit --password x0 --full-name=7	Cli { command: Credentials(Some(Edit { args: CredentialArgs { name: "x0", rename: None, user: None, full_name: Some("7"), email: None, password: true } })) }
+credentials rm --help	exit 0
+credentials rm x0 -z	exit 64
+credentials rm x0 -- -5	exit 64
+credentials rm x0 --help	exit 0
+credentials default --help	exit 0
+credentials default x0 -z	exit 64
+credentials default x0 -- -5	exit 64
+credentials default x0 --help	exit 0
+credentials copy-password --help	exit 0
+credentials copy-password x0 -z	exit 64
+credentials copy-password x0 -- -5	exit 64
+credentials copy-password x0 --help	exit 0
+looks --help	exit 0
+looks extra	exit 64
+looks --	Cli { command: Looks(None) }
+looks list --help	exit 0
+looks list extra	exit 64
+looks list --	Cli { command: Looks(Some(List)) }
+looks available --help	exit 0
+looks available extra	exit 64
+looks available --	Cli { command: Looks(Some(Available)) }
+looks install --help	exit 0
+looks install x0 -z	exit 64
+looks install x0 -- -5	exit 64
+looks install x0 --help	exit 0
+looks rm --help	exit 0
+looks rm x0 -z	exit 64
+looks rm x0 -- -5	exit 64
+looks rm x0 --help	exit 0
+looks default --help	exit 0
+looks default x0 -z	exit 64
+looks default x0 -- -5	exit 64
+looks default x0 --help	exit 0
+locales --help	exit 0
+locales extra	exit 64
+locales --	Cli { command: Locales(None) }
+locales list --help	exit 0
+locales list extra	exit 64
+locales list --	Cli { command: Locales(Some(List)) }
+locales add --help	exit 0
+locales add x0 -z	exit 64
+locales add x0 -- -5	exit 64
+locales add x0 --help	exit 0
+locales add x0 --rename=x	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: Some("x"), locale: None, time_zone: None, keyboards: None } })) }
+locales add x0 --rename=0	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: Some("0"), locale: None, time_zone: None, keyboards: None } })) }
+locales add x0 --rename=1.5	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: Some("1.5"), locale: None, time_zone: None, keyboards: None } })) }
+locales add x0 --rename=--	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: Some("--"), locale: None, time_zone: None, keyboards: None } })) }
+locales add x0 --rename=4294967296	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: Some("4294967296"), locale: None, time_zone: None, keyboards: None } })) }
+locales add --rename 7 x0	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: Some("7"), locale: None, time_zone: None, keyboards: None } })) }
+locales add x0 --renam 7	exit 64
+locales add x0 --locale=7	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: Some("7"), time_zone: None, keyboards: None } })) }
+locales add x0 --locale=-5	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: Some("-5"), time_zone: None, keyboards: None } })) }
+locales add x0 --locale=-x	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: Some("-x"), time_zone: None, keyboards: None } })) }
+locales add x0 --locale=300	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: Some("300"), time_zone: None, keyboards: None } })) }
+locales add x0 --locale=	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: Some(""), time_zone: None, keyboards: None } })) }
+locales add x0 --locale 7 --locale 8	exit 64
+locales add x0 --time-zone=x	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("x"), keyboards: None } })) }
+locales add x0 --time-zone=0	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("0"), keyboards: None } })) }
+locales add x0 --time-zone=1.5	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("1.5"), keyboards: None } })) }
+locales add x0 --time-zone=--	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("--"), keyboards: None } })) }
+locales add x0 --time-zone=4294967296	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("4294967296"), keyboards: None } })) }
+locales add --time-zone 7 x0	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("7"), keyboards: None } })) }
+locales add x0 --time-zon 7	exit 64
+locales add x0 --keyboards=7	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("7") } })) }
+locales add x0 --keyboards=-5	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("-5") } })) }
+locales add x0 --keyboards=-x	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("-x") } })) }
+locales add x0 --keyboards=300	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("300") } })) }
+locales add x0 --keyboards=	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("") } })) }
+locales add x0 --keyboards 7 --keyboards 8	exit 64
+locales add --locale=7 x0 --rename=7	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: Some("7"), locale: Some("7"), time_zone: None, keyboards: None } })) }
+locales add --keyboards=7 x0 --rename=7	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: Some("7"), locale: None, time_zone: None, keyboards: Some("7") } })) }
+locales add --keyboards=7 x0 --locale=7	Cli { command: Locales(Some(Add { args: LocaleArgs { name: "x0", rename: None, locale: Some("7"), time_zone: None, keyboards: Some("7") } })) }
+locales edit --help	exit 0
+locales edit x0 -z	exit 64
+locales edit x0 -- -5	exit 64
+locales edit x0 --help	exit 0
+locales edit x0 --rename=x	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: Some("x"), locale: None, time_zone: None, keyboards: None } })) }
+locales edit x0 --rename=0	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: Some("0"), locale: None, time_zone: None, keyboards: None } })) }
+locales edit x0 --rename=1.5	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: Some("1.5"), locale: None, time_zone: None, keyboards: None } })) }
+locales edit x0 --rename=--	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: Some("--"), locale: None, time_zone: None, keyboards: None } })) }
+locales edit x0 --rename=4294967296	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: Some("4294967296"), locale: None, time_zone: None, keyboards: None } })) }
+locales edit --rename 7 x0	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: Some("7"), locale: None, time_zone: None, keyboards: None } })) }
+locales edit x0 --renam 7	exit 64
+locales edit x0 --locale=7	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: Some("7"), time_zone: None, keyboards: None } })) }
+locales edit x0 --locale=-5	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: Some("-5"), time_zone: None, keyboards: None } })) }
+locales edit x0 --locale=-x	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: Some("-x"), time_zone: None, keyboards: None } })) }
+locales edit x0 --locale=300	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: Some("300"), time_zone: None, keyboards: None } })) }
+locales edit x0 --locale=	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: Some(""), time_zone: None, keyboards: None } })) }
+locales edit x0 --locale 7 --locale 8	exit 64
+locales edit x0 --time-zone=x	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("x"), keyboards: None } })) }
+locales edit x0 --time-zone=0	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("0"), keyboards: None } })) }
+locales edit x0 --time-zone=1.5	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("1.5"), keyboards: None } })) }
+locales edit x0 --time-zone=--	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("--"), keyboards: None } })) }
+locales edit x0 --time-zone=4294967296	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("4294967296"), keyboards: None } })) }
+locales edit --time-zone 7 x0	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: Some("7"), keyboards: None } })) }
+locales edit x0 --time-zon 7	exit 64
+locales edit x0 --keyboards=7	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("7") } })) }
+locales edit x0 --keyboards=-5	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("-5") } })) }
+locales edit x0 --keyboards=-x	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("-x") } })) }
+locales edit x0 --keyboards=300	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("300") } })) }
+locales edit x0 --keyboards=	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: None, time_zone: None, keyboards: Some("") } })) }
+locales edit x0 --keyboards 7 --keyboards 8	exit 64
+locales edit --locale=7 x0 --rename=7	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: Some("7"), locale: Some("7"), time_zone: None, keyboards: None } })) }
+locales edit --keyboards=7 x0 --rename=7	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: Some("7"), locale: None, time_zone: None, keyboards: Some("7") } })) }
+locales edit --keyboards=7 x0 --locale=7	Cli { command: Locales(Some(Edit { args: LocaleArgs { name: "x0", rename: None, locale: Some("7"), time_zone: None, keyboards: Some("7") } })) }
+locales rm --help	exit 0
+locales rm x0 -z	exit 64
+locales rm x0 -- -5	exit 64
+locales rm x0 --help	exit 0
+locales default --help	exit 0
+locales default x0 -z	exit 64
+locales default x0 -- -5	exit 64
+locales default x0 --help	exit 0
+modules --help	exit 0
+modules extra	exit 64
+modules --	Cli { command: Modules(None) }
+modules list --help	exit 0
+modules list extra	exit 64
+modules list --	Cli { command: Modules(Some(List)) }
+modules available --help	exit 0
+modules available extra	exit 64
+modules available --	Cli { command: Modules(Some(Available)) }
+modules install --help	exit 0
+modules install x0 -z	exit 64
+modules install x0 -- -5	exit 64
+modules install x0 --help	exit 0
+modules rm --help	exit 0
+modules rm x0 -z	exit 64
+modules rm x0 -- -5	exit 64
+modules rm x0 --help	exit 0
+authors --help	exit 0
+authors extra	exit 64
+authors --	Cli { command: Authors(None) }
+authors list --help	exit 0
+authors list extra	exit 64
+authors list --	Cli { command: Authors(Some(List)) }
+authors forget --help	exit 0
+authors forget x0 -z	exit 64
+authors forget x0 -- -5	exit 64
+authors forget x0 --help	exit 0
+catalog	exit 0
+catalog --help	exit 0
+catalog extra	exit 64
+catalog --	exit 0
+catalog init	exit 64
+catalog init --help	exit 0
+catalog init --author x x0 -z	exit 64
+catalog init --author x x0 -- -5	exit 64
+catalog init --author x x0 --help	exit 0
+catalog init --author x x0 --author x	exit 64
+catalog init --author x x0 --author 0	exit 64
+catalog init --author x x0 --author 1.5	exit 64
+catalog init --author x x0 --author --	exit 64
+catalog init --author x x0 --author 4294967296	exit 64
+catalog init --author x x0 --author	exit 64
+catalog init --author x x0 --author=7 --author=8	exit 64
+catalog init --author x x0 --name 7	Cli { command: Catalog(Init { args: CatalogInit { folder: "x0", author: "x", name: Some("7"), from: None } }) }
+catalog init --author x x0 --name -5	exit 64
+catalog init --author x x0 --name -x	exit 64
+catalog init --author x x0 --name 300	Cli { command: Catalog(Init { args: CatalogInit { folder: "x0", author: "x", name: Some("300"), from: None } }) }
+catalog init --author x x0 --name ''	Cli { command: Catalog(Init { args: CatalogInit { folder: "x0", author: "x", name: Some(""), from: None } }) }
+catalog init --name --author x x0	exit 64
+catalog init --author x x0 --from x	Cli { command: Catalog(Init { args: CatalogInit { folder: "x0", author: "x", name: None, from: Some("x") } }) }
+catalog init --author x x0 --from 0	Cli { command: Catalog(Init { args: CatalogInit { folder: "x0", author: "x", name: None, from: Some("0") } }) }
+catalog init --author x x0 --from 1.5	Cli { command: Catalog(Init { args: CatalogInit { folder: "x0", author: "x", name: None, from: Some("1.5") } }) }
+catalog init --author x x0 --from --	exit 64
+catalog init --author x x0 --from 4294967296	Cli { command: Catalog(Init { args: CatalogInit { folder: "x0", author: "x", name: None, from: Some("4294967296") } }) }
+catalog init --author x x0 --from	exit 64
+catalog init --author x x0 --from=7 --from=8	exit 64
+catalog init --author x x0 --author=7 --from=7	exit 64
+catalog keygen	exit 64
+catalog keygen x0 --bogus	exit 64
+catalog keygen x0 -5	exit 64
+catalog keygen --help x0	exit 0
+catalog keygen x0 --file x	Cli { command: Catalog(Keygen { args: CatalogKeygen { author: "x0", file: Some("x") } }) }
+catalog keygen x0 --file 0	Cli { command: Catalog(Keygen { args: CatalogKeygen { author: "x0", file: Some("0") } }) }
+catalog keygen x0 --file 1.5	Cli { command: Catalog(Keygen { args: CatalogKeygen { author: "x0", file: Some("1.5") } }) }
+catalog keygen x0 --file --	exit 64
+catalog keygen x0 --file 4294967296	Cli { command: Catalog(Keygen { args: CatalogKeygen { author: "x0", file: Some("4294967296") } }) }
+catalog keygen x0 --file	exit 64
+catalog keygen x0 --file=7 --file=8	exit 64
+github -h	exit 0
+github --bogus	exit 64
+github extra more	exit 64
+github help	exit 0
+github status -h	exit 0
+github status extra more	exit 64
+github status help	exit 64
+github login -h	exit 0
+github login extra more	exit 64
+github login help	exit 64
+github refresh -h	exit 0
+github refresh extra more	exit 64
+github refresh help	exit 64
+github logout -h	exit 0
+github logout extra more	exit 64
+github logout help	exit 64
+profiles -h	exit 0
+profiles extra more	exit 64
+profiles help	exit 0
+profiles list -h	exit 0
+profiles list extra more	exit 64
+profiles list help	exit 64
+profiles add -h	exit 0
+profiles add x0 extra	exit 64
+profiles add -- x0	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: None, cpus: None, memory: None } })) }
+profiles add help	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "help", rename: None, cpus: None, memory: None } })) }
+profiles add x0 --rename 7	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: Some("7"), cpus: None, memory: None } })) }
+profiles add x0 --rename -5	exit 64
+profiles add x0 --rename -x	exit 64
+profiles add x0 --rename 300	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: Some("300"), cpus: None, memory: None } })) }
+profiles add x0 --rename ''	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: Some(""), cpus: None, memory: None } })) }
+profiles add --rename x0	exit 64
+profiles add x0 --cpus x	exit 64
+profiles add x0 --cpus 0	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: None, cpus: Some(0), memory: None } })) }
+profiles add x0 --cpus 1.5	exit 64
+profiles add x0 --cpus --	exit 64
+profiles add x0 --cpus 4294967296	exit 64
+profiles add x0 --cpus	exit 64
+profiles add x0 --cpus=7 --cpus=8	exit 64
+profiles add x0 --memory 7	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: None, cpus: None, memory: Some(7) } })) }
+profiles add x0 --memory -5	exit 64
+profiles add x0 --memory -x	exit 64
+profiles add x0 --memory 300	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: None, cpus: None, memory: Some(300) } })) }
+profiles add x0 --memory ''	exit 64
+profiles add --memory x0	exit 64
+profiles add x0 --rename=7 --cpus=7	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: Some("7"), cpus: Some(7), memory: None } })) }
+profiles add x0 --cpus=7 --memory=7	Cli { command: Profiles(Some(Add { args: ProfileArgs { name: "x0", rename: None, cpus: Some(7), memory: Some(7) } })) }
+profiles edit -h	exit 0
+profiles edit x0 extra	exit 64
+profiles edit -- x0	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: None, cpus: None, memory: None } })) }
+profiles edit help	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "help", rename: None, cpus: None, memory: None } })) }
+profiles edit x0 --rename 7	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: Some("7"), cpus: None, memory: None } })) }
+profiles edit x0 --rename -5	exit 64
+profiles edit x0 --rename -x	exit 64
+profiles edit x0 --rename 300	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: Some("300"), cpus: None, memory: None } })) }
+profiles edit x0 --rename ''	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: Some(""), cpus: None, memory: None } })) }
+profiles edit --rename x0	exit 64
+profiles edit x0 --cpus x	exit 64
+profiles edit x0 --cpus 0	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: None, cpus: Some(0), memory: None } })) }
+profiles edit x0 --cpus 1.5	exit 64
+profiles edit x0 --cpus --	exit 64
+profiles edit x0 --cpus 4294967296	exit 64
+profiles edit x0 --cpus	exit 64
+profiles edit x0 --cpus=7 --cpus=8	exit 64
+profiles edit x0 --memory 7	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: None, cpus: None, memory: Some(7) } })) }
+profiles edit x0 --memory -5	exit 64
+profiles edit x0 --memory -x	exit 64
+profiles edit x0 --memory 300	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: None, cpus: None, memory: Some(300) } })) }
+profiles edit x0 --memory ''	exit 64
+profiles edit --memory x0	exit 64
+profiles edit x0 --rename=7 --cpus=7	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: Some("7"), cpus: Some(7), memory: None } })) }
+profiles edit x0 --cpus=7 --memory=7	Cli { command: Profiles(Some(Edit { args: ProfileArgs { name: "x0", rename: None, cpus: Some(7), memory: Some(7) } })) }
+profiles rm -h	exit 0
+profiles rm x0 extra	exit 64
+profiles rm -- x0	Cli { command: Profiles(Some(Remove { args: ProfileRef { profile: "x0" } })) }
+profiles rm help	Cli { command: Profiles(Some(Remove { args: ProfileRef { profile: "help" } })) }
+profiles default -h	exit 0
+profiles default x0 extra	exit 64
+profiles default -- x0	Cli { command: Profiles(Some(Default { args: ProfileRef { profile: "x0" } })) }
+profiles default help	Cli { command: Profiles(Some(Default { args: ProfileRef { profile: "help" } })) }
+networks --bogus	exit 64
+networks -5	exit 64
+networks ''	exit 64
+networks list --bogus	exit 64
+networks list -5	exit 64
+networks list ''	exit 64
+networks create x0	Cli { command: Networks(Some(Create { args: NetworkRef { network: "x0" } })) }
+networks create x0 extra more	exit 64
+networks create x0 --	Cli { command: Networks(Some(Create { args: NetworkRef { network: "x0" } })) }
+networks create ''	Cli { command: Networks(Some(Create { args: NetworkRef { network: "" } })) }
+networks rm x0	Cli { command: Networks(Some(Remove { args: NetworkRef { network: "x0" } })) }
+networks rm x0 extra more	exit 64
+networks rm x0 --	Cli { command: Networks(Some(Remove { args: NetworkRef { network: "x0" } })) }
+networks rm ''	Cli { command: Networks(Some(Remove { args: NetworkRef { network: "" } })) }
+networks show x0	Cli { command: Networks(Some(Show { args: NetworkRef { network: "x0" } })) }
+networks show x0 extra more	exit 64
+networks show x0 --	Cli { command: Networks(Some(Show { args: NetworkRef { network: "x0" } })) }
+networks show ''	Cli { command: Networks(Some(Show { args: NetworkRef { network: "" } })) }
+networks join x0 x1	Cli { command: Networks(Some(Join { args: NetworkMember { network: "x0", vm: "x1" } })) }
+networks join x0 x1 extra more	exit 64
+networks join x0 x1 --	Cli { command: Networks(Some(Join { args: NetworkMember { network: "x0", vm: "x1" } })) }
+networks join ''	exit 64
+networks leave -h	exit 0
+networks leave x0 x1 extra	exit 64
+networks leave -- x0 x1	Cli { command: Networks(Some(Leave { args: NetworkMember { network: "x0", vm: "x1" } })) }
+networks leave help	exit 64
+tunnels --help	exit 0
+tunnels extra	exit 64
+tunnels --	Cli { command: Tunnels(None) }
+tunnels list --help	exit 0
+tunnels list extra	exit 64
+tunnels list --	Cli { command: Tunnels(Some(List)) }
+tunnels add --help	exit 0
+tunnels add x0 x1 x2 -z	exit 64
+tunnels add x0 x1 x2 -- -5	exit 64
+tunnels add x0 x1 x2 --help	exit 0
+tunnels add x0 x1	exit 64
+tunnels rm x0	Cli { command: Tunnels(Some(Remove { args: TunnelRef { id: "x0" } })) }
+tunnels rm x0 extra more	exit 64
+tunnels rm x0 --	Cli { command: Tunnels(Some(Remove { args: TunnelRef { id: "x0" } })) }
+tunnels rm ''	Cli { command: Tunnels(Some(Remove { args: TunnelRef { id: "" } })) }
+tunnels on x0	Cli { command: Tunnels(Some(On { args: TunnelRef { id: "x0" } })) }
+tunnels on x0 extra more	exit 64
+tunnels on x0 --	Cli { command: Tunnels(Some(On { args: TunnelRef { id: "x0" } })) }
+tunnels on ''	Cli { command: Tunnels(Some(On { args: TunnelRef { id: "" } })) }
+tunnels off x0	Cli { command: Tunnels(Some(Off { args: TunnelRef { id: "x0" } })) }
+tunnels off x0 extra more	exit 64
+tunnels off x0 --	Cli { command: Tunnels(Some(Off { args: TunnelRef { id: "x0" } })) }
+tunnels off ''	Cli { command: Tunnels(Some(Off { args: TunnelRef { id: "" } })) }
+volumes --bogus	exit 64
+volumes -5	exit 64
+volumes ''	exit 64
+volumes list --bogus	exit 64
+volumes list -5	exit 64
+volumes list ''	exit 64
+volumes create x0	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "x0", path: None, vault: false, stdin: false } })) }
+volumes create x0 extra more	exit 64
+volumes create x0 --	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "x0", path: None, vault: false, stdin: false } })) }
+volumes create ''	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "", path: None, vault: false, stdin: false } })) }
+volumes create x0 --path=7	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "x0", path: Some("7"), vault: false, stdin: false } })) }
+volumes create x0 --path=-5	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "x0", path: Some("-5"), vault: false, stdin: false } })) }
+volumes create x0 --path=-x	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "x0", path: Some("-x"), vault: false, stdin: false } })) }
+volumes create x0 --path=300	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "x0", path: Some("300"), vault: false, stdin: false } })) }
+volumes create x0 --path=	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "x0", path: Some(""), vault: false, stdin: false } })) }
+volumes create x0 --path 7 --path 8	exit 64
+volumes create x0 --vault --vault	exit 64
+volumes create x0 --vaul	exit 64
+volumes create x0 --stdin=	exit 64
+volumes create --vault x0 --path=7	exit 64
+volumes create x0 --path=7 --stdin	exit 64
+volumes create --stdin x0 --vault	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "x0", path: None, vault: true, stdin: true } })) }
+volumes rm --help	exit 0
+volumes rm x0 -z	exit 64
+volumes rm x0 -- -5	exit 64
+volumes rm x0 --help	exit 0
+volumes attach --help	exit 0
+volumes attach x0 x1 -z	exit 64
+volumes attach x0 x1 -- -5	exit 64
+volumes attach x0 x1 --help	exit 0
+volumes attach x0 x1 --as x	Cli { command: Volumes(Some(Attach { args: VolumeOfVm { volume: "x0", vm: "x1", mount: Some("x") } })) }
+volumes attach x0 x1 --as 0	Cli { command: Volumes(Some(Attach { args: VolumeOfVm { volume: "x0", vm: "x1", mount: Some("0") } })) }
+volumes attach x0 x1 --as 1.5	Cli { command: Volumes(Some(Attach { args: VolumeOfVm { volume: "x0", vm: "x1", mount: Some("1.5") } })) }
+volumes attach x0 x1 --as --	exit 64
+volumes attach x0 x1 --as 4294967296	Cli { command: Volumes(Some(Attach { args: VolumeOfVm { volume: "x0", vm: "x1", mount: Some("4294967296") } })) }
+volumes attach x0 x1 --as	exit 64
+volumes attach x0 x1 --as=7 --as=8	exit 64
+volumes detach -h	exit 0
+volumes detach x0 x1 extra	exit 64
+volumes detach -- x0 x1	Cli { command: Volumes(Some(Detach { args: VolumeOfVmPlain { volume: "x0", vm: "x1" } })) }
+volumes detach help	exit 64
+volumes rename --help	exit 0
+volumes rename x0 x1 -z	exit 64
+volumes rename x0 x1 -- -5	exit 64
+volumes rename x0 x1 --help	exit 0
+volumes rename x0 x1 --as x	Cli { command: Volumes(Some(Rename { args: VolumeOfVm { volume: "x0", vm: "x1", mount: Some("x") } })) }
+volumes rename x0 x1 --as 0	Cli { command: Volumes(Some(Rename { args: VolumeOfVm { volume: "x0", vm: "x1", mount: Some("0") } })) }
+volumes rename x0 x1 --as 1.5	Cli { command: Volumes(Some(Rename { args: VolumeOfVm { volume: "x0", vm: "x1", mount: Some("1.5") } })) }
+volumes rename x0 x1 --as --	exit 64
+volumes rename x0 x1 --as 4294967296	Cli { command: Volumes(Some(Rename { args: VolumeOfVm { volume: "x0", vm: "x1", mount: Some("4294967296") } })) }
+volumes rename x0 x1 --as	exit 64
+volumes rename x0 x1 --as=7 --as=8	exit 64
+volumes unlock -h	exit 0
+volumes unlock x0 extra	exit 64
+volumes unlock -- x0	Cli { command: Volumes(Some(Unlock { args: VaultRef { volume: "x0", stdin: false } })) }
+volumes unlock help	Cli { command: Volumes(Some(Unlock { args: VaultRef { volume: "help", stdin: false } })) }
+volumes unlock x0 --stdin=true	exit 64
+volumes lock	exit 64
+volumes lock x0 --bogus	exit 64
+volumes lock x0 -5	exit 64
+volumes lock --help x0	exit 0
+files	Cli { command: Files(None) }
+files -z	exit 64
+files -- -5	exit 64
+files list	Cli { command: Files(Some(List)) }
+files list -z	exit 64
+files list -- -5	exit 64
+files add	exit 64
+files add x0 --bogus	exit 64
+files add x0 -5	exit 64
+files add --help x0	exit 0
+macos --help	exit 0
+macos extra	exit 64
+macos --	exit 0
+macos install -h	exit 0
+macos install extra more	exit 64
+macos install help	exit 64
+macos install --ipsw 7	Cli { command: MacOs(Install { args: MacInstall { ipsw: Some("7"), cpus: 4, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --ipsw -5	exit 64
+macos install --ipsw -x	exit 64
+macos install --ipsw 300	Cli { command: MacOs(Install { args: MacInstall { ipsw: Some("300"), cpus: 4, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --ipsw ''	Cli { command: MacOs(Install { args: MacInstall { ipsw: Some(""), cpus: 4, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --ipsw=7 --ipsw=8	exit 64
+macos install --cpus 7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 7, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --cpus -5	exit 64
+macos install --cpus -x	exit 64
+macos install --cpus 300	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 300, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --cpus ''	exit 64
+macos install --cpus=7 --cpus=8	exit 64
+macos install --memory 7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 7, disk: 80, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --memory -5	exit 64
+macos install --memory -x	exit 64
+macos install --memory 300	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 300, disk: 80, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --memory ''	exit 64
+macos install --memory=7 --memory=8	exit 64
+macos install --disk 7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 7, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --disk -5	exit 64
+macos install --disk -x	exit 64
+macos install --disk 300	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 300, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --disk ''	exit 64
+macos install --disk=7 --disk=8	exit 64
+macos install --credential 7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: Some("7"), replace: None, no_first_boot: false, window: false } }) }
+macos install --credential -5	exit 64
+macos install --credential -x	exit 64
+macos install --credential 300	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: Some("300"), replace: None, no_first_boot: false, window: false } }) }
+macos install --credential ''	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: Some(""), replace: None, no_first_boot: false, window: false } }) }
+macos install --credential=7 --credential=8	exit 64
+macos install --replace 7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: None, replace: Some("7"), no_first_boot: false, window: false } }) }
+macos install --replace -5	exit 64
+macos install --replace -x	exit 64
+macos install --replace 300	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: None, replace: Some("300"), no_first_boot: false, window: false } }) }
+macos install --replace ''	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: None, replace: Some(""), no_first_boot: false, window: false } }) }
+macos install --replace=7 --replace=8	exit 64
+macos install --no-first-boot=true	exit 64
+macos install --window --window	exit 64
+macos install --ipsw=7 --cpus=7	Cli { command: MacOs(Install { args: MacInstall { ipsw: Some("7"), cpus: 7, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --ipsw=7 --disk=7	Cli { command: MacOs(Install { args: MacInstall { ipsw: Some("7"), cpus: 4, memory: 8, disk: 7, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --ipsw=7 --replace=7	Cli { command: MacOs(Install { args: MacInstall { ipsw: Some("7"), cpus: 4, memory: 8, disk: 80, credential: None, replace: Some("7"), no_first_boot: false, window: false } }) }
+macos install --ipsw=7 --window	Cli { command: MacOs(Install { args: MacInstall { ipsw: Some("7"), cpus: 4, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: true } }) }
+macos install --cpus=7 --disk=7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 7, memory: 8, disk: 7, credential: None, replace: None, no_first_boot: false, window: false } }) }
+macos install --cpus=7 --replace=7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 7, memory: 8, disk: 80, credential: None, replace: Some("7"), no_first_boot: false, window: false } }) }
+macos install --cpus=7 --window	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 7, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: true } }) }
+macos install --memory=7 --credential=7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 7, disk: 80, credential: Some("7"), replace: None, no_first_boot: false, window: false } }) }
+macos install --memory=7 --no-first-boot	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 7, disk: 80, credential: None, replace: None, no_first_boot: true, window: false } }) }
+macos install --disk=7 --credential=7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 7, credential: Some("7"), replace: None, no_first_boot: false, window: false } }) }
+macos install --disk=7 --no-first-boot	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 7, credential: None, replace: None, no_first_boot: true, window: false } }) }
+macos install --credential=7 --replace=7	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: Some("7"), replace: Some("7"), no_first_boot: false, window: false } }) }
+macos install --credential=7 --window	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: Some("7"), replace: None, no_first_boot: false, window: true } }) }
+macos install --replace=7 --window	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: None, replace: Some("7"), no_first_boot: false, window: true } }) }
+macos install --no-first-boot --window --no-first-boot	exit 64
+macos assign -h	exit 0
+macos assign x0 x1 extra	exit 64
+macos assign -- x0 x1	Cli { command: MacOs(Assign { args: MacAssign { base: "x0", credential: "x1" } }) }
+macos assign help	exit 64
+macos bases --help	exit 0
+macos bases extra	exit 64
+macos bases --	Cli { command: MacOs(Bases) }
+macos remove -h	exit 0
+macos remove x0 extra	exit 64
+macos remove -- x0	Cli { command: MacOs(Remove { args: MacRemove { base: "x0" } }) }
+macos remove help	Cli { command: MacOs(Remove { args: MacRemove { base: "help" } }) }
+macos unchain -h	exit 0
+macos unchain x0 extra	exit 64
+macos unchain -- x0	Cli { command: MacOs(Unchain { args: MacUnchain { base: "x0", no_tools: false } }) }
+macos unchain help	Cli { command: MacOs(Unchain { args: MacUnchain { base: "help", no_tools: false } }) }
+macos unchain x0 --no-tools=true	exit 64
+images	Cli { command: Images(None) }
+images -z	exit 64
+images -- -5	exit 64
+images list	Cli { command: Images(Some(List)) }
+images list -z	exit 64
+images list -- -5	exit 64
+images rm --help	exit 0
+images rm x0 -z	exit 64
+images rm x0 -- -5	exit 64
+images rm x0 --help	exit 0
+images unchain --help	exit 0
+images unchain x0 -z	exit 64
+images unchain x0 -- -5	exit 64
+images unchain x0 --help	exit 0
+images unchain x0 --no-tools --no-tools	exit 64
+images unchain x0 --no-tool	exit 64
+new x0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 extra more	exit 64
+new x0 --	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new ''	Cli { command: New { args: New { name: "", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --set=7	Cli { command: New { args: New { name: "x0", set: ["7"], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --set=-5	Cli { command: New { args: New { name: "x0", set: ["-5"], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --set=-x	Cli { command: New { args: New { name: "x0", set: ["-x"], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --set=300	Cli { command: New { args: New { name: "x0", set: ["300"], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --set=	Cli { command: New { args: New { name: "x0", set: [""], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --set 7 --set 8	Cli { command: New { args: New { name: "x0", set: ["7", "8"], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --stdin=x	Cli { command: New { args: New { name: "x0", set: [], stdin: Some("x"), recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --stdin=0	Cli { command: New { args: New { name: "x0", set: [], stdin: Some("0"), recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --stdin=1.5	Cli { command: New { args: New { name: "x0", set: [], stdin: Some("1.5"), recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --stdin=--	Cli { command: New { args: New { name: "x0", set: [], stdin: Some("--"), recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --stdin=4294967296	Cli { command: New { args: New { name: "x0", set: [], stdin: Some("4294967296"), recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --stdin 7 x0	Cli { command: New { args: New { name: "x0", set: [], stdin: Some("7"), recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --stdi 7	exit 64
+new x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --recipe=-5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("-5"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --recipe=-x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("-x"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --recipe=300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("300"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --recipe=	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some(""), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --recipe 7 --recipe 8	exit 64
+new x0 -r=x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("x"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -r7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -r -5	exit 64
+new x0 -r=1.5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("1.5"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -r-x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("-x"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -r 300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("300"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -r=4294967296	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("4294967296"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -r	exit 64
+new x0 -r=7 -r=8	exit 64
+new x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --image=-5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("-5"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --image=-x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("-x"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --image=300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("300"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --image=	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some(""), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --image 7 --image 8	exit 64
+new x0 --flavor=x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("x"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --flavor=0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("0"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --flavor=1.5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("1.5"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --flavor=--	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("--"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --flavor=4294967296	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("4294967296"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --flavor 7 x0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --flavo 7	exit 64
+new x0 -f 7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -f=0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("0"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -f-5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("-5"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -f -x	exit 64
+new x0 -f=--	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("--"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -f300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("300"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 -f ''	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some(""), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new -f x0	exit 64
+new x0 --ephemeral --ephemeral	exit 64
+new x0 --ephemera	exit 64
+new x0 --no-ephemeral=	exit 64
+new x0 --share --share	exit 64
+new x0 --shar	exit 64
+new x0 --no-share=	exit 64
+new x0 --share-dir=x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: Some("x"), volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --share-dir=0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: Some("0"), volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --share-dir=1.5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: Some("1.5"), volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --share-dir=--	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: Some("--"), volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --share-dir=4294967296	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: Some("4294967296"), volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --share-dir 7 x0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: Some("7"), volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --share-di 7	exit 64
+new x0 --volume=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: ["7"], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --volume=-5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: ["-5"], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --volume=-x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: ["-x"], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --volume=300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: ["300"], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --volume=	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [""], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --volume 7 --volume 8	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: ["7", "8"], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --audio --audio	exit 64
+new x0 --audi	exit 64
+new x0 --no-audio=	exit 64
+new x0 --microphone --microphone	exit 64
+new x0 --microphon	exit 64
+new x0 --no-microphone=	exit 64
+new x0 --clipboard --clipboard	exit 64
+new x0 --clipboar	exit 64
+new x0 --no-clipboard=	exit 64
+new x0 --camera --camera	exit 64
+new x0 --camer	exit 64
+new x0 --no-camera=	exit 64
+new x0 --midi --midi	exit 64
+new x0 --mid	exit 64
+new x0 --no-midi=	exit 64
+new x0 --join=x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: ["x"], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --join=0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: ["0"], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --join=1.5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: ["1.5"], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --join=--	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: ["--"], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --join=4294967296	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: ["4294967296"], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --join 7 x0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: ["7"], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --joi 7	exit 64
+new x0 --profile=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: Some("7"), cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --profile=-5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: Some("-5"), cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --profile=-x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: Some("-x"), cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --profile=300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: Some("300"), cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --profile=	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: Some(""), cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --profile 7 --profile 8	exit 64
+new x0 --cpus=x	exit 64
+new x0 --cpus=0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: Some(0), memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --cpus=1.5	exit 64
+new x0 --cpus=--	exit 64
+new x0 --cpus=4294967296	exit 64
+new --cpus 7 x0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: Some(7), memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --cpu 7	exit 64
+new x0 --memory=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: Some(7), disk: None, network: None, displays: None, user: None } } }
+new x0 --memory=-5	exit 64
+new x0 --memory=-x	exit 64
+new x0 --memory=300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: Some(300), disk: None, network: None, displays: None, user: None } } }
+new x0 --memory=	exit 64
+new x0 --memory 7 --memory 8	exit 64
+new x0 --disk=x	exit 64
+new x0 --disk=0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: Some(0), network: None, displays: None, user: None } } }
+new x0 --disk=1.5	exit 64
+new x0 --disk=--	exit 64
+new x0 --disk=4294967296	exit 64
+new --disk 7 x0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: Some(7), network: None, displays: None, user: None } } }
+new x0 --dis 7	exit 64
+new x0 --network=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: Some("7"), displays: None, user: None } } }
+new x0 --network=-5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: Some("-5"), displays: None, user: None } } }
+new x0 --network=-x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: Some("-x"), displays: None, user: None } } }
+new x0 --network=300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: Some("300"), displays: None, user: None } } }
+new x0 --network=	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: Some(""), displays: None, user: None } } }
+new x0 --network 7 --network 8	exit 64
+new x0 --displays=x	exit 64
+new x0 --displays=0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: Some(0), user: None } } }
+new x0 --displays=1.5	exit 64
+new x0 --displays=--	exit 64
+new x0 --displays=4294967296	exit 64
+new --displays 7 x0	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: Some(7), user: None } } }
+new x0 --display 7	exit 64
+new x0 --user=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: Some("7") } } }
+new x0 --user=-5	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: Some("-5") } } }
+new x0 --user=-x	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: Some("-x") } } }
+new x0 --user=300	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: Some("300") } } }
+new x0 --user=	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: Some("") } } }
+new x0 --user 7 --user 8	exit 64
+new --recipe=7 x0 --set=7	Cli { command: New { args: New { name: "x0", set: ["7"], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --flavor=7 x0 --set=7	Cli { command: New { args: New { name: "x0", set: ["7"], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --image=7 x0 --stdin=7	Cli { command: New { args: New { name: "x0", set: [], stdin: Some("7"), recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --image=7 x0 --recipe=7	exit 64
+new --ephemeral x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: true, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --share x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: true, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --share-dir=7 x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: Some("7"), volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --audio x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: true, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --microphone x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: true, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --clipboard x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: true, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --camera x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: true, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --midi x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: true, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --join=7 x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: ["7"], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --cpus=7 x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: Some(7), memory: None, disk: None, network: None, displays: None, user: None } } }
+new --disk=7 x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: Some(7), network: None, displays: None, user: None } } }
+new --displays=7 x0 --recipe=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: Some("7"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: Some(7), user: None } } }
+new --flavor=7 x0 --image=7	exit 64
+new --no-ephemeral x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: true, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-share x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: true, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --volume=7 x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: ["7"], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-audio x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: true, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-microphone x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: true, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-clipboard x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: true, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-camera x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: true, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-midi x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: true, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --profile=7 x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: Some("7"), cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --memory=7 x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: Some(7), disk: None, network: None, displays: None, user: None } } }
+new --network=7 x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: Some("7"), displays: None, user: None } } }
+new --user=7 x0 --image=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: Some("7"), flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: Some("7") } } }
+new --no-ephemeral x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: true, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-share x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: true, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --volume=7 x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: ["7"], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-audio x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: true, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-microphone x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: true, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-clipboard x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: true, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-camera x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: true, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --no-midi x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: true, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --profile=7 x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: Some("7"), cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new --memory=7 x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: Some(7), disk: None, network: None, displays: None, user: None } } }
+new --network=7 x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: Some("7"), displays: None, user: None } } }
+new --user=7 x0 --flavor=7	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: Some("7"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: Some("7") } } }
+new x0 --no-ephemeral --ephemeral --no-ephemeral	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: true, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --no-share --share --no-share	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: true, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --no-audio --audio --no-audio	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: true, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --no-microphone --microphone --no-microphone	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: true, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --no-clipboard --clipboard --no-clipboard	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: true, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --no-camera --camera --no-camera	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: true, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new x0 --no-midi --midi --no-midi	Cli { command: New { args: New { name: "x0", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: true, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+set x0	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: None } } }
+set x0 extra more	exit 64
+set x0 --	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: None } } }
+set ''	Cli { command: Set { args: Set { name: "", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: None } } }
+set x0 --audio=	exit 64
+set x0 --no-audio --no-audio	exit 64
+set x0 --no-audi	exit 64
+set x0 --microphone=	exit 64
+set x0 --no-microphone --no-microphone	exit 64
+set x0 --no-microphon	exit 64
+set x0 --clipboard=	exit 64
+set x0 --no-clipboard --no-clipboard	exit 64
+set x0 --no-clipboar	exit 64
+set x0 --camera=	exit 64
+set x0 --no-camera --no-camera	exit 64
+set x0 --no-camer	exit 64
+set x0 --midi=	exit 64
+set x0 --no-midi --no-midi	exit 64
+set x0 --no-mid	exit 64
+set x0 --cpus=7	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: Some(7), memory: None, displays: None, disk: None } } }
+set x0 --cpus=-5	exit 64
+set x0 --cpus=-x	exit 64
+set x0 --cpus=300	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: Some(300), memory: None, displays: None, disk: None } } }
+set x0 --cpus=	exit 64
+set x0 --cpus 7 --cpus 8	exit 64
+set x0 --memory=x	exit 64
+set x0 --memory=0	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: Some(0), displays: None, disk: None } } }
+set x0 --memory=1.5	exit 64
+set x0 --memory=--	exit 64
+set x0 --memory=4294967296	exit 64
+set --memory 7 x0	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: Some(7), displays: None, disk: None } } }
+set x0 --memor 7	exit 64
+set x0 --displays=7	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: Some(7), disk: None } } }
+set x0 --displays=-5	exit 64
+set x0 --displays=-x	exit 64
+set x0 --displays=300	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: Some(300), disk: None } } }
+set x0 --displays=	exit 64
+set x0 --displays 7 --displays 8	exit 64
+set x0 --disk=x	exit 64
+set x0 --disk=0	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: Some(0) } } }
+set x0 --disk=1.5	exit 64
+set x0 --disk=--	exit 64
+set x0 --disk=4294967296	exit 64
+set --disk 7 x0	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: Some(7) } } }
+set x0 --dis 7	exit 64
+set x0 --no-audio --audio --no-audio	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: true, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: None } } }
+set x0 --no-microphone --microphone --no-microphone	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: true, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: None } } }
+set x0 --no-clipboard --clipboard --no-clipboard	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: true, camera: false, no_camera: false, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: None } } }
+set x0 --no-camera --camera --no-camera	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: true, midi: false, no_midi: false, cpus: None, memory: None, displays: None, disk: None } } }
+set x0 --no-midi --midi --no-midi	Cli { command: Set { args: Set { name: "x0", audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: true, cpus: None, memory: None, displays: None, disk: None } } }
+start x0	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "on", wait: false, recovery: false } } }
+start x0 extra more	exit 64
+start x0 --	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "on", wait: false, recovery: false } } }
+start ''	Cli { command: Start { args: Start { name: "", window: false, headless: false, no_gl: false, gl: "on", wait: false, recovery: false } } }
+start x0 --window=	exit 64
+start x0 --headless --headless	exit 64
+start x0 --headles	exit 64
+start x0 --no-gl=	exit 64
+start x0 --gl=x	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "x", wait: false, recovery: false } } }
+start x0 --gl=0	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "0", wait: false, recovery: false } } }
+start x0 --gl=1.5	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "1.5", wait: false, recovery: false } } }
+start x0 --gl=--	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "--", wait: false, recovery: false } } }
+start x0 --gl=4294967296	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "4294967296", wait: false, recovery: false } } }
+start --gl 7 x0	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "7", wait: false, recovery: false } } }
+start x0 --g 7	exit 64
+start x0 --wait=	exit 64
+start x0 --recovery --recovery	exit 64
+start x0 --recover	exit 64
+start x0 --headless --window --headless	exit 64
+start x0 --no-gl --window --no-gl	exit 64
+start --wait x0 --window	Cli { command: Start { args: Start { name: "x0", window: true, headless: false, no_gl: false, gl: "on", wait: true, recovery: false } } }
+start --recovery x0 --window	Cli { command: Start { args: Start { name: "x0", window: true, headless: false, no_gl: false, gl: "on", wait: false, recovery: true } } }
+start --no-gl x0 --headless	Cli { command: Start { args: Start { name: "x0", window: false, headless: true, no_gl: true, gl: "on", wait: false, recovery: false } } }
+start --gl=7 x0 --headless	Cli { command: Start { args: Start { name: "x0", window: false, headless: true, no_gl: false, gl: "7", wait: false, recovery: false } } }
+start x0 --wait --headless --wait	exit 64
+start x0 --recovery --headless --recovery	exit 64
+start --wait x0 --no-gl	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: true, gl: "on", wait: true, recovery: false } } }
+start --recovery x0 --no-gl	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: true, gl: "on", wait: false, recovery: true } } }
+start --wait x0 --gl=7	Cli { command: Start { args: Start { name: "x0", window: false, headless: false, no_gl: false, gl: "7", wait: true, recovery: false } } }
+start --recovery x0 --wait	exit 64
+stop --help	exit 0
+stop x0 -z	exit 64
+stop x0 -- -5	exit 64
+stop x0 --help	exit 0
+stop x0 --timeout=x	exit 64
+stop x0 --timeout=0	Cli { command: Stop { args: Stop { name: "x0", timeout: 0.0 } } }
+stop x0 --timeout=1.5	Cli { command: Stop { args: Stop { name: "x0", timeout: 1.5 } } }
+stop x0 --timeout=--	exit 64
+stop x0 --timeout=4294967296	Cli { command: Stop { args: Stop { name: "x0", timeout: 4294967296.0 } } }
+stop --timeout 7 x0	Cli { command: Stop { args: Stop { name: "x0", timeout: 7.0 } } }
+stop x0 --timeou 7	exit 64
+reset x0	Cli { command: Reset { args: DestroyArg { name: "x0", yes: false } } }
+reset x0 extra more	exit 64
+reset x0 --	Cli { command: Reset { args: DestroyArg { name: "x0", yes: false } } }
+reset ''	Cli { command: Reset { args: DestroyArg { name: "", yes: false } } }
+reset x0 --yes=	exit 64
+reset x0 -y -y	exit 64
+upgrade	exit 64
+upgrade x0 --bogus	exit 64
+upgrade x0 -5	exit 64
+upgrade --help x0	exit 0
+upgrade x0 --keep	Cli { command: Upgrade { args: UpgradeArgs { name: "x0", keep: true } } }
+upgrade --keep x0	Cli { command: Upgrade { args: UpgradeArgs { name: "x0", keep: true } } }
+settings -h	exit 0
+settings x0 extra	exit 64
+settings -- x0	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: None, clear: [], list: false } } }
+settings help	Cli { command: Settings { args: SettingsArgs { name: "help", set: [], stdin: None, clear: [], list: false } } }
+settings x0 --set 7	Cli { command: Settings { args: SettingsArgs { name: "x0", set: ["7"], stdin: None, clear: [], list: false } } }
+settings x0 --set -5	exit 64
+settings x0 --set -x	exit 64
+settings x0 --set 300	Cli { command: Settings { args: SettingsArgs { name: "x0", set: ["300"], stdin: None, clear: [], list: false } } }
+settings x0 --set ''	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [""], stdin: None, clear: [], list: false } } }
+settings --set x0	exit 64
+settings x0 --stdin x	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: Some("x"), clear: [], list: false } } }
+settings x0 --stdin 0	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: Some("0"), clear: [], list: false } } }
+settings x0 --stdin 1.5	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: Some("1.5"), clear: [], list: false } } }
+settings x0 --stdin --	exit 64
+settings x0 --stdin 4294967296	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: Some("4294967296"), clear: [], list: false } } }
+settings x0 --stdin	exit 64
+settings x0 --stdin=7 --stdin=8	exit 64
+settings x0 --clear 7	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: None, clear: ["7"], list: false } } }
+settings x0 --clear -5	exit 64
+settings x0 --clear -x	exit 64
+settings x0 --clear 300	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: None, clear: ["300"], list: false } } }
+settings x0 --clear ''	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: None, clear: [""], list: false } } }
+settings --clear x0	exit 64
+settings x0 --list	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: None, clear: [], list: true } } }
+settings --list x0	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: None, clear: [], list: true } } }
+settings x0 --set=7 --clear=7	Cli { command: Settings { args: SettingsArgs { name: "x0", set: ["7"], stdin: None, clear: ["7"], list: false } } }
+settings x0 --stdin=7 --clear=7	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: Some("7"), clear: ["7"], list: false } } }
+settings x0 --clear=7 --list	Cli { command: Settings { args: SettingsArgs { name: "x0", set: [], stdin: None, clear: ["7"], list: true } } }
+rm -h	exit 0
+rm x0 extra	exit 64
+rm -- x0	Cli { command: Remove { args: DestroyArg { name: "x0", yes: false } } }
+rm help	Cli { command: Remove { args: DestroyArg { name: "help", yes: false } } }
+rm x0 --yes=true	exit 64
+rm x0 -y	Cli { command: Remove { args: DestroyArg { name: "x0", yes: true } } }
+rm -y x0	Cli { command: Remove { args: DestroyArg { name: "x0", yes: true } } }
+list --bogus	exit 64
+list -5	exit 64
+list --long	Cli { command: List { args: List { long: true } } }
+list --lon	exit 64
+export	exit 0
+export --bogus	exit 64
+export -5	exit 64
+export ''	exit 64
+export vm x0 x1	Cli { command: Export(Vm { name: "x0", folder: "x1", with_image: false }) }
+export vm x0 x1 extra more	exit 64
+export vm x0 x1 --	Cli { command: Export(Vm { name: "x0", folder: "x1", with_image: false }) }
+export vm ''	exit 64
+export vm x0 x1 --with-image=true	exit 64
+export image	exit 64
+export image x0 x1 --bogus	exit 64
+export image x0 x1 -5	exit 64
+export image --help x0 x1	exit 0
+export image x0	exit 64
+export recipe x0 x1	Cli { command: Export(Recipe { recipe: "x0", folder: "x1" }) }
+export recipe x0 x1 extra more	exit 64
+export recipe x0 x1 --	Cli { command: Export(Recipe { recipe: "x0", folder: "x1" }) }
+export recipe ''	exit 64
+import -h	exit 0
+import x0 extra	exit 64
+import -- x0	Cli { command: Import { args: Import { path: "x0", name: None, replace: false } } }
+import help	Cli { command: Import { args: Import { path: "help", name: None, replace: false } } }
+import x0 --name 7	Cli { command: Import { args: Import { path: "x0", name: Some("7"), replace: false } } }
+import x0 --name -5	exit 64
+import x0 --name -x	exit 64
+import x0 --name 300	Cli { command: Import { args: Import { path: "x0", name: Some("300"), replace: false } } }
+import x0 --name ''	Cli { command: Import { args: Import { path: "x0", name: Some(""), replace: false } } }
+import --name x0	exit 64
+import x0 --replace	Cli { command: Import { args: Import { path: "x0", name: None, replace: true } } }
+import --replace x0	Cli { command: Import { args: Import { path: "x0", name: None, replace: true } } }
+external	Cli { command: External(None) }
+external -z	exit 64
+external -- -5	exit 64
+external list	Cli { command: External(Some(List)) }
+external list -z	exit 64
+external list -- -5	exit 64
+external add	exit 64
+external add x0 --bogus	exit 64
+external add x0 -5	exit 64
+external add --help x0	exit 0
+external remove	exit 64
+external remove x0 --bogus	exit 64
+external remove x0 -5	exit 64
+external remove --help x0	exit 0
+ssh	exit 64
+ssh --help	exit 0
+ssh x0 --bogus	Cli { command: Ssh { args: Ssh { name: "x0", command: ["--bogus"] } } }
+ssh x0 -5	Cli { command: Ssh { args: Ssh { name: "x0", command: ["-5"] } } }
+ssh --help x0	exit 0
+wait	exit 64
+wait x0 --bogus	exit 64
+wait x0 -5	exit 64
+wait --help x0	exit 0
+wait x0 --timeout x	exit 64
+wait x0 --timeout 0	Cli { command: Wait { args: Wait { name: "x0", timeout: 0.0 } } }
+wait x0 --timeout 1.5	Cli { command: Wait { args: Wait { name: "x0", timeout: 1.5 } } }
+wait x0 --timeout --	exit 64
+wait x0 --timeout 4294967296	Cli { command: Wait { args: Wait { name: "x0", timeout: 4294967296.0 } } }
+wait x0 --timeout	exit 64
+wait x0 --timeout=7 --timeout=8	exit 64
+agent -h	exit 0
+agent x0 extra	exit 64
+agent -- x0	Cli { command: Agent { args: Agent { name: "x0", wait: 0.0, json: false } } }
+agent help	Cli { command: Agent { args: Agent { name: "help", wait: 0.0, json: false } } }
+agent x0 --wait 7	Cli { command: Agent { args: Agent { name: "x0", wait: 7.0, json: false } } }
+agent x0 --wait -5	exit 64
+agent x0 --wait -x	exit 64
+agent x0 --wait 300	Cli { command: Agent { args: Agent { name: "x0", wait: 300.0, json: false } } }
+agent x0 --wait ''	exit 64
+agent --wait x0	exit 64
+agent x0 --json	Cli { command: Agent { args: Agent { name: "x0", wait: 0.0, json: true } } }
+agent --json x0	Cli { command: Agent { args: Agent { name: "x0", wait: 0.0, json: true } } }
+diagnose	exit 64
+diagnose x0 --bogus	exit 64
+diagnose x0 -5	exit 64
+diagnose --help x0	exit 0
+log	exit 64
+log x0 --bogus	exit 64
+log x0 -5	exit 64
+log --help x0	exit 0
+log x0 --qemu	Cli { command: Log { args: Log { name: "x0", lines: 40, follow: false, qemu: true } } }
+log --qemu x0	Cli { command: Log { args: Log { name: "x0", lines: 40, follow: false, qemu: true } } }
+config -h	exit 0
+config extra more	exit 64
+config help	exit 64
+config --home 7	Cli { command: Config { args: Config { home: Some("7"), flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --home -5	exit 64
+config --home -x	exit 64
+config --home 300	Cli { command: Config { args: Config { home: Some("300"), flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --home ''	Cli { command: Config { args: Config { home: Some(""), flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --home	exit 64
+config --home=7 --home=8	exit 64
+config --flake 7	Cli { command: Config { args: Config { home: None, flake: Some("7"), qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --flake -5	exit 64
+config --flake -x	exit 64
+config --flake 300	Cli { command: Config { args: Config { home: None, flake: Some("300"), qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --flake ''	Cli { command: Config { args: Config { home: None, flake: Some(""), qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --flake=7 --flake=8	exit 64
+config --qemu 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: Some("7"), runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --qemu -5	exit 64
+config --qemu -x	exit 64
+config --qemu 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: Some("300"), runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --qemu ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: Some(""), runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --qemu=7 --qemu=8	exit 64
+config --runner 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: Some("7"), nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --runner -5	exit 64
+config --runner -x	exit 64
+config --runner 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: Some("300"), nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --runner ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: Some(""), nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --runner=7 --runner=8	exit 64
+config --nix 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: Some("7"), host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --nix -5	exit 64
+config --nix -x	exit 64
+config --nix 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: Some("300"), host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --nix ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: Some(""), host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --nix=7 --nix=8	exit 64
+config --host-keyboard 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: Some("7"), keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --host-keyboard -5	exit 64
+config --host-keyboard -x	exit 64
+config --host-keyboard 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: Some("300"), keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --host-keyboard ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: Some(""), keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --host-keyboard=7 --host-keyboard=8	exit 64
+config --keep-recipe-versions 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: Some("7"), allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --keep-recipe-versions -5	exit 64
+config --keep-recipe-versions -x	exit 64
+config --keep-recipe-versions 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: Some("300"), allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --keep-recipe-versions ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: Some(""), allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --keep-recipe-versions=7 --keep-recipe-versions=8	exit 64
+config --allow-unverified-authors 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: Some("7"), volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --allow-unverified-authors -5	exit 64
+config --allow-unverified-authors -x	exit 64
+config --allow-unverified-authors 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: Some("300"), volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --allow-unverified-authors ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: Some(""), volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --allow-unverified-authors=7 --allow-unverified-authors=8	exit 64
+config --volumes-in-finder 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: Some("7"), volumes_folder: None, volumes_name: None } } }
+config --volumes-in-finder -5	exit 64
+config --volumes-in-finder -x	exit 64
+config --volumes-in-finder 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: Some("300"), volumes_folder: None, volumes_name: None } } }
+config --volumes-in-finder ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: Some(""), volumes_folder: None, volumes_name: None } } }
+config --volumes-in-finder=7 --volumes-in-finder=8	exit 64
+config --volumes-folder 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: Some("7"), volumes_name: None } } }
+config --volumes-folder -5	exit 64
+config --volumes-folder -x	exit 64
+config --volumes-folder 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: Some("300"), volumes_name: None } } }
+config --volumes-folder ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: Some(""), volumes_name: None } } }
+config --volumes-folder=7 --volumes-folder=8	exit 64
+config --volumes-name 7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: Some("7") } } }
+config --volumes-name -5	exit 64
+config --volumes-name -x	exit 64
+config --volumes-name 300	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: Some("300") } } }
+config --volumes-name ''	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: Some("") } } }
+config --volumes-name=7 --volumes-name=8	exit 64
+config --home=7 --qemu=7	Cli { command: Config { args: Config { home: Some("7"), flake: None, qemu: Some("7"), runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --home=7 --nix=7	Cli { command: Config { args: Config { home: Some("7"), flake: None, qemu: None, runner: None, nix: Some("7"), host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --home=7 --keep-recipe-versions=7	Cli { command: Config { args: Config { home: Some("7"), flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: Some("7"), allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --home=7 --volumes-in-finder=7	Cli { command: Config { args: Config { home: Some("7"), flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: Some("7"), volumes_folder: None, volumes_name: None } } }
+config --home=7 --volumes-name=7	Cli { command: Config { args: Config { home: Some("7"), flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: Some("7") } } }
+config --flake=7 --runner=7	Cli { command: Config { args: Config { home: None, flake: Some("7"), qemu: None, runner: Some("7"), nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --flake=7 --host-keyboard=7	Cli { command: Config { args: Config { home: None, flake: Some("7"), qemu: None, runner: None, nix: None, host_keyboard: Some("7"), keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --flake=7 --allow-unverified-authors=7	Cli { command: Config { args: Config { home: None, flake: Some("7"), qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: Some("7"), volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --flake=7 --volumes-folder=7	Cli { command: Config { args: Config { home: None, flake: Some("7"), qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: Some("7"), volumes_name: None } } }
+config --qemu=7 --runner=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: Some("7"), runner: Some("7"), nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --qemu=7 --host-keyboard=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: Some("7"), runner: None, nix: None, host_keyboard: Some("7"), keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --qemu=7 --allow-unverified-authors=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: Some("7"), runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: Some("7"), volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --qemu=7 --volumes-folder=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: Some("7"), runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: Some("7"), volumes_name: None } } }
+config --runner=7 --nix=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: Some("7"), nix: Some("7"), host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --runner=7 --keep-recipe-versions=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: Some("7"), nix: None, host_keyboard: None, keep_recipe_versions: Some("7"), allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --runner=7 --volumes-in-finder=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: Some("7"), nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: Some("7"), volumes_folder: None, volumes_name: None } } }
+config --runner=7 --volumes-name=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: Some("7"), nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: Some("7") } } }
+config --nix=7 --keep-recipe-versions=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: Some("7"), host_keyboard: None, keep_recipe_versions: Some("7"), allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --nix=7 --volumes-in-finder=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: Some("7"), host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: Some("7"), volumes_folder: None, volumes_name: None } } }
+config --nix=7 --volumes-name=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: Some("7"), host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: Some("7") } } }
+config --host-keyboard=7 --allow-unverified-authors=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: Some("7"), keep_recipe_versions: None, allow_unverified_authors: Some("7"), volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --host-keyboard=7 --volumes-folder=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: Some("7"), keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: Some("7"), volumes_name: None } } }
+config --keep-recipe-versions=7 --allow-unverified-authors=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: Some("7"), allow_unverified_authors: Some("7"), volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --keep-recipe-versions=7 --volumes-folder=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: Some("7"), allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: Some("7"), volumes_name: None } } }
+config --allow-unverified-authors=7 --volumes-in-finder=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: Some("7"), volumes_in_finder: Some("7"), volumes_folder: None, volumes_name: None } } }
+config --allow-unverified-authors=7 --volumes-name=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: Some("7"), volumes_in_finder: None, volumes_folder: None, volumes_name: Some("7") } } }
+config --volumes-in-finder=7 --volumes-name=7	Cli { command: Config { args: Config { home: None, flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: Some("7"), volumes_folder: None, volumes_name: Some("7") } } }
+doctor	Cli { command: Doctor { args: Doctor { install_cli: false, uninstall_cli: false } } }
+doctor -z	exit 64
+doctor -- -5	exit 64
+doctor --install-cli	Cli { command: Doctor { args: Doctor { install_cli: true, uninstall_cli: false } } }
+doctor --install-cl	exit 64
+doctor --uninstall-cli=	exit 64
+doctor --install-cli --uninstall-cli	exit 64
+doctor --install-cli --uninstall-cli --install-cli	exit 64
+builder	exit 0
+builder -h	exit 0
+builder extra more	exit 64
+builder help	exit 0
+builder setup -h	exit 0
+builder setup extra more	exit 64
+builder setup help	exit 64
+builder apply -h	exit 0
+builder apply extra more	exit 64
+builder apply help	exit 64
+builder apply --force	Cli { command: Builder(Apply { force: true }) }
+builder apply --force=true	exit 64
+builder clean-up	Cli { command: Builder(CleanUp) }
+builder clean-up --help	exit 0
+builder clean-up extra	exit 64
+builder clean-up --	Cli { command: Builder(CleanUp) }
+builder check --help	exit 0
+builder check extra	exit 64
+builder check --	Cli { command: Builder(Check) }
+builder repair --help	exit 0
+builder repair extra	exit 64
+builder repair --	Cli { command: Builder(Repair { force: false }) }
+builder repair --force --force	exit 64
+serve	Cli { command: Serve { args: Serve { socket: None, idle_exit: None } } }
+serve -z	exit 64
+serve -- -5	exit 64
+serve --socket x	exit 64
+serve --socket 0	exit 64
+serve --socket 1.5	exit 64
+serve --socket --	Cli { command: Serve { args: Serve { socket: Some(None), idle_exit: None } } }
+serve --socket 4294967296	exit 64
+serve --socket	Cli { command: Serve { args: Serve { socket: Some(None), idle_exit: None } } }
+serve --idle-exit x	exit 64
+serve --idle-exit 0	exit 64
+serve --idle-exit 1.5	exit 64
+serve --idle-exit --	exit 64
+serve --idle-exit 4294967296	exit 64
+serve --idle-exit	exit 64
+serve --socket=7 --idle-exit=7	Cli { command: Serve { args: Serve { socket: Some(Some("7")), idle_exit: Some(7) } } }
+service	exit 0
+service -h	exit 0
+service extra more	exit 64
+service help	exit 0
+service install -h	exit 0
+service install extra more	exit 64
+service install help	exit 64
+service uninstall -h	exit 0
+service uninstall extra more	exit 64
+service uninstall help	exit 64
+service status -h	exit 0
+service status extra more	exit 64
+service status help	exit 64
+service status --json --json	exit 64
+service status --json=true	exit 64
+service start --help	exit 0
+service start extra	exit 64
+service start --	Cli { command: Service(Start { json: false }) }
+service start --json	Cli { command: Service(Start { json: true }) }
+service start --json --json	exit 64
+service stop	Cli { command: Service(Stop) }
+service stop -z	exit 64
+service stop -- -5	exit 64
+call	exit 64
+call x0 --bogus	exit 64
+call x0 -5	exit 64
+call --help x0	exit 0
+call x0 --socket x	Cli { command: Call { args: Call { method: "x0", params: Some("x"), socket: Some(None) } } }
+call x0 --socket 0	Cli { command: Call { args: Call { method: "x0", params: Some("0"), socket: Some(None) } } }
+call x0 --socket 1.5	Cli { command: Call { args: Call { method: "x0", params: Some("1.5"), socket: Some(None) } } }
+call x0 --socket --	Cli { command: Call { args: Call { method: "x0", params: None, socket: Some(None) } } }
+call x0 --socket 4294967296	Cli { command: Call { args: Call { method: "x0", params: Some("4294967296"), socket: Some(None) } } }
+call x0 --socket	Cli { command: Call { args: Call { method: "x0", params: None, socket: Some(None) } } }
+call x0 --socket=7 --socket=8	exit 64
+ui -h	exit 0
+ui extra more	exit 64
+ui help	exit 64
+ui --nerd-font	Cli { command: Ui { args: Ui { nerd_font: true, mouse: false, in_process: false } } }
+ui --nerd-font=true	exit 64
+ui --mouse --mouse	exit 64
+ui --in-process	Cli { command: Ui { args: Ui { nerd_font: false, mouse: false, in_process: true } } }
+ui --in-proces	exit 64
+ui --mouse --nerd-font --mouse	exit 64
+ui --in-process --nerd-font --in-process	exit 64
+ui --in-process --mouse --in-process	exit 64
+status --bogus	exit 64
+status -5	exit 64
+status ''	exit 64
+status --waybar	Cli { command: Status { args: Status { waybar: true, follow: false } } }
+status --waybar=	exit 64
+status --follow=true	exit 64
+status --follow --waybar	Cli { command: Status { args: Status { waybar: true, follow: true } } }
+bridge	exit 64
+bridge --help	exit 0
+bridge --agent x --agent-state x -z	exit 64
+bridge --agent x --agent-state x -- -5	exit 64
+bridge --agent x --agent-state x --help	exit 0
+bridge --agent x --agent-state x --agent=x	exit 64
+bridge --agent x --agent-state x --agent=0	exit 64
+bridge --agent x --agent-state x --agent=1.5	exit 64
+bridge --agent x --agent-state x --agent=--	exit 64
+bridge --agent x --agent-state x --agent=4294967296	exit 64
+bridge --agent 7 --agent x --agent-state x	exit 64
+bridge --agent x --agent-state x --agen 7	exit 64
+bridge --agent x --agent-state x --agent-state=7	exit 64
+bridge --agent x --agent-state x --agent-state=-5	exit 64
+bridge --agent x --agent-state x --agent-state=-x	exit 64
+bridge --agent x --agent-state x --agent-state=300	exit 64
+bridge --agent x --agent-state x --agent-state=	exit 64
+bridge --agent x --agent-state x --agent-state 7 --agent-state 8	exit 64
+bridge --agent x --agent-state x --clipboard --clipboard	exit 64
+bridge --agent x --agent-state x --clipboar	exit 64
+bridge --agent x --agent-state x --camera=	exit 64
+bridge --agent x --agent-state x --camera-test-pattern --camera-test-pattern	exit 64
+bridge --agent x --agent-state x --camera-test-patter	exit 64
+bridge --agent x --agent-state x --midi=	exit 64
+bridge --agent x --agent-state x --vm-name=x	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: Some("x"), control: None, forwards: [] } } }
+bridge --agent x --agent-state x --vm-name=0	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: Some("0"), control: None, forwards: [] } } }
+bridge --agent x --agent-state x --vm-name=1.5	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: Some("1.5"), control: None, forwards: [] } } }
+bridge --agent x --agent-state x --vm-name=--	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: Some("--"), control: None, forwards: [] } } }
+bridge --agent x --agent-state x --vm-name=4294967296	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: Some("4294967296"), control: None, forwards: [] } } }
+bridge --vm-name 7 --agent x --agent-state x	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: Some("7"), control: None, forwards: [] } } }
+bridge --agent x --agent-state x --vm-nam 7	exit 64
+bridge --agent x --agent-state x --control=7	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: Some("7"), forwards: [] } } }
+bridge --agent x --agent-state x --control=-5	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: Some("-5"), forwards: [] } } }
+bridge --agent x --agent-state x --control=-x	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: Some("-x"), forwards: [] } } }
+bridge --agent x --agent-state x --control=300	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: Some("300"), forwards: [] } } }
+bridge --agent x --agent-state x --control=	exit 64
+bridge --agent x --agent-state x --control 7 --control 8	exit 64
+bridge --agent x --agent-state x --forward=x	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: None, forwards: ["x"] } } }
+bridge --agent x --agent-state x --forward=0	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: None, forwards: ["0"] } } }
+bridge --agent x --agent-state x --forward=1.5	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: None, forwards: ["1.5"] } } }
+bridge --agent x --agent-state x --forward=--	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: None, forwards: ["--"] } } }
+bridge --agent x --agent-state x --forward=4294967296	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: None, forwards: ["4294967296"] } } }
+bridge --forward 7 --agent x --agent-state x	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: None, forwards: ["7"] } } }
+bridge --agent x --agent-state x --forwar 7	exit 64
+bridge --clipboard --agent x --agent-state x --agent=7	exit 64
+bridge --camera-test-pattern --agent x --agent-state x --agent=7	exit 64
+bridge --vm-name=7 --agent x --agent-state x --agent=7	exit 64
+bridge --forward=7 --agent x --agent-state x --agent=7	exit 64
+bridge --camera --agent x --agent-state x --agent-state=7	exit 64
+bridge --midi --agent x --agent-state x --agent-state=7	exit 64
+bridge --control=7 --agent x --agent-state x --agent-state=7	exit 64
+bridge --camera --agent x --agent-state x --clipboard	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: true, camera: true, camera_test_pattern: false, midi: false, vm_name: None, control: None, forwards: [] } } }
+bridge --camera-test-pattern --agent x --agent-state x --clipboard	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: true, camera: false, camera_test_pattern: true, midi: false, vm_name: None, control: None, forwards: [] } } }
+bridge --midi --agent x --agent-state x --clipboard	exit 64
+bridge --vm-name=7 --agent x --agent-state x --clipboard	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: true, camera: false, camera_test_pattern: false, midi: false, vm_name: Some("7"), control: None, forwards: [] } } }
+bridge --forward=7 --agent x --agent-state x --clipboard	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: true, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: None, forwards: ["7"] } } }
+bridge --agent x --agent-state x --camera-test-pattern --camera --camera-test-pattern	exit 64
+bridge --agent x --agent-state x --midi --camera --midi	exit 64
+bridge --control=7 --agent x --agent-state x --camera	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: true, camera_test_pattern: false, midi: false, vm_name: None, control: Some("7"), forwards: [] } } }
+bridge --midi --agent x --agent-state x --camera-test-pattern	exit 64
+bridge --vm-name=7 --agent x --agent-state x --camera-test-pattern	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: true, midi: false, vm_name: Some("7"), control: None, forwards: [] } } }
+bridge --forward=7 --agent x --agent-state x --camera-test-pattern	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: true, midi: false, vm_name: None, control: None, forwards: ["7"] } } }
+bridge --control=7 --agent x --agent-state x --midi	exit 64
+bridge --control=7 --agent x --agent-state x --vm-name=7	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: Some("7"), control: Some("7"), forwards: [] } } }
+bridge --forward=7 --agent x --agent-state x --control=7	Cli { command: Bridge { args: Bridge { agent: "x", agent_state: "x", clipboard: false, camera: false, camera_test_pattern: false, midi: false, vm_name: None, control: Some("7"), forwards: ["7"] } } }
+network-switch --data x x0	Cli { command: NetworkSwitch { args: NetworkSwitch { network: "x0", data: "x" } } }
+network-switch --data x x0 extra more	exit 64
+network-switch --data x x0 --	Cli { command: NetworkSwitch { args: NetworkSwitch { network: "x0", data: "x" } } }
+network-switch ''	exit 64
+network-switch --data x x0 --data 7	exit 64
+network-switch --data x x0 --data -5	exit 64
+network-switch --data x x0 --data -x	exit 64
+network-switch --data x x0 --data 300	exit 64
+network-switch --data x x0 --data ''	exit 64
+network-switch --data --data x x0	exit 64
+recipes --all list	exit 64
+recipes --all versions	exit 64
+recipes --all available	exit 64
+recipes --all install	exit 64
+recipes --all-systems list	exit 64
+recipes --all-systems versions	exit 64
+recipes --all-systems available	exit 64
+recipes --all-systems install	exit 64
+recipes --long list	exit 64
+recipes --long versions	exit 64
+recipes --long available	exit 64
+recipes --long install	exit 64
+recipes --check list	exit 64
+recipes --check versions	exit 64
+recipes --check available	exit 64
+recipes --check install	exit 64
+ssh dev ls -la	Cli { command: Ssh { args: Ssh { name: "dev", command: ["ls", "-la"] } } }
+ssh dev -- ls -la	Cli { command: Ssh { args: Ssh { name: "dev", command: ["ls", "-la"] } } }
+ssh dev	Cli { command: Ssh { args: Ssh { name: "dev", command: [] } } }
+ssh dev -la	Cli { command: Ssh { args: Ssh { name: "dev", command: ["-la"] } } }
+ssh dev uname -a --help	Cli { command: Ssh { args: Ssh { name: "dev", command: ["uname", "-a", "--help"] } } }
+ssh dev --help	exit 0
+ssh -x dev ls	exit 64
+ssh -- dev ls -la	Cli { command: Ssh { args: Ssh { name: "dev", command: ["ls", "-la"] } } }
+ssh dev ls -- -la	Cli { command: Ssh { args: Ssh { name: "dev", command: ["ls", "--", "-la"] } } }
+ssh dev -- --	Cli { command: Ssh { args: Ssh { name: "dev", command: ["--"] } } }
+ssh dev -h	exit 0
+ssh dev -t top	Cli { command: Ssh { args: Ssh { name: "dev", command: ["-t", "top"] } } }
+ssh dev ls --bogus=1	Cli { command: Ssh { args: Ssh { name: "dev", command: ["ls", "--bogus=1"] } } }
+ssh dev -- --help	Cli { command: Ssh { args: Ssh { name: "dev", command: ["--help"] } } }
+ssh --bogus dev	exit 64
+serve --socket /tmp/x	exit 64
+serve --socket=/tmp/x	Cli { command: Serve { args: Serve { socket: Some(Some("/tmp/x")), idle_exit: None } } }
+serve --socket= --idle-exit 3	exit 64
+serve --socket --idle-exit=300	Cli { command: Serve { args: Serve { socket: Some(None), idle_exit: Some(300) } } }
+serve --idle-exit 3	exit 64
+call --socket vm.list	Cli { command: Call { args: Call { method: "vm.list", params: None, socket: Some(None) } } }
+call --socket=/tmp/x vm.list {}	Cli { command: Call { args: Call { method: "vm.list", params: Some("{}"), socket: Some(Some("/tmp/x")) } } }
+call vm.list {} --socket	Cli { command: Call { args: Call { method: "vm.list", params: Some("{}"), socket: Some(None) } } }
+call vm.list {} --socket=/a	Cli { command: Call { args: Call { method: "vm.list", params: Some("{}"), socket: Some(Some("/a")) } } }
+call vm.list -5	exit 64
+call vm.list {"a":-1}	Cli { command: Call { args: Call { method: "vm.list", params: Some("{\"a\":-1}"), socket: None } } }
+call vm.list [] extra	exit 64
+log a -n5 -f	Cli { command: Log { args: Log { name: "a", lines: 5, follow: true, qemu: false } } }
+log a -fn5	Cli { command: Log { args: Log { name: "a", lines: 5, follow: true, qemu: false } } }
+log a -nf	exit 64
+log -fn 5 a	Cli { command: Log { args: Log { name: "a", lines: 5, follow: true, qemu: false } } }
+log a -n=5	Cli { command: Log { args: Log { name: "a", lines: 5, follow: false, qemu: false } } }
+log a -f -f	exit 64
+rm a -y	Cli { command: Remove { args: DestroyArg { name: "a", yes: true } } }
+rm -y a	Cli { command: Remove { args: DestroyArg { name: "a", yes: true } } }
+rm a -yy	exit 64
+rm a --yes -y	exit 64
+reset a --yes	Cli { command: Reset { args: DestroyArg { name: "a", yes: true } } }
+new a -rdev	Cli { command: New { args: New { name: "a", set: [], stdin: None, recipe: Some("dev"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new a -r=dev	Cli { command: New { args: New { name: "a", set: [], stdin: None, recipe: Some("dev"), image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new a -f dev -r dev	Cli { command: New { args: New { name: "a", set: [], stdin: None, recipe: Some("dev"), image: None, flavor: Some("dev"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new a --recipe dev --flavor dev	Cli { command: New { args: New { name: "a", set: [], stdin: None, recipe: Some("dev"), image: None, flavor: Some("dev"), ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new a --image x --flavor dev	exit 64
+new a --volume a=b --volume c	Cli { command: New { args: New { name: "a", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: ["a=b", "c"], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new a --set k=v --set l=m	Cli { command: New { args: New { name: "a", set: ["k=v", "l=m"], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new a --set=k=v	Cli { command: New { args: New { name: "a", set: ["k=v"], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new a --join n --join m	Cli { command: New { args: New { name: "a", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: ["n", "m"], profile: None, cpus: None, memory: None, disk: None, network: None, displays: None, user: None } } }
+new a --cpus 2 --memory 4 --disk 60	Cli { command: New { args: New { name: "a", set: [], stdin: None, recipe: None, image: None, flavor: None, ephemeral: false, no_ephemeral: false, share: false, no_share: false, share_dir: None, volume: [], audio: false, no_audio: false, microphone: false, no_microphone: false, clipboard: false, no_clipboard: false, camera: false, no_camera: false, midi: false, no_midi: false, join: [], profile: None, cpus: Some(2), memory: Some(4), disk: Some(60), network: None, displays: None, user: None } } }
+new a --cpus -2	exit 64
+new a --cpus 2.5	exit 64
+start a --gl	exit 64
+start a --gl es --no-gl	Cli { command: Start { args: Start { name: "a", window: false, headless: false, no_gl: true, gl: "es", wait: false, recovery: false } } }
+start a --recovery --window	Cli { command: Start { args: Start { name: "a", window: true, headless: false, no_gl: false, gl: "on", wait: false, recovery: true } } }
+stop a --timeout 5	Cli { command: Stop { args: Stop { name: "a", timeout: 5.0 } } }
+stop a --timeout 1e3	Cli { command: Stop { args: Stop { name: "a", timeout: 1000.0 } } }
+stop a --timeout inf	Cli { command: Stop { args: Stop { name: "a", timeout: inf } } }
+stop a --timeout -5	exit 64
+stop a --timeout=-5	Cli { command: Stop { args: Stop { name: "a", timeout: -5.0 } } }
+stop a --timeout nan	Cli { command: Stop { args: Stop { name: "a", timeout: NaN } } }
+wait a --timeout=.5	Cli { command: Wait { args: Wait { name: "a", timeout: 0.5 } } }
+agent a --wait 3 --json	Cli { command: Agent { args: Agent { name: "a", wait: 3.0, json: true } } }
+settings a --clear x --clear y	Cli { command: Settings { args: SettingsArgs { name: "a", set: [], stdin: None, clear: ["x", "y"], list: false } } }
+settings a --set x=-1	Cli { command: Settings { args: SettingsArgs { name: "a", set: ["x=-1"], stdin: None, clear: [], list: false } } }
+config --home default	Cli { command: Config { args: Config { home: Some("default"), flake: None, qemu: None, runner: None, nix: None, host_keyboard: None, keep_recipe_versions: None, allow_unverified_authors: None, volumes_in_finder: None, volumes_folder: None, volumes_name: None } } }
+config --home --flake x	exit 64
+macos install --cpus 4 --memory 8 --disk 80 --window	Cli { command: MacOs(Install { args: MacInstall { ipsw: None, cpus: 4, memory: 8, disk: 80, credential: None, replace: None, no_first_boot: false, window: true } }) }
+macos unchain b --no-tools	Cli { command: MacOs(Unchain { args: MacUnchain { base: "b", no_tools: true } }) }
+macos assign a b	Cli { command: MacOs(Assign { args: MacAssign { base: "a", credential: "b" } }) }
+network-switch n --data /d	Cli { command: NetworkSwitch { args: NetworkSwitch { network: "n", data: "/d" } } }
+network-switch n	exit 64
+tunnels add mac dev 5432:80	Cli { command: Tunnels(Some(Add { args: TunnelAdd { from: "mac", to: "dev", port: "5432:80" } })) }
+tunnels add mac dev	exit 64
+recipes versions dev --all	exit 64
+recipes --all --long --check	Cli { command: Recipes { args: Recipes { command: None, list: RecipesList { all: true, all_systems: false, long: true, check: true } } } }
+export vm a b --with-image	Cli { command: Export(Vm { name: "a", folder: "b", with_image: true }) }
+export image a b	Cli { command: Export(Image { name: "a", folder: "b" }) }
+import p --name n --replace	Cli { command: Import { args: Import { path: "p", name: Some("n"), replace: true } } }
+volumes create a --path /x --vault	exit 64
+volumes create a --stdin	exit 64
+volumes create a --vault --stdin	Cli { command: Volumes(Some(Create { args: VolumeCreate { volume: "a", path: None, vault: true, stdin: true } })) }
+builder cleanup	exit 64

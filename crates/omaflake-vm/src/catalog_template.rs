@@ -16,6 +16,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use crate::http;
 use omaflake_core::error::{IoContext, Result};
 use omaflake_core::recipes::RecipeRef;
 use omaflake_core::url::percent_encode_segment;
@@ -130,16 +131,12 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) -> Result<()>
 }
 
 fn get(url: &str, accept: Option<&str>) -> Result<Vec<u8>> {
-    let agent: ureq::Agent =
-        ureq::Agent::config_builder().timeout_global(Some(TIMEOUT)).http_status_as_error(false).build().into();
-    let mut request = agent.get(url).header("User-Agent", "omaflake");
+    let network = |e: String| vm_err!(codes::NETWORK, "{url}: {e}");
+    let mut request = http::client("omaflake", TIMEOUT).map_err(network)?.get(url);
     if let Some(a) = accept {
         request = request.header("Accept", a);
     }
-    let network = |e: ureq::Error| vm_err!(codes::NETWORK, "{url}: {e}");
-    let mut response = request.call().map_err(network)?;
-    let status = response.status().as_u16();
-    let body = response.body_mut().with_config().limit(MAX_FILE).read_to_vec().map_err(network)?;
+    let (status, body) = http::answer(request, MAX_FILE as usize).map_err(network)?;
     match status {
         200 => Ok(body),
         404 => Err(vm_err!(codes::NOT_FOUND, "{url}: not found (is the template public, and its branch there?)")),

@@ -563,15 +563,27 @@ advisories; a release asks for one approval before anything is public.
 - *Signatures (signing.rs):* `aws-lc-rs` for `ring`; tests with every bit of key and signature changed, another key and
   the second encoding of S (S + L). Compared with `ring` on 105,120 signatures: the same for every real key; only keys
   of small order in an encoding RFC 8032 does not allow, which `ring` took, are refused now.
-- *Kept, OPEN until kernoid 0.12:* `ureq`, `secret-service`, `notify-rust`, `ksni`. `rfd` stays by decision.
+- *On kernoid 0.12 (branch `kernoid-0.12`, not released):* `kernoid-http` (`blocking`) for `ureq` – timeouts, ten
+  redirects, the environment's proxies and continuing the IPSW as before; `kernoid-crypt`'s Secret Service for
+  `secret-service`, with omaflake's own attributes (`service`, `account`), so that kept tokens stay readable;
+  `kernoid-desktop` for `ksni` and `notify-rust`, its icons as pixels, so `image` is gone, too; `kernoid-runtime`'s `cli`
+  for `clap`. `rfd` stays by decision.
+- *The command line* compared with clap's on 5625 lines: 5622 the same. Different: `omaf -- list` is `omaf list`;
+  `omaf volumes create … --path … --stdin` without `--vault` is refused (clap dropped the check when `--path` was there).
+  The interface and 1556 of the lines are kept as test data (`crates/omaflake/testdata`). `omaf recipes --all versions`
+  is refused by omaf itself: `cli` has no way to say it.
+- *Checked on Linux* (aarch64, Rust 1.98.1): a password the version before kept in GNOME's keyring is read, changed and
+  removed, and the version before reads the changed one; the icon registers with a panel that starts after omaflake, a
+  click opens the window, Quit ends it. `kernoid-http` makes no client on a computer without any root certificates, not
+  even for plain HTTP (OPEN there).
+- *OPEN at the release:* the versions required (0.11.0 → 0.12) and `Cargo.lock`, which has kernoid's crates without
+  source and checksum until 0.12 is on crates.io; `--locked` and the Nix package fail until then.
+- *OPEN, for `kernoid-crypt`:* asking whether an item is there without unlocking the keyring, a kind of error for a
+  dismissed prompt (now told by its words), and another collection where there is no default one.
 - *No home directory in the programs:* a Mac of our own may build CI's app, which a release without a Developer ID ships
   as it is. `scripts/bundle-app.sh` gives Rust's and C's paths another name, both bundle scripts take the linker's debug
   notes out of the Swift programs (`strip -S`) before anything is signed, and a bundle that still names the home
   directory is refused.
-- *Kept, OPEN: `clap`.* `cli` of `kernoid-runtime` 0.11 cannot say what `omaf` has: a group without its action that lists
-  and takes flags (`omaf recipes --all`), flags of which the last wins (`--share`/`--no-share`), an option with or
-  without a value (`--socket[=path]`), everything after a name passed on (`omaf ssh dev ls -la`), other names (`flavors`,
-  `net`, `vol`), hidden commands, and exit code 64 for a usage error.
 
 **B226 (2026-12-26, the maintainer: `omaflake-core` is split up): crates named for what they are.** The same words mean the
 same in all of falkOSS's projects: `-core` is the domain without I/O, `-service` serves the API, `-client` talks to it.

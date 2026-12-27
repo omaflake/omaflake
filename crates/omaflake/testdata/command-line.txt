@@ -1,0 +1,392 @@
+(program)
+recipes alias=flavors optional-subcommand
+  --all switch
+  --all-systems switch
+  --long switch
+  --check switch
+recipes list
+  --all switch
+  --all-systems switch
+  --long switch
+  --check switch
+recipes versions
+  <recipe>
+recipes available
+  --all switch
+  --all-systems switch
+recipes install
+  <recipe> required
+recipes show
+  <recipe> required
+  --install switch
+recipes remove
+  <recipe> required
+  --all switch
+sources optional-subcommand
+sources list
+sources add
+  <location> required
+  --private switch
+  --branch
+  --first switch
+sources remove
+  <source> required
+sources enable
+  <source> required
+sources disable
+  <source> required
+sources check
+build
+  <recipe> required
+  --set repeated
+  --base
+  --unchained switch
+  --keep-failed switch
+  --window switch
+  --verbose switch
+  --credential
+  --look
+  --locale
+credentials optional-subcommand
+credentials list
+credentials add
+  <name> required
+  --rename
+  --user
+  --full-name
+  --email
+  --password switch
+credentials edit
+  <name> required
+  --rename
+  --user
+  --full-name
+  --email
+  --password switch
+credentials rm
+  <credential> required
+credentials default
+  <credential> required
+credentials copy-password
+  <credential> required
+looks optional-subcommand
+looks list
+looks available
+looks install
+  <look> required
+looks rm
+  <look> required
+looks default
+  <look> required
+locales optional-subcommand
+locales list
+locales add
+  <name> required
+  --rename
+  --locale
+  --time-zone
+  --keyboards
+locales edit
+  <name> required
+  --rename
+  --locale
+  --time-zone
+  --keyboards
+locales rm
+  <locale> required
+locales default
+  <locale> required
+modules optional-subcommand
+modules list
+modules available
+modules install
+  <module> required
+modules rm
+  <module> required
+authors optional-subcommand
+authors list
+authors forget
+  <author> required
+catalog
+catalog init
+  <folder> required
+  --author required
+  --name
+  --from
+catalog keygen
+  <author> required
+  --file
+github optional-subcommand
+github status
+github login
+github refresh
+github logout
+profiles optional-subcommand
+profiles list
+profiles add
+  <name> required
+  --rename
+  --cpus
+  --memory
+profiles edit
+  <name> required
+  --rename
+  --cpus
+  --memory
+profiles rm
+  <profile> required
+profiles default
+  <profile> required
+networks alias=net optional-subcommand
+networks list
+networks create
+  <network> required
+networks rm
+  <network> required
+networks show
+  <network> required
+networks join
+  <network> required
+  <vm> required
+networks leave
+  <network> required
+  <vm> required
+tunnels optional-subcommand
+tunnels list
+tunnels add
+  <from> required
+  <to> required
+  <port> required
+tunnels rm
+  <id> required
+tunnels on
+  <id> required
+tunnels off
+  <id> required
+volumes alias=vol optional-subcommand
+volumes list
+volumes create
+  <volume> required
+  --path
+  --vault switch
+  --stdin switch
+volumes rm
+  <volume> required
+volumes attach
+  <volume> required
+  <vm> required
+  --as
+volumes detach
+  <volume> required
+  <vm> required
+volumes rename
+  <volume> required
+  <vm> required
+  --as
+volumes unlock
+  <volume> required
+  --stdin switch
+volumes lock
+  <volume> required
+files optional-subcommand
+files list
+files add
+  <module> required
+  <path>
+macos
+macos install
+  --ipsw
+  --cpus default=4
+  --memory default=8
+  --disk default=80
+  --credential
+  --replace
+  --no-first-boot switch
+  --window switch
+macos assign
+  <base> required
+  <credential> required
+macos bases
+macos remove
+  <base> required
+macos unchain
+  <base> required
+  --no-tools switch
+images optional-subcommand
+images list
+images rm
+  <name> required
+images unchain
+  <name> required
+  --no-tools switch
+new
+  <name> required
+  --set repeated
+  --stdin
+  --recipe -r
+  --image
+  --flavor -f hidden
+  --ephemeral switch
+  --no-ephemeral switch
+  --share switch
+  --no-share switch
+  --share-dir
+  --volume repeated
+  --audio switch
+  --no-audio switch
+  --microphone switch
+  --no-microphone switch
+  --clipboard switch
+  --no-clipboard switch
+  --camera switch
+  --no-camera switch
+  --midi switch
+  --no-midi switch
+  --join repeated
+  --profile
+  --cpus
+  --memory
+  --disk
+  --network
+  --displays
+  --user
+set
+  <name> required
+  --audio switch
+  --no-audio switch
+  --microphone switch
+  --no-microphone switch
+  --clipboard switch
+  --no-clipboard switch
+  --camera switch
+  --no-camera switch
+  --midi switch
+  --no-midi switch
+  --cpus
+  --memory
+  --displays
+  --disk
+start
+  <name> required
+  --window switch
+  --headless switch
+  --no-gl switch
+  --gl default=on
+  --wait switch
+  --recovery switch
+stop
+  <name> required
+  --timeout default=60
+reset
+  <name> required
+  --yes -y switch
+upgrade
+  <name> required
+  --keep switch
+settings
+  <name> required
+  --set repeated
+  --stdin
+  --clear repeated
+  --list switch
+rm
+  <name> required
+  --yes -y switch
+list
+  --long switch
+export
+export vm
+  <name> required
+  <folder> required
+  --with-image switch
+export image
+  <name> required
+  <folder> required
+export recipe
+  <recipe> required
+  <folder> required
+import
+  <path> required
+  --name
+  --replace switch
+external optional-subcommand
+external list
+external add
+  <path> required
+external remove
+  <name> required
+ssh
+  <name> required
+  <command> repeated trailing
+wait
+  <name> required
+  --timeout default=300
+agent
+  <name> required
+  --wait default=0
+  --json switch
+diagnose
+  <name> required
+log
+  <name> required
+  <lines> -n default=40
+  <follow> -f switch
+  --qemu switch
+config
+  --home
+  --flake
+  --qemu
+  --runner
+  --nix
+  --host-keyboard
+  --keep-recipe-versions
+  --allow-unverified-authors
+  --volumes-in-finder
+  --volumes-folder
+  --volumes-name
+doctor
+  --install-cli switch
+  --uninstall-cli switch
+builder
+builder setup
+builder apply
+  --force switch
+builder clean-up
+builder check
+builder repair
+  --force switch
+serve
+  --socket optional-value equals
+  --idle-exit
+service
+service install
+service uninstall
+service status
+  --json switch
+service start
+  --json switch
+service stop
+call
+  <method> required
+  <params>
+  --socket optional-value equals
+ui
+  --nerd-font switch
+  --mouse switch
+  --in-process switch
+status
+  --waybar switch
+  --follow switch
+bridge hidden
+  --agent required
+  --agent-state required
+  --clipboard switch
+  --camera switch
+  --camera-test-pattern switch
+  --midi switch
+  --vm-name
+  --control
+  --forward repeated
+network-switch hidden
+  <network> required
+  --data required

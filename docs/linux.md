@@ -235,7 +235,7 @@ with the AppIndicator extension (not shipped by omaflake). Its tooltip says how 
 its menu lists the VMs with their status and what can be done now (start, start headless, terminal, shut down), the
 running builds, "Open omaflake" and Quit. A click on the icon opens the window.
 
-While the tray is on, closing the window keeps omaflake running in the tray; Quit (in the window or the tray) ends it.
+While a panel shows the icon, closing the window keeps omaflake running in the tray; Quit (in the window or the tray) ends it.
 VMs keep running either way, and the service goes on for its other clients and jobs. Switch the tray off in Settings →
 This app → Tray icon; the choice is stored per user in `$XDG_CONFIG_HOME/omaflake/linux-app.json` (default
 `~/.config/omaflake/`), not in omaflake's own settings.

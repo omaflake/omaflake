@@ -2,7 +2,7 @@
 //! Port of IPSWDownloader.swift: `omaf-runner latest`, the IPSW download, keeping the Mac awake, free space.
 //!
 //! Not 1:1 (no URLSession): Swift kept URLSession's opaque resume data in `<build>.ipsw.resume`. The Rust downloader
-//! keeps the bytes received so far in `<build>.ipsw.partial` and continues with an HTTP `Range` request (ureq);
+//! keeps the bytes received so far in `<build>.ipsw.partial` and continues with an HTTP `Range` request;
 //! a Swift `.resume` file cannot be used and is ignored. Prerequisites asks `IpswDownloader::resume_file_for`.
 //! A server that ignores the range (200) or refuses it (416, e.g. the file changed) starts the download over.
 //! Cancelling is noticed between two reads (each read times out after 60 s, like URLSession's request timeout).
@@ -12,11 +12,12 @@
 //! macOS can make available (OPEN: purgeable space is not counted).
 
 use std::fs::OpenOptions;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::cancellation::Cancellation;
+use crate::http;
 use crate::shell::{RunOptions, Shell};
 use omaflake_core::error::{Error, IoContext, Result};
 use omaflake_core::{codes, vm_err};
@@ -137,21 +138,16 @@ impl IpswDownloader {
     fn attempt(&self, partial: &Path, progress: &(dyn Fn(i64, i64) + Send + Sync + '_)) -> Result<Attempt> {
         self.check_cancelled()?;
         let mut offset = std::fs::metadata(partial).map(|m| m.len()).unwrap_or(0);
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .http_status_as_error(false)
-            .timeout_connect(Some(Duration::from_secs(30)))
-            .timeout_recv_response(Some(Duration::from_secs(60)))
-            .timeout_per_read(Some(Duration::from_secs(60)))
-            .build()
-            .into();
+        let client = http::downloads("omaflake", Duration::from_secs(30), Duration::from_secs(60))
+            .map_err(|e| interrupted(&e))?;
         // The file as it is on the server: no compression, which would make the byte ranges meaningless
-        let mut request = agent.get(&self.release.url).header("Accept-Encoding", "identity");
+        let mut request = client.get(&self.release.url).header("Accept-Encoding", "identity");
         if offset > 0 {
             request = request.header("Range", format!("bytes={offset}-"));
         }
-        let mut response = request.call().map_err(|e| interrupted(&e.to_string()))?;
+        let mut response = request.send().map_err(|e| interrupted(&e.to_string()))?;
         let status = response.status().as_u16();
-        let range = response.headers().get("content-range").and_then(|v| v.to_str().ok()).and_then(parse_content_range);
+        let range = response.headers().get("content-range").and_then(parse_content_range);
         let mut file = match status {
             206 => {
                 if range.and_then(|(start, _)| start) != Some(offset) {
@@ -173,21 +169,14 @@ impl IpswDownloader {
         };
         let total: i64 = match (status, range.and_then(|(_, t)| t)) {
             (206, Some(t)) => t as i64,
-            _ => response.body().content_length().map(|n| (n + offset) as i64).unwrap_or(-1),
+            _ => response.content_length().map(|n| (n + offset) as i64).unwrap_or(-1),
         };
         let mut received = offset;
-        let mut reader = response.body_mut().as_reader();
-        let mut buf = vec![0u8; 1024 * 1024];
         loop {
             self.check_cancelled()?;
-            let n = match reader.read(&mut buf) {
-                Ok(0) => break,
-                Ok(n) => n,
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(interrupted(&omaflake_core::error::os_text(&e))),
-            };
-            file.write_all(&buf[..n]).map_err(|e| interrupted(&omaflake_core::error::os_text(&e)))?;
-            received += n as u64;
+            let Some(piece) = response.chunk().map_err(|e| interrupted(&e.to_string()))? else { break };
+            file.write_all(&piece).map_err(|e| interrupted(&omaflake_core::error::os_text(&e)))?;
+            received += piece.len() as u64;
             progress(received as i64, total);
         }
         if total >= 0 && received as i64 != total {

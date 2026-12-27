@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use std::time::Duration;
 
+use crate::http;
 use omaflake_core::error::Result;
 use omaflake_core::{codes, vm_err};
 
@@ -54,19 +55,13 @@ impl UpdateCheck {
             Some(path) => std::fs::read(path)
                 .map_err(|e| vm_err!(codes::NOT_FOUND, "{path}: {}", omaflake_core::error::os_text(&e)))?,
             None => {
-                let agent: ureq::Agent = ureq::Agent::config_builder()
-                    .timeout_global(Some(Duration::from_secs(15)))
-                    .http_status_as_error(false)
-                    .build()
-                    .into();
-                let network = |e: ureq::Error| vm_err!(codes::NETWORK, "Update feed: {e}");
-                let mut response =
-                    agent.get(feed).header("User-Agent", &format!("omaflake/{current}")).call().map_err(network)?;
-                let status = response.status().as_u16();
+                let network = |e: String| vm_err!(codes::NETWORK, "Update feed: {e}");
+                let client = http::client(&format!("omaflake/{current}"), Duration::from_secs(15)).map_err(network)?;
+                let (status, body) = http::answer(client.get(feed), http::ANSWER).map_err(network)?;
                 if status != 200 {
                     return Err(vm_err!(codes::NETWORK, "Update feed answered {status}"));
                 }
-                response.body_mut().read_to_vec().map_err(network)?
+                body
             }
         };
         let release: UpdateFeed = serde_json::from_slice(&data).map_err(|e| vm_err!("Update feed: {e}"))?;

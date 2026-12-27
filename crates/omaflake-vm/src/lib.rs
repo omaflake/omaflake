@@ -24,6 +24,7 @@ pub mod github;
 pub mod guest_choices;
 pub mod guest_settings;
 pub mod host_bridge;
+mod http;
 pub mod image_migration;
 pub mod image_store;
 pub mod in_place;

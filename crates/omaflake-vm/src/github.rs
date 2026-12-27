@@ -17,14 +17,16 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use kernoid_http::blocking::{Client, RequestBuilder};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::cancellation::Cancellation;
 use crate::file_format::{FormatFiles, write_atomic};
+use crate::http;
 use crate::paths::Paths;
 use crate::source_tokens::Tokens;
-use omaflake_core::error::Result;
+use omaflake_core::error::{Error, Result};
 use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::github::{check_org, runner_name};
 use omaflake_core::time::Date;
@@ -113,63 +115,43 @@ pub trait Http: Send + Sync {
     fn api(&self, method: &str, url: &str, token: &str) -> Result<Reply>;
 }
 
-/// The real one: ureq, 30 s, `User-Agent: omaflake/<version>`
-pub struct Ureq;
+/// The real one: 30 s, `User-Agent: omaflake/<version>`
+pub struct Web;
 
-impl Ureq {
-    fn agent() -> ureq::Agent {
-        ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(30)))
-            .http_status_as_error(false)
-            .build()
-            .into()
+impl Web {
+    fn client() -> Result<Client> {
+        http::client(concat!("omaflake/", env!("CARGO_PKG_VERSION")), Duration::from_secs(30)).map_err(Self::failed)
     }
 
-    fn read(mut r: ureq::http::Response<ureq::Body>) -> Result<Reply> {
-        let status = r.status().as_u16();
-        let data = r.body_mut().read_to_vec().map_err(|e| vm_err!(codes::NETWORK, "GitHub: {e}"))?;
+    fn failed(e: String) -> Error {
+        vm_err!(codes::NETWORK, "GitHub: {e}")
+    }
+
+    fn read(request: RequestBuilder) -> Result<Reply> {
+        let (status, data) = http::answer(request, http::ANSWER).map_err(Self::failed)?;
         let body = if data.is_empty() { Value::Null } else { serde_json::from_slice(&data).unwrap_or(Value::Null) };
         Ok(Reply { status, body })
     }
 }
 
-fn agent_name() -> String {
-    format!("omaflake/{}", env!("CARGO_PKG_VERSION"))
-}
-
-impl Http for Ureq {
+impl Http for Web {
     fn form(&self, url: &str, form: &[(&str, &str)]) -> Result<Reply> {
-        let r = Self::agent()
-            .post(url)
-            .header("Accept", "application/json")
-            .header("User-Agent", &agent_name())
-            .send_form(form.iter().copied())
-            .map_err(|e| vm_err!(codes::NETWORK, "GitHub: {e}"))?;
-        Self::read(r)
+        Self::read(Self::client()?.post(url).header("Accept", "application/json").form(form))
     }
 
     fn api(&self, method: &str, url: &str, token: &str) -> Result<Reply> {
-        let a = Self::agent();
-        let auth = format!("Bearer {token}");
-        let headers = |b: ureq::RequestBuilder<ureq::typestate::WithoutBody>| {
-            b.header("Accept", "application/vnd.github+json")
-                .header("X-GitHub-Api-Version", "2022-11-28")
-                .header("User-Agent", &agent_name())
-                .header("Authorization", &auth)
+        let client = Self::client()?;
+        let request = match method {
+            "GET" => client.get(url),
+            "DELETE" => client.delete(url),
+            _ => client.post(url),
         };
-        let headers_body = |b: ureq::RequestBuilder<ureq::typestate::WithBody>| {
-            b.header("Accept", "application/vnd.github+json")
+        Self::read(
+            request
+                .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2022-11-28")
-                .header("User-Agent", &agent_name())
-                .header("Authorization", &auth)
-        };
-        let r = match method {
-            "GET" => headers(a.get(url)).call(),
-            "DELETE" => headers(a.delete(url)).call(),
-            _ => headers_body(a.post(url)).send_empty(),
-        }
-        .map_err(|e| vm_err!(codes::NETWORK, "GitHub: {e}"))?;
-        Self::read(r)
+                .bearer_auth(token),
+        )
     }
 }
 
@@ -189,7 +171,7 @@ impl Github {
     pub const FILE_FORMAT: FileFormat = FileFormat::new("github", "github.json", 1, &ACCOUNT_STEPS);
 
     pub fn new(paths: Paths) -> Github {
-        Github { paths, tokens: Tokens::system(), http: Box::new(Ureq) }
+        Github { paths, tokens: Tokens::system(), http: Box::new(Web) }
     }
 
     pub fn with(paths: Paths, tokens: Tokens, http: Box<dyn Http>) -> Github {

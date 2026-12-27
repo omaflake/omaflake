@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The tray icon (plan B119): a StatusNotifierItem (`ksni`; KDE, Cinnamon, XFCE, waybar's `tray`; GNOME only with
-//! the AppIndicator extension) with the VMs, their start/stop, running builds, "Open omaflake" and Quit. What it
+//! The tray icon (plan B119): a StatusNotifierItem (`kernoid-desktop`; KDE, Cinnamon, XFCE, waybar's `tray`; GNOME only
+//! with the AppIndicator extension) with the VMs, their start/stop, running builds, "Open omaflake" and Quit. What it
 //! shows is built here from the `vms` page and the jobs, the same on every platform (and tested); the D-Bus side
 //! exists only on Linux.
 
 use omaflake_client::types::{JobDto, JobKind};
 use omaflake_client::views::common::{Action, LampState};
 use omaflake_client::views::vms::VmsPage;
+
+use kernoid_desktop::{Icon, Item};
 
 use crate::text::{s, tr, trf};
 
@@ -35,7 +37,7 @@ pub enum Entry {
 }
 
 /// What a click in the tray asks of the app
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Command {
     Open,
     Quit,
@@ -98,6 +100,37 @@ pub fn model(vms: Option<&VmsPage>, jobs: &[JobDto]) -> TrayModel {
     TrayModel { tooltip: parts.join(" · "), entries, busy: !builds.is_empty() }
 }
 
+/// The menu as the desktop gets it
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn menu(entries: &[Entry]) -> Vec<Item<Command>> {
+    entries
+        .iter()
+        .map(|e| match e {
+            Entry::Vm { label, running, actions } => {
+                let items: Vec<_> =
+                    actions.iter().map(|a| Item::new(s(&a.label), Command::Run(Box::new(a.clone())))).collect();
+                let offers = !items.is_empty();
+                Item::submenu(format!("{} {label}", if *running { "●" } else { "○" }), items).enabled(offers)
+            }
+            Entry::Note(text) => Item::note(text.as_str()),
+            Entry::Separator => Item::separator(),
+            Entry::Open => Item::new(tr("Open omaflake"), Command::Open),
+            Entry::Quit => Item::new(tr("Quit"), Command::Quit),
+        })
+        .collect()
+}
+
+/// The brand's app icon (rounded, works on light and dark panels), as pixels: brand/png/icon/omaflake-icon-<size>.png
+/// through ImageMagick's `magick <png> -depth 8 rgba:<file>`
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn icons() -> Vec<Icon> {
+    let icon = |size, pixels: &[u8]| Icon::rgba(size, size, pixels).expect("tested below");
+    vec![
+        icon(32, include_bytes!("../assets/omaflake-icon-32.rgba")),
+        icon(64, include_bytes!("../assets/omaflake-icon-64.rgba")),
+    ]
+}
+
 #[cfg(target_os = "linux")]
 pub use linux::{TrayHandle, stream};
 
@@ -107,105 +140,21 @@ mod linux {
 
     use iced::futures::channel::mpsc::Sender;
     use iced::futures::{SinkExt, Stream};
-    use ksni::blocking::TrayMethods;
-    use ksni::menu::{MenuItem, StandardItem, SubMenu};
+    use kernoid_desktop::{Look, Tray, View};
 
-    use super::{Command, Entry, TrayModel};
+    use super::{Command, TrayModel, icons, menu};
 
-    /// The brand's app icon (rounded, works on light and dark panels)
-    const ICONS: [&[u8]; 2] =
-        [include_bytes!("../assets/omaflake-icon-32.png"), include_bytes!("../assets/omaflake-icon-64.png")];
-
-    struct Tray {
-        model: TrayModel,
-        tx: mpsc::Sender<Command>,
-        icons: Vec<ksni::Icon>,
+    fn view(model: &TrayModel) -> View<Command> {
+        View { tooltip: model.tooltip.clone(), menu: menu(&model.entries) }
     }
 
-    fn pixmap(png: &[u8]) -> Option<ksni::Icon> {
-        let img = image::load_from_memory_with_format(png, image::ImageFormat::Png).ok()?.to_rgba8();
-        let (w, h) = img.dimensions();
-        // ARGB32 in network byte order
-        let data = img.pixels().flat_map(|p| [p[3], p[0], p[1], p[2]]).collect();
-        Some(ksni::Icon { width: w as i32, height: h as i32, data })
-    }
-
-    impl ksni::Tray for Tray {
-        fn id(&self) -> String {
-            "omaflake".into()
-        }
-        fn title(&self) -> String {
-            "omaflake".into()
-        }
-        fn icon_pixmap(&self) -> Vec<ksni::Icon> {
-            self.icons.clone()
-        }
-        fn status(&self) -> ksni::Status {
-            ksni::Status::Active
-        }
-        fn tool_tip(&self) -> ksni::ToolTip {
-            ksni::ToolTip { title: "omaflake".into(), description: self.model.tooltip.clone(), ..Default::default() }
-        }
-        fn activate(&mut self, _x: i32, _y: i32) {
-            let _ = self.tx.send(Command::Open);
-        }
-        fn menu(&self) -> Vec<MenuItem<Self>> {
-            self.model
-                .entries
-                .iter()
-                .map(|e| match e {
-                    Entry::Vm { label, running, actions } => {
-                        let submenu = actions
-                            .iter()
-                            .map(|a| {
-                                let action = a.clone();
-                                StandardItem {
-                                    label: crate::text::s(&a.label),
-                                    activate: Box::new(move |t: &mut Tray| {
-                                        let _ = t.tx.send(Command::Run(Box::new(action.clone())));
-                                    }),
-                                    ..Default::default()
-                                }
-                                .into()
-                            })
-                            .collect::<Vec<_>>();
-                        SubMenu {
-                            label: format!("{} {label}", if *running { "●" } else { "○" }),
-                            enabled: !submenu.is_empty(),
-                            submenu,
-                            ..Default::default()
-                        }
-                        .into()
-                    }
-                    Entry::Note(text) => {
-                        StandardItem { label: text.clone(), enabled: false, ..Default::default() }.into()
-                    }
-                    Entry::Separator => MenuItem::Separator,
-                    Entry::Open => StandardItem {
-                        label: crate::text::tr("Open omaflake"),
-                        activate: Box::new(|t: &mut Tray| {
-                            let _ = t.tx.send(Command::Open);
-                        }),
-                        ..Default::default()
-                    }
-                    .into(),
-                    Entry::Quit => StandardItem {
-                        label: crate::text::tr("Quit"),
-                        icon_name: "application-exit".into(),
-                        activate: Box::new(|t: &mut Tray| {
-                            let _ = t.tx.send(Command::Quit);
-                        }),
-                        ..Default::default()
-                    }
-                    .into(),
-                })
-                .collect()
-        }
-    }
-
-    /// The running tray: the app updates its model, and shuts it down when the user switches it off
+    /// The running tray: the app updates its model, and drops it when the user switches it off. The desktop is spoken to
+    /// on a thread of its own, not on the UI's – which also takes the icon away, as the last to hold it.
     #[derive(Clone)]
-    pub struct TrayHandle(Arc<ksni::blocking::Handle<Tray>>);
+    pub struct TrayHandle {
+        tray: Arc<Tray<Command>>,
+        models: mpsc::Sender<TrayModel>,
+    }
 
     impl std::fmt::Debug for TrayHandle {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -214,17 +163,26 @@ mod linux {
     }
 
     impl TrayHandle {
-        pub fn set(&self, model: TrayModel) {
-            let h = self.0.clone();
-            // update blocks on the tray's own thread: not on the UI's
+        fn new(tray: Tray<Command>) -> TrayHandle {
+            let tray = Arc::new(tray);
+            let (models, changes) = mpsc::channel();
+            let shown = tray.clone();
             std::thread::spawn(move || {
-                h.update(|t| t.model = model);
+                while let Ok(model) = changes.recv() {
+                    shown.set(view(&model));
+                }
+                drop(shown);
             });
+            TrayHandle { tray, models }
         }
 
-        pub fn shutdown(&self) {
-            let h = self.0.clone();
-            std::thread::spawn(move || h.shutdown().wait());
+        pub fn set(&self, model: TrayModel) {
+            let _ = self.models.send(model);
+        }
+
+        /// Whether a panel shows the icon now: without one the app must not hide behind it
+        pub fn visible(&self) -> bool {
+            self.tray.visible()
         }
     }
 
@@ -239,12 +197,15 @@ mod linux {
     pub fn stream() -> impl Stream<Item = Event> {
         iced::stream::channel(32, async |mut out: Sender<Event>| {
             let (tx, rx) = mpsc::channel();
-            let icons = super::linux::ICONS.iter().filter_map(|b| pixmap(b)).collect();
-            let tray = Tray { model: TrayModel::default(), tx, icons };
-            let spawned = std::thread::spawn(move || tray.spawn()).join();
-            match spawned {
-                Ok(Ok(handle)) => {
-                    let _ = out.send(Event::Ready(TrayHandle(Arc::new(handle)))).await;
+            let start = move || {
+                let look = Look::new("omaflake", icons()).on_click(Command::Open);
+                Tray::start(look, view(&TrayModel::default()), move |command| {
+                    let _ = tx.send(command);
+                })
+            };
+            match std::thread::spawn(start).join() {
+                Ok(Ok(tray)) => {
+                    let _ = out.send(Event::Ready(TrayHandle::new(tray))).await;
                 }
                 Ok(Err(e)) => {
                     let _ = out.send(Event::Failed(e.to_string())).await;
@@ -309,5 +270,18 @@ mod tests {
         let empty = VmsPage { rows: vec![], ..golden::<VmsPage>("vms") };
         assert_eq!(model(Some(&empty), &[]).entries[0], Entry::Note("No VMs yet".into()));
         assert_eq!(model(Some(&empty), &[]).tooltip, "No VM running");
+    }
+
+    #[test]
+    fn the_menu_and_its_icon() {
+        let page: VmsPage = golden("vms");
+        let m = model(Some(&page), &[]);
+        let menu = menu(&m.entries);
+        assert_eq!(menu.len(), m.entries.len());
+        assert!(menu.iter().zip(&m.entries).all(|(item, entry)| {
+            // A VM that offers nothing is grey; everything else is what it says
+            !matches!(entry, Entry::Vm { actions, .. } if actions.is_empty()) || *item == item.clone().enabled(false)
+        }));
+        assert_eq!(icons().len(), 2);
     }
 }

@@ -3,7 +3,7 @@
 //!
 //! - **macOS:** the login Keychain (`security-framework`, generic password, service `SourceTokens::SERVICE`, account =
 //!   `RecipeSource::id`, label "omaflake recipe source <name>").
-//! - **Linux:** the Secret Service over D-Bus (GNOME Keyring, KWallet, KeePassXC …; crate `secret-service`, pure Rust)
+//! - **Linux:** the Secret Service over D-Bus (GNOME Keyring, KWallet, KeePassXC …; `kernoid-crypt`)
 //!   with the same service and account as attributes and the same label. When none is reachable – a server, an SSH
 //!   session without a desktop – the token goes to `$XDG_CONFIG_HOME/omaflake/tokens.json` (default `~/.config`; the
 //!   file 0600, its folder 0700), **unencrypted**; where it was put is returned, so the caller can say so.
@@ -369,26 +369,28 @@ mod keychain {
 
 #[cfg(target_os = "linux")]
 mod secret_service_store {
-    use std::collections::HashMap;
+    use std::collections::BTreeMap;
     use std::sync::mpsc;
     use std::time::Duration;
 
-    use secret_service::blocking::SecretService;
-    use secret_service::{EncryptionType, Error as SsError};
+    use kernoid_crypt::keystore::secret_service::Secrets;
 
     use super::{SecretStore, SourceTokens, StoreError, TokenPlace};
     use omaflake_core::vm_err;
 
-    /// The Secret Service of the session bus. Every call runs on its own thread with a time limit: the blocking API
-    /// must not run inside an async runtime (the Linux app's), and a keyring that never answers is treated as none.
+    /// The Secret Service of the session bus. Every call runs on its own thread with a time limit: a keyring that never
+    /// answers is treated as none.
     pub struct SecretServiceStore;
 
     /// Reading: a few seconds; storing may wait for the user to unlock the keyring
     const READ: Duration = Duration::from_secs(5);
     const WRITE: Duration = Duration::from_secs(60);
 
-    fn attributes(account: &str) -> HashMap<&str, &str> {
-        HashMap::from([("service", SourceTokens::SERVICE), ("account", account)])
+    /// What omaflake's items are found by – not `keystore::get`'s, whose account is `username`: items kept since 0.4
+    /// have to stay readable
+    fn attributes(account: &str) -> BTreeMap<String, String> {
+        let pairs = [("service", SourceTokens::SERVICE), ("account", account)];
+        pairs.into_iter().map(|(name, value)| (name.to_string(), value.to_string())).collect()
     }
 
     /// A session bus can be there at all: an address, or the systemd user bus socket
@@ -398,29 +400,30 @@ mod secret_service_store {
                 .is_some_and(|d| !d.is_empty() && std::path::Path::new(&d).join("bus").exists())
     }
 
-    fn mapped(e: SsError) -> StoreError {
-        match e {
-            SsError::Prompt => StoreError::Failed(vm_err!("The keyring was not unlocked – the token was not stored")),
-            SsError::Crypto(_) | SsError::Zvariant(_) => StoreError::Failed(vm_err!("Keyring: {e}")),
-            // No service, no session, no collection, locked without a way to ask: as if there were no keyring
-            _ => StoreError::Unavailable,
+    /// A dismissed prompt is the user's answer: the token must not go to the file instead. Anything else – no service,
+    /// no session, no collection, locked without a way to ask – is as if there were no keyring.
+    /// OPEN: `kernoid-crypt` says so only in words; a kind of error is to come.
+    pub(super) fn mapped(e: &str) -> StoreError {
+        if e.contains("stayed locked") {
+            return StoreError::Failed(vm_err!("The keyring was not unlocked – the token was not stored"));
         }
+        StoreError::Unavailable
     }
 
     fn run<T: Send + 'static>(
         limit: Duration,
-        f: impl FnOnce(&SecretService) -> Result<T, SsError> + Send + 'static,
+        f: impl FnOnce(&mut Secrets) -> Result<T, String> + Send + 'static,
     ) -> Result<T, StoreError> {
         if !session_bus() {
             return Err(StoreError::Unavailable);
         }
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
-            let result = SecretService::connect(EncryptionType::Dh).and_then(|ss| f(&ss));
+            let result = Secrets::open().and_then(|mut secrets| f(&mut secrets));
             let _ = tx.send(result);
         });
         match rx.recv_timeout(limit) {
-            Ok(result) => result.map_err(mapped),
+            Ok(result) => result.map_err(|e| mapped(&e)),
             Err(_) => Err(StoreError::Unavailable),
         }
     }
@@ -431,46 +434,26 @@ mod secret_service_store {
         }
 
         fn get(&self, account: &str) -> Result<Option<String>, StoreError> {
-            let account = account.to_string();
-            run(READ, move |ss| {
-                let found = ss.search_items(attributes(&account))?;
-                let Some(item) = found.unlocked.first().or(found.locked.first()) else { return Ok(None) };
-                if item.is_locked()? {
-                    item.unlock()?;
-                }
-                Ok(String::from_utf8(item.get_secret()?).ok())
-            })
+            let item = attributes(account);
+            let secret = run(READ, move |secrets| secrets.get(&item))?;
+            Ok(secret.and_then(|s| String::from_utf8(s).ok()))
         }
 
+        /// OPEN: reads the secret, so a locked keyring asks to be unlocked; `kernoid-crypt` is to get a way to ask only
+        /// whether there is one, as omaflake did before.
         fn has(&self, account: &str) -> Result<bool, StoreError> {
-            let account = account.to_string();
-            run(READ, move |ss| {
-                let found = ss.search_items(attributes(&account))?;
-                Ok(!found.unlocked.is_empty() || !found.locked.is_empty())
-            })
+            let item = attributes(account);
+            Ok(run(READ, move |secrets| secrets.get(&item))?.is_some())
         }
 
         fn set(&self, account: &str, label: &str, token: &str) -> Result<(), StoreError> {
-            let (account, label, token) = (account.to_string(), label.to_string(), token.to_string());
-            run(WRITE, move |ss| {
-                let collection = ss.get_default_collection().or_else(|_| ss.get_any_collection())?;
-                if collection.is_locked()? {
-                    collection.unlock()?;
-                }
-                collection.create_item(&label, attributes(&account), token.as_bytes(), true, "text/plain")?;
-                Ok(())
-            })
+            let (item, label, token) = (attributes(account), label.to_string(), token.to_string());
+            run(WRITE, move |secrets| secrets.set(&label, &item, token.as_bytes()))
         }
 
         fn delete(&self, account: &str) -> Result<(), StoreError> {
-            let account = account.to_string();
-            run(READ, move |ss| {
-                let found = ss.search_items(attributes(&account))?;
-                for item in found.unlocked.iter().chain(found.locked.iter()) {
-                    item.delete()?;
-                }
-                Ok(())
-            })
+            let item = attributes(account);
+            run(READ, move |secrets| secrets.delete(&item))
         }
     }
 }

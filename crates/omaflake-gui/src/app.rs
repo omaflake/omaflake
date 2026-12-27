@@ -894,9 +894,7 @@ impl App {
                 self.prefs.save();
                 #[cfg(target_os = "linux")]
                 if !on {
-                    if let Some(t) = self.tray.take() {
-                        t.shutdown();
-                    }
+                    self.tray = None;
                 }
                 self.resubscribe()
             }
@@ -907,10 +905,10 @@ impl App {
         }
     }
 
-    /// Closing the window keeps the app in the tray while the tray is on (and runs)
+    /// Closing the window keeps the app in the tray while the tray is on and a panel shows it
     fn keeps_running(&self) -> bool {
         #[cfg(target_os = "linux")]
-        return self.prefs.tray && self.tray.is_some();
+        return self.prefs.tray && self.tray.as_ref().is_some_and(tray::TrayHandle::visible);
         #[cfg(not(target_os = "linux"))]
         false
     }
@@ -921,8 +919,8 @@ impl App {
             let _ = core.call_blocking("shutdown", Value::Null);
         }
         #[cfg(target_os = "linux")]
-        if let Some(t) = self.tray.take() {
-            t.shutdown();
+        {
+            self.tray = None;
         }
         iced::exit()
     }

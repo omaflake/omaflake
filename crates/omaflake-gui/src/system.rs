@@ -82,15 +82,14 @@ pub fn reveal(path: &str) -> Result<(), String> {
     open(&target.to_string_lossy())
 }
 
-/// A desktop notification (Linux: org.freedesktop.Notifications)
+/// A desktop notification (Linux: org.freedesktop.Notifications), on a thread of its own: the desktop may be slow
 pub fn notify(title: &str, body: &str) {
-    let mut n = notify_rust::Notification::new();
-    n.summary(title).body(body).appname("omaflake");
-    #[cfg(target_os = "linux")]
-    n.icon("omaflake");
-    if let Err(e) = n.show() {
-        eprintln!("omaflake: notification: {e}");
-    }
+    let notification = kernoid_desktop::Notification::new("omaflake", title).body(body).icon("omaflake");
+    std::thread::spawn(move || {
+        if let Err(e) = notification.show() {
+            eprintln!("omaflake: notification: {e}");
+        }
+    });
 }
 
 #[cfg(test)]

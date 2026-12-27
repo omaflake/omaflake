@@ -97,7 +97,7 @@ packages F1–F5 fill in the bodies **in parallel** – the signatures are the c
   target).
 - **unsafe**: only for libc calls (spawn/setsid, flock, sockets, waitid, clonefile/copyfile, getpwuid_r, uname,
   access), each with a `// SAFETY:` comment.
-- **Blocking**: no async runtime. Swift `async` functions (recipe downloads, update check) are blocking (`ureq`);
+- **Blocking**: no async runtime. Swift `async` functions (recipe downloads, update check) are blocking (`kernoid-http`);
   where Swift used tasks, use threads (`std::thread::scope`).
 - **Version**: `crate::VERSION` (workspace version 0.2.0 = App/Info.plist `CFBundleShortVersionString`) replaces
   `Bundle.main` version lookups (e.g. the package manifest's `omaflake` field).

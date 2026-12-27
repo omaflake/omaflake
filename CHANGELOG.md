@@ -21,9 +21,19 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   modules under the new name (`omaflake_client::client`, `omaflake_client::types`, …). Only `CoreIdentity::of`,
   `current` and `at_start` left it, as they read files. Commands, the API, file formats and paths stay as they are.
 - For developers: the crates name their dependencies with open ranges instead of exact versions, so that other programs
-  can build `omaflake-client` in. `crossterm` comes through `ratatui`, the signatures of authors are checked with
-  `aws-lc-rs` instead of `ring`, with the same result for every real key, and the Linux app carries Lucide's icon font itself instead of
-  the crate `lucide-icons`: the same icons.
+  can build `omaflake-client` in. `crossterm` comes through `ratatui`, and the Linux app carries Lucide's icon font itself
+  instead of the crate `lucide-icons`: the same icons.
+- The signatures of authors are checked more strictly, with `aws-lc-rs` instead of `ring`: keys of small order in an
+  encoding that RFC 8032 does not allow – with which one signature can fit many texts – are refused. Every real key and
+  its signatures count as before.
+- The command line, HTTP, the keyring on Linux, the tray icon and notifications now stand on
+  [kernoid](https://kernoid.dev)'s crates instead of six others. The commands, their options and exit codes are the
+  same; help and errors look a little different. What that changes:
+  - omaflake trusts the certificates this computer trusts, a company's own too, not a list of its own; a redirect from
+    HTTPS to plain HTTP is refused.
+  - `omaf volumes create … --path … --stdin` without `--vault` is an error now; before, `--stdin` was ignored.
+  - Linux: the tray icon also comes when the panel starts after omaflake, and closing the window keeps omaflake running
+    only while a panel shows the icon. Passwords and tokens kept in the keyring stay where they are.
 - The changelog is `CHANGELOG.md` in the repository's root; its page on omaflake.dev keeps its address. The
   documentation's text is under CC BY 4.0.
 - The programs in the app no longer name the folder they were built in.

@@ -8,7 +8,7 @@
 //! there is built as it is on disk. Before every Nix call the recipes are put together into one folder that the image
 //! flake gets as its input `omaflake-catalog`.
 //!
-//! Swift's `async` functions (fetching, installing) are blocking here (ureq).
+//! Swift's `async` functions (fetching, installing) are blocking here (`http`).
 //!
 //! Not 1:1 (no Foundation): URLs are taken apart by hand (`UrlParts`) instead of `URL(string:)` – enough for what
 //! sources hold (https URLs of a catalog.json); an address with white space is refused instead of percent-encoded.
@@ -30,6 +30,7 @@ use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::file_format::{FormatFiles, write_atomic};
+use crate::http;
 use crate::image_store::ImageStore;
 use crate::packages::{Manifest, Package, PackageKind};
 use crate::paths::{Paths, Settings};
@@ -175,27 +176,18 @@ impl SourceClient {
 
     /// GET with the source's headers (`accept` overrides the private repository's); (status, body)
     fn get(&self, url: &str, accept: Option<&str>) -> Result<(u16, Vec<u8>)> {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Self::TIMEOUT))
-            .http_status_as_error(false)
-            .build()
-            .into();
-        let mut request = agent.get(url);
+        let network = |e: String| vm_err!(codes::NETWORK, "{}: {e}", self.source.display_name());
+        let mut request = http::client("omaflake", Self::TIMEOUT).map_err(network)?.get(url);
         if self.source.is_private_repository() {
             if let Some(token) = &self.token {
-                request = request.header("Authorization", &format!("Bearer {token}"));
+                request = request.bearer_auth(token);
             }
             request = request.header("Accept", accept.unwrap_or("application/vnd.github.raw"));
             request = request.header("X-GitHub-Api-Version", "2022-11-28");
         } else if let Some(a) = accept {
             request = request.header("Accept", a);
         }
-        request = request.header("User-Agent", "omaflake");
-        let network = |e: ureq::Error| vm_err!(codes::NETWORK, "{}: {e}", self.source.display_name());
-        let mut response = request.call().map_err(network)?;
-        let status = response.status().as_u16();
-        let body = response.body_mut().with_config().limit(Self::MAX_RESPONSE).read_to_vec().map_err(network)?;
-        Ok((status, body))
+        http::answer(request, Self::MAX_RESPONSE as usize).map_err(network)
     }
 
     /// One file of the source, relative to its catalog.json (HTTP status texts as in Swift: 401 token not valid,
