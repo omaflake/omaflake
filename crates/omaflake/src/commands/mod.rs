@@ -57,6 +57,7 @@ pub fn run(command: Command) -> Outcome {
             Some(CredentialsCommand::Remove { args: a }) => credentials::remove(&a.credential),
             Some(CredentialsCommand::Default { args: a }) => credentials::set_default(&a.credential),
             Some(CredentialsCommand::CopyPassword { args: a }) => credentials::copy_password(&a.credential),
+            Some(CredentialsCommand::ForgetKeyring { yes }) => credentials::forget_keyring(yes),
         },
         Command::Locales(command) => match command {
             None | Some(LocalesCommand::List) => locales::list(),

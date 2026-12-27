@@ -226,7 +226,13 @@ that. If the service ends (an update, idle exit), the app connects again.
   KWallet, KeePassXC – service `app.omaflake.recipe-source`, account the source's ID). Without one (a server, an SSH
   session without a desktop) it is kept unencrypted in `$XDG_CONFIG_HOME/omaflake/tokens.json` (default
   `~/.config`; the file 0600, its folder 0700), and adding the source says so. The CLI (`omaf sources add … --private`)
-  does the same.
+  does the same. The credentials' passwords, the modules' secrets and the GitHub sign-in are kept the same way.
+- **A keyring out of reach:** `tokens.json` also notes which accounts have their secret in the keyring – never the
+  secret. Over SSH, say, omaflake then says that the keyring cannot be reached, and neither calls the password missing
+  or removed nor writes a new one into the file beside it: do it again in the desktop session – after `omaf service
+  stop` when the service was started outside it. Items of an older omaflake are noted when they are first seen. When
+  the keyring is gone for good, `omaf credentials forget-keyring` drops the notes. OPEN: tried with GNOME Keyring;
+  a KeePassXC database or a KWallet that is locked may answer that there is no such item.
 
 ### Tray
 

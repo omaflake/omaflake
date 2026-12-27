@@ -277,6 +277,7 @@ pub(crate) fn ctx() -> Ctx {
             checked: Some(fx::date("2026-12-16T09:00:00Z")),
             pending: None,
             install_url: omaflake_vm::github::APP_PAGE.into(),
+            note: None,
         },
         client_version: Some("0.1.2".into()),
         ssh: BTreeMap::from([("research".to_string(), "'/usr/bin/ssh' '-p' '2201' 'alex@127.0.0.1'".to_string())]),

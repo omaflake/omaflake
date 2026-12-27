@@ -102,9 +102,7 @@ pub fn add(a: &cli::SourcesAdd) -> Outcome {
 pub fn remove(reference: &str) -> Outcome {
     let list = Env::new().settings().recipe_sources();
     let s = &list[source_index(reference, &list, "remove")?];
-    service::rpc("sources.remove", json!({"id": s.id()}))?;
-    println!("Removed {}.", s.display_name());
-    Ok(())
+    Ok(service::remove("sources.remove", json!({"id": s.id()}), &format!("Removed {}.", s.display_name()))?)
 }
 
 pub fn toggle(reference: &str, on: bool) -> Outcome {

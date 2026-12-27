@@ -54,9 +54,6 @@ pub fn refresh() -> Outcome {
 }
 
 pub fn logout() -> Outcome {
-    service::rpc("github.logout", json!({}))?;
-    println!(
-        "Signed out of GitHub. (omaflake's app stays authorised on GitHub until you revoke it there: Settings → Applications.)"
-    );
-    Ok(())
+    let done = "Signed out of GitHub. (omaflake's app stays authorised on GitHub until you revoke it there: Settings → Applications.)";
+    Ok(service::remove("github.logout", json!({}), done)?)
 }

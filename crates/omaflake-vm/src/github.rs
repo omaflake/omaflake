@@ -25,7 +25,7 @@ use crate::cancellation::Cancellation;
 use crate::file_format::{FormatFiles, write_atomic};
 use crate::http;
 use crate::paths::Paths;
-use crate::source_tokens::Tokens;
+use crate::source_tokens::{Removed, Tokens};
 use omaflake_core::error::{Error, Result};
 use omaflake_core::file_format::{FileFormat, Step};
 use omaflake_core::github::{check_org, runner_name};
@@ -205,6 +205,7 @@ impl Github {
             checked: account.map(|a| a.checked),
             pending: PENDING.lock().map(|p| p.clone()).unwrap_or_default(),
             install_url: APP_PAGE.to_string(),
+            note: None,
         }
     }
 
@@ -321,14 +322,16 @@ impl Github {
 
     /// Signs out: the tokens and github.json go. (The app stays authorised on GitHub until the user revokes it there –
     /// revoking a grant needs the client secret omaflake does not have.)
-    pub fn sign_out(&self) -> Result<()> {
-        self.tokens.set_account(ACCOUNT, LABEL, None)?;
+    pub fn sign_out(&self) -> Result<Removed> {
+        let removed = self.tokens.remove_account(ACCOUNT)?;
         let file = Self::file(&self.paths);
-        if file.exists() {
-            std::fs::remove_file(&file)
-                .map_err(|e| vm_err!("{}: {}", file.display(), omaflake_core::error::os_text(&e)))?;
+        if !file.exists() {
+            // Nobody was signed in: no tokens to look for
+            return Ok(Removed::Gone);
         }
-        Ok(())
+        std::fs::remove_file(&file)
+            .map_err(|e| vm_err!("{}: {}", file.display(), omaflake_core::error::os_text(&e)))?;
+        Ok(removed)
     }
 
     /// A user access token that is good for a while: refreshed first when it ends within five minutes

@@ -39,7 +39,7 @@ one, and never removes a published version from this site. Editors use the URL t
 | `setup` | `setup.json` in a VM's folder – the values of its modules' fields and whether the VM has them (plan B206) | [v1](setup/v1.json), [v2](setup/v2.json) (github-runners rows; plan B212) |
 | `github` | `~/.omaflake/github.json` – who is signed in with omaflake's GitHub App and where it is installed (plan B212) | [v1](github/v1.json) |
 | `volumes` | `<data>/volumes.json` – the volumes the user made: folders VMs share (plan B187) | [v1](volumes/v1.json), [v2](volumes/v2.json) – vaults (plan B188) |
-| `tokens` | `$XDG_CONFIG_HOME/omaflake/tokens.json` – tokens of private sources on Linux without a keyring | [v1](tokens/v1.json) |
+| `tokens` | `$XDG_CONFIG_HOME/omaflake/tokens.json` – passwords and tokens on Linux without a keyring, and which are in one | [v2](tokens/v2.json) (`keyring`), [v1](tokens/v1.json) |
 
 The schemas live in the repository's [docs/schema/](https://github.com/omaflake/omaflake/tree/main/docs/schema); how
 omaflake reads and migrates the files is in the [design]({{ '/spec/' | relative_url }}), §5.1.

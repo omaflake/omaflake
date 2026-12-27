@@ -11,6 +11,7 @@ use omaflake_vm::platform::{full_user_name, user_name};
 use omaflake_client::types::{CredentialAnswer, CredentialDto};
 use serde_json::json;
 
+use super::instances::confirmed;
 use super::service;
 use crate::cli;
 use crate::util::{Env, Failure, Outcome, pad, read_password, usage};
@@ -127,8 +128,21 @@ pub fn remove(reference: &str) -> Outcome {
     let env = Env::new();
     let credentials = Credentials::new(env.paths.clone());
     let c = credential(&credentials, reference, "rm")?;
-    service::rpc("credentials.remove", json!({"id": c.id}))?;
-    println!("Credential {} removed.", c.name);
+    Ok(service::remove("credentials.remove", json!({"id": c.id}), &format!("Credential {} removed.", c.name))?)
+}
+
+pub fn forget_keyring(yes: bool) -> Outcome {
+    let question = "Forget the passwords and tokens in the keyring? They stay in it, but omaflake no longer expects them there: each has to be entered again.";
+    if !yes && !confirmed(question)? {
+        return Ok(());
+    }
+    let answer = service::rpc("credentials.forgetKeyring", json!({}))?;
+    match answer["forgotten"].as_u64() {
+        Some(n) if n > 0 => println!(
+            "Forgotten: {n}. They may still be in that keyring, under names that start with “omaflake” – omaflake did not remove them."
+        ),
+        _ => println!("Nothing to forget: omaflake has noted nothing in a keyring."),
+    }
     Ok(())
 }
 

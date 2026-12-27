@@ -48,6 +48,7 @@ use omaflake_vm::platform;
 use omaflake_vm::prerequisites::Prerequisites;
 use omaflake_vm::qemu_runtime::{InstanceLock, QemuRuntime, tail};
 use omaflake_vm::recipe_sources::{LocalSource, RecipeLibrary, SourceClient, SourceTokens};
+use omaflake_vm::source_tokens::Removed;
 use omaflake_vm::transfer::{Conflict, Transfer};
 use omaflake_vm::update_check::UpdateCheck;
 use omaflake_vm::vz_backend::VzBackend;
@@ -379,11 +380,16 @@ impl Server {
                 let id = params::<Id>(p)?.id;
                 // Images and macOS bases carry its values: a credential in use stays (plan B137, B139)
                 omaflake_vm::credentials::Usage::of(&self.paths(), &id).check_remove().map_err(err)?;
-                let c = Credentials::new(self.paths()).remove(&id).map_err(err)?;
+                let (c, removed) = Credentials::new(self.paths()).remove(&id).map_err(err)?;
                 self.events().message_text(Level::Info, super::views::text::tf!("Credential “%@” removed", c.name));
                 self.check_freshness();
                 self.poke();
-                Answer::of(Value::Null)
+                self.removed(removed)
+            }
+            "credentials.forgetKeyring" => {
+                let forgotten = omaflake_vm::source_tokens::Tokens::system().forget_keyring().map_err(err)?;
+                self.poke();
+                Answer::of(json!({"forgotten": forgotten}))
             }
             "dataFolder.move" => self.data_folder_move(params(p)?),
             "updates.check" => Answer::of(self.updates_check()?),
@@ -414,9 +420,11 @@ impl Server {
             "github.status" => Answer::of(omaflake_vm::github::Github::status(&self.paths())),
             "github.login" => self.github_login(),
             "github.logout" => {
-                omaflake_vm::github::Github::new(self.paths()).sign_out().map_err(err)?;
+                let removed = omaflake_vm::github::Github::new(self.paths()).sign_out().map_err(err)?;
                 self.poke();
-                Answer::of(omaflake_vm::github::Github::status(&self.paths()))
+                let mut status = omaflake_vm::github::Github::status(&self.paths());
+                status.note = self.not_found_note(removed);
+                Answer::of(status)
             }
             "github.refresh" => {
                 omaflake_vm::github::Github::new(self.paths()).refresh_account().map_err(err)?;
@@ -1178,11 +1186,26 @@ impl Server {
         self.poke();
     }
 
+    /// The answer to a removal: null, or `{note}` when a secret's store could not be asked
+    fn removed(&self, removed: Removed) -> Reply {
+        match self.not_found_note(removed) {
+            Some(note) => Answer::of(json!({"note": note})),
+            None => Ok(Answer::Value(Value::Null)),
+        }
+    }
+
+    /// What there is to say beside "removed" – also into the activity list
+    fn not_found_note(&self, removed: Removed) -> Option<String> {
+        let note = removed.note()?;
+        self.events().message_text(Level::Warning, omaflake_core::text::Text::new(note));
+        Some(note.to_string())
+    }
+
     fn vms_reset_remove(&self, name: &str, remove: bool) -> Reply {
         // Plan B212: its runners on GitHub go too – from here, after the VM is gone
         let runner_orgs =
             if remove { omaflake_vm::module_fields::runner_orgs(&self.paths().instance_dir(name)) } else { Vec::new() };
-        self.act(name, true, |backends, _| {
+        let removed = self.act(name, true, |backends, _| {
             let c = backends.store.load(name)?;
             let backend = backends.backend_for(&c)?;
             if backend.status(&c) != VmStatus::Stopped {
@@ -1190,22 +1213,24 @@ impl Server {
             }
             if remove {
                 // Plan B206: its modules' secrets in the Keychain go with it – first, as the VM is what knows them
-                omaflake_vm::module_fields::forget_vm(
+                let removed = omaflake_vm::module_fields::forget_vm(
                     &c,
                     &backends.store.paths.instance_dir(name),
                     &omaflake_vm::source_tokens::Tokens::system(),
                 )?;
-                backend.remove(&c)
+                backend.remove(&c)?;
+                Ok(removed)
             } else {
                 backend.reset(&c)?;
-                omaflake_core::module_fields::SetupState::forget_applied(&backends.store.paths.instance_dir(name))
+                omaflake_core::module_fields::SetupState::forget_applied(&backends.store.paths.instance_dir(name))?;
+                Ok(Removed::Gone)
             }
         })?;
         if !runner_orgs.is_empty() {
             self.deregister_runners(name, runner_orgs);
         }
         self.check_doctor_later();
-        Ok(Answer::Value(Value::Null))
+        self.removed(removed)
     }
 
     /// Deregisters a removed VM's runners on GitHub (plan B212), in the background; says in the activity what went
@@ -1487,7 +1512,7 @@ impl Server {
                 return Err(RpcError::from(vm_err!("{} has no field {} to change", module, n)));
             }
         }
-        self.act(&p.name, false, |backends, paths| {
+        let removed = self.act(&p.name, false, |backends, paths| {
             let c = backends.store.load(&p.name)?;
             omaflake_vm::module_fields::store_values(
                 &c,
@@ -1498,6 +1523,7 @@ impl Server {
                 &omaflake_vm::source_tokens::Tokens::system(),
             )
         })?;
+        self.not_found_note(removed);
         self.poke();
         let vm = self.vm(&p.name)?;
         if p.apply && vm.status == VmStatus::Running && vm.modules.iter().any(|m| m.pending && m.missing.is_empty()) {
@@ -3140,10 +3166,11 @@ impl Server {
 
     fn sources_remove(&self, id: &str) -> Reply {
         let (mut list, i) = self.find_source(id)?;
-        SourceTokens::set(None, &list[i]).map_err(err)?;
-        list.remove(i);
+        let removed = SourceTokens::remove(&list[i]).map_err(err)?;
+        let source = list.remove(i);
         self.save_sources(list)?;
-        Ok(Answer::Value(Value::Null))
+        // Only a private one has a token
+        self.removed(if source.is_private_repository() { removed } else { Removed::Gone })
     }
 
     fn sources_set_enabled(&self, p: EnableParams) -> Reply {

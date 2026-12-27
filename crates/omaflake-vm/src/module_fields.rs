@@ -13,7 +13,7 @@ use crate::backend::VmBackend;
 use crate::cancellation::Cancellation;
 use crate::file_format::{FormatFiles, write_atomic};
 use crate::shell::{RunOptions, Shell};
-use crate::source_tokens::Tokens;
+use crate::source_tokens::{Removed, Tokens};
 use omaflake_core::error::{Error, Result};
 use omaflake_core::instances::InstanceConfig;
 use omaflake_core::module_fields::{
@@ -97,15 +97,20 @@ pub fn runner_orgs(instance_dir: &Path) -> Vec<String> {
 
 /// Deletes the VM's secrets in the Keychain or Secret Service (when the VM is removed); setup.json goes with its folder.
 /// At the first that cannot be deleted it ends with an error, and setup.json names those still there for the next try.
-pub fn forget_vm(vm: &InstanceConfig, instance_dir: &Path, tokens: &Tokens) -> Result<()> {
+/// `Removed::NotFound` when that is so for one of them.
+pub fn forget_vm(vm: &InstanceConfig, instance_dir: &Path, tokens: &Tokens) -> Result<Removed> {
     let mut state = SetupState::read(instance_dir);
-    let mut done = Ok(());
+    let mut done = Ok(Removed::Gone);
     let mut some = false;
     'all: for (module, m) in &mut state.modules {
         while let Some(name) = m.secrets.last().cloned() {
-            if let Err(e) = tokens.set_account(&account(vm, module, &name), "", None) {
-                done = Err(e);
-                break 'all;
+            match tokens.remove_account(&account(vm, module, &name)) {
+                Ok(Removed::Gone) => {}
+                Ok(Removed::NotFound) => done = Ok(Removed::NotFound),
+                Err(e) => {
+                    done = Err(e);
+                    break 'all;
+                }
             }
             m.secrets.pop();
             m.new_secrets.retain(|s| s != &name);
@@ -120,7 +125,8 @@ pub fn forget_vm(vm: &InstanceConfig, instance_dir: &Path, tokens: &Tokens) -> R
 
 /// Stores values for the VM (checked with `check_values`): a plain value in setup.json, a secret in the store. A value
 /// given replaces the one there; `clear` names fields to empty (back to their default). Once the store refuses, it is
-/// not asked again: the error names the secrets that are as they were, all the rest is saved.
+/// not asked again: the error names the secrets that are as they were, all the rest is saved. `Removed::NotFound` when
+/// that is so for a secret emptied.
 pub fn store_values(
     vm: &InstanceConfig,
     instance_dir: &Path,
@@ -128,8 +134,9 @@ pub fn store_values(
     values: &BTreeMap<String, BTreeMap<String, Value>>,
     clear: &BTreeMap<String, Vec<String>>,
     tokens: &Tokens,
-) -> Result<()> {
+) -> Result<Removed> {
     let mut state = SetupState::read(instance_dir);
+    let mut removed = Removed::Gone;
     let mut refused: Option<Error> = None;
     let mut unchanged: Vec<String> = Vec::new();
     for m in modules {
@@ -139,11 +146,22 @@ pub fn store_values(
             continue;
         }
         let st = state.modules.entry(m.reference.clone()).or_default();
+        let stored = st.secrets.clone();
         let mut keep = |f: &ModuleFieldDto, secret: Option<&str>| {
             if refused.is_none() {
-                refused = tokens
-                    .set_account(&account(vm, &m.reference, &f.name), &label(vm, &m.reference, &f.name), secret)
-                    .err();
+                let account = account(vm, &m.reference, &f.name);
+                refused = match secret {
+                    Some(_) => tokens.set_account(&account, &label(vm, &m.reference, &f.name), secret).err(),
+                    None => match tokens.remove_account(&account) {
+                        Ok(r) => {
+                            if stored.contains(&f.name) && r == Removed::NotFound {
+                                removed = r;
+                            }
+                            None
+                        }
+                        Err(e) => Some(e),
+                    },
+                };
             }
             if refused.is_some() {
                 unchanged.push(format!("{} – {}", m.title, f.title));
@@ -182,7 +200,7 @@ pub fn store_values(
     state.write(instance_dir)?;
     match refused {
         Some(e) => Err(vm_err!("{} Not changed: {}. Everything else is saved.", sentence(&e), unchanged.join(", "))),
-        None => Ok(()),
+        None => Ok(removed),
     }
 }
 
@@ -238,7 +256,15 @@ pub fn apply(
     for f in &module.fields {
         let value = match f.kind {
             FieldType::Secret if st.has_secret(f) => {
-                tokens.get_account(&account(vm, &module.reference, &f.name))?.map(Value::String)
+                let secret = tokens.get_account(&account(vm, &module.reference, &f.name))?;
+                let secret = secret.ok_or_else(|| {
+                    vm_err!(
+                        "{} – {}: this value is not stored on this computer any more – enter it again",
+                        module.title,
+                        f.title
+                    )
+                })?;
+                Some(Value::String(secret))
             }
             FieldType::Secret => None,
             FieldType::File => match st.values.get(&f.name).and_then(Value::as_str) {
@@ -299,8 +325,13 @@ pub fn apply(
     for f in module.fields.iter().filter(|f| f.kind == FieldType::Secret && !f.keep) {
         if st.secrets.contains(&f.name) {
             // The guest has it already: one that cannot be removed now stays named here, and goes the next time
-            match tokens.set_account(&account(vm, &module.reference, &f.name), "", None) {
-                Ok(_) => st.secrets.retain(|s| s != &f.name),
+            match tokens.remove_account(&account(vm, &module.reference, &f.name)) {
+                Ok(removed) => {
+                    st.secrets.retain(|s| s != &f.name);
+                    if let Some(note) = removed.note() {
+                        log(&format!("{} – {}: {note}", module.title, f.title));
+                    }
+                }
                 Err(e) => log(&format!("{} – {}: {e}", module.title, f.title)),
             }
         }
@@ -406,6 +437,33 @@ mod tests {
         assert_eq!(keyring.items.lock().unwrap().values().collect::<Vec<_>>(), ["3"]);
         forget_vm(&vm, dir.path(), &tokens).unwrap();
         assert!(keyring.items.lock().unwrap().is_empty() && state().secrets.is_empty());
+    }
+
+    /// A VM's secrets in a keyring that cannot be reached: nothing is changed, and the VM is not removed without them.
+    /// Forgotten, they are said to be missing instead, and the VM can go
+    #[test]
+    fn an_unreachable_keyring_keeps_the_vms_secrets() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = crate::source_tokens::TokenFile::under(Some(dir.path().join("config")), dir.path());
+        let on = Tokens { store: Box::new(Keyring::default()), file: Some(file.clone()) };
+        let off = Tokens { store: Box::new(NoStore), file: Some(file) };
+        let d: omaflake_core::recipes::RecipeDefaults = serde_json::from_str(r#"{"systems":["aarch64-linux"],"cpus":2,"memory_gb":4,"disk_gb":40,"network":"shared","share":false,"ephemeral":false}"#).unwrap();
+        let vm = InstanceConfig::new("r", "f", "i", "/i", "aarch64-linux", &d, 2222, omaflake_core::time::now());
+        let modules = runner();
+        let module = modules[0].reference.clone();
+        let values = |v: &str| BTreeMap::from([(module.clone(), BTreeMap::from([("token".to_string(), json!(v))]))]);
+        let clear = BTreeMap::from([(module.clone(), vec!["token".to_string()])]);
+        let secrets = || SetupState::read(dir.path()).modules[&module].secrets.clone();
+        store_values(&vm, dir.path(), &modules, &values("t1"), &BTreeMap::new(), &on).unwrap();
+        let error = store_values(&vm, dir.path(), &modules, &values("t2"), &BTreeMap::new(), &off).unwrap_err();
+        assert!(error.message().starts_with("Not stored") && error.message().contains("Not changed: "), "{error}");
+        assert!(store_values(&vm, dir.path(), &modules, &BTreeMap::new(), &clear, &off).is_err());
+        assert!(forget_vm(&vm, dir.path(), &off).is_err());
+        assert_eq!(secrets(), ["token"]);
+        assert_eq!(on.get_account(&account(&vm, &module, "token")).unwrap().as_deref(), Some("t1"));
+        assert_eq!(off.forget_keyring().unwrap(), 1);
+        assert_eq!(forget_vm(&vm, dir.path(), &off).unwrap(), Removed::NotFound);
+        assert!(secrets().is_empty());
     }
 
     /// A secret handed over and not to be kept, which could not be removed, is not handed over again

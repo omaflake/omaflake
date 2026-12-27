@@ -1045,6 +1045,9 @@ pub struct GithubStatusDto {
     pub pending: Option<GithubPendingDto>,
     /// Where the app is installed in more organisations
     pub install_url: String,
+    /// `github.logout`: what there is to say beside "signed out" – the tokens' store could not be asked
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 /// A key known for an author (`authors.list`, plan B211): the first valid signature's

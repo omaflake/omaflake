@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omaflake.dev/schema/tokens/v2.json",
+  "title": "omaflake passwords and tokens without a keyring",
+  "description": "$XDG_CONFIG_HOME/omaflake/tokens.json (Linux, mode 0600): passwords and tokens by account (a recipe source's ID, credential:<id>, vm-field:<VM>:<module>:<field>, …), unencrypted – only where no Secret Service (keyring) is reachable. keyring (new in v2) names the accounts whose secret is in the keyring, never the secret.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "const": "https://omaflake.dev/schema/tokens/v2.json"
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "keyring": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "$schema",
+    "tokens"
+  ],
+  "additionalProperties": false
+}

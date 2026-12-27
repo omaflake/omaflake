@@ -7,13 +7,15 @@
 //!   with the same service and account as attributes and the same label. When none is reachable – a server, an SSH
 //!   session without a desktop – the token goes to `$XDG_CONFIG_HOME/omaflake/tokens.json` (default `~/.config`; the
 //!   file 0600, its folder 0700), **unencrypted**; where it was put is returned, so the caller can say so.
+//!   The same file notes which accounts are in the keyring – never what is stored there: with no keyring reachable, one
+//!   that is there is told from none at all. A token in the file always counts before the keyring's.
 //!
 //! The system store is a trait (`SecretStore`), so tests run against a fake and a temporary file, never the user's
 //! Keychain or keyring.
 
 use crate::file_format::FormatFiles;
 use crate::recipe_sources::LocalSource;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -82,6 +84,54 @@ fn not_removed() -> Error {
     }
 }
 
+/// What to do about a secret noted in a keyring that cannot be reached
+fn unreachable() -> Error {
+    vm_err!(
+        codes::PREREQUISITE,
+        "This password or token was put in the keyring, which cannot be reached now – try again in your desktop session, after omaf service stop if omaflake was started outside it. If that keyring is gone for good: omaf credentials forget-keyring"
+    )
+}
+
+/// The same about one that was to be removed
+fn unreachable_not_removed() -> Error {
+    vm_err!(
+        codes::PREREQUISITE,
+        "Not removed – it was put in the keyring, which cannot be reached now. Try again in your desktop session, after omaf service stop if omaflake was started outside it. If that keyring is gone for good: omaf credentials forget-keyring"
+    )
+}
+
+/// The same about one that was to be replaced: the new one does not go to the file beside it
+fn unreachable_not_stored() -> Error {
+    vm_err!(
+        codes::PREREQUISITE,
+        "Not stored – the password or token it replaces was put in the keyring, which cannot be reached now. Try again in your desktop session, after omaf service stop if omaflake was started outside it. If that keyring is gone for good: omaf credentials forget-keyring"
+    )
+}
+
+/// What came of removing a secret
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Removed {
+    /// It is gone, or there was none
+    Gone,
+    /// None was found, but the system store did not answer: one an older omaflake put there would still be there
+    NotFound,
+}
+
+impl Removed {
+    /// What to tell the user beside "removed"
+    pub fn note(self) -> Option<&'static str> {
+        match self {
+            Removed::Gone => None,
+            Removed::NotFound if cfg!(target_os = "macos") => Some(
+                "No stored password or token was found, but the Keychain cannot be reached: one kept there is still there, under a name that starts with “omaflake”",
+            ),
+            Removed::NotFound => Some(
+                "No stored password or token was found, but the keyring cannot be reached: one kept there is still there, under a name that starts with “omaflake”",
+            ),
+        }
+    }
+}
+
 /// A system store for secrets – the Keychain or the Secret Service (a fake in tests)
 pub trait SecretStore {
     /// Where a token stored here is
@@ -95,16 +145,26 @@ pub trait SecretStore {
 
 // MARK: The file
 
-static TOKENS_STEPS: [Step; 1] = [|_| Ok(())];
+/// v2: `keyring`
+static TOKENS_STEPS: [Step; 2] = [|_| Ok(()), |_| Ok(())];
 
-/// tokens.json: `{"$schema": …/tokens/v1.json, "tokens": {"<source id>": "<token>"}}`
-#[derive(Debug, Default, Serialize, Deserialize)]
+/// tokens.json: `{"$schema": …/tokens/v2.json, "tokens": {"<account>": "<token>"}, "keyring": ["<account>"]}`
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct TokensFile {
     #[serde(default)]
     tokens: BTreeMap<String, String>,
+    /// The accounts whose secret was put, or seen, in the keyring
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    keyring: BTreeSet<String>,
 }
 
-/// The file tokens go to without a keyring
+impl TokensFile {
+    fn token(&self, account: &str) -> Option<&String> {
+        self.tokens.get(account).filter(|t| !t.is_empty())
+    }
+}
+
+/// The file tokens go to without a keyring, and that notes what is in one
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TokenFile {
     pub path: PathBuf,
@@ -124,25 +184,67 @@ impl TokenFile {
         TokenFile { path: config.join("omaflake").join("tokens.json") }
     }
 
-    fn load(&self) -> Result<BTreeMap<String, String>> {
-        let Ok(data) = std::fs::read(&self.path) else { return Ok(BTreeMap::new()) };
-        let (file, _): (TokensFile, bool) = Self::FILE_FORMAT.decode(&data)?;
-        Ok(file.tokens)
+    fn read(&self) -> Result<TokensFile> {
+        match std::fs::read(&self.path) {
+            Ok(data) => Ok(Self::FILE_FORMAT.decode(&data)?.0),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(TokensFile::default()),
+            Err(e) => Err(e).with_path(&self.path),
+        }
     }
 
-    fn save(&self, tokens: BTreeMap<String, String>) -> Result<()> {
-        use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-        Self::FILE_FORMAT.check_writable(&self.path)?;
-        let dir = self.path.parent().unwrap_or_else(|| Path::new("."));
-        if !dir.exists() {
-            std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir).with_path(dir)?;
+    /// Changes the file; it goes once it holds nothing. One change at a time, also across processes: the service and
+    /// a command beside it both write here.
+    fn change(&self, change: impl Fn(&mut TokensFile)) -> Result<()> {
+        let changed = || -> Result<Option<TokensFile>> {
+            let before = self.read()?;
+            let mut after = before.clone();
+            change(&mut after);
+            Ok((after != before).then_some(after))
+        };
+        if changed()?.is_none() {
+            return Ok(());
         }
-        let data = Self::FILE_FORMAT.encode(&TokensFile { tokens })?;
+        let dir = self.path.parent().unwrap_or_else(|| Path::new("."));
+        let _lock = Self::lock(dir)?;
+        match changed()? {
+            None => Ok(()),
+            Some(file) if file == TokensFile::default() => {
+                std::fs::remove_file(&self.path).with_path(&self.path)?;
+                let _ = std::fs::remove_dir(dir); // only an empty one
+                Ok(())
+            }
+            Some(file) => self.write(dir, &file),
+        }
+    }
+
+    /// The folder, made when it is not there, locked until the file returned is dropped
+    fn lock(dir: &Path) -> Result<std::fs::File> {
+        use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+        loop {
+            if !dir.exists() {
+                std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir).with_path(dir)?;
+            }
+            let lock = match std::fs::File::open(dir) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                opened => opened.with_path(dir)?,
+            };
+            lock.lock().with_path(dir)?;
+            // Whoever had it before may have removed the folder with its last entry
+            let held = lock.metadata().with_path(dir)?.ino();
+            if std::fs::metadata(dir).is_ok_and(|now| now.ino() == held) {
+                return Ok(lock);
+            }
+        }
+    }
+
+    fn write(&self, dir: &Path, file: &TokensFile) -> Result<()> {
+        use std::io::Write;
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        Self::FILE_FORMAT.check_writable(&self.path)?;
+        let data = Self::FILE_FORMAT.encode(file)?;
         // Written 0600 from the start (a temporary file next to it, then renamed)
         let tmp = dir.join(format!(".tokens.json.tmp-{}", std::process::id()));
         {
-            use std::io::Write;
-            use std::os::unix::fs::OpenOptionsExt;
             let _ = std::fs::remove_file(&tmp);
             let mut f =
                 std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp).with_path(&tmp)?;
@@ -152,33 +254,39 @@ impl TokenFile {
         std::fs::rename(&tmp, &self.path).with_path(&self.path)
     }
 
-    pub fn get(&self, account: &str) -> Option<String> {
-        self.load().ok()?.remove(account).filter(|t| !t.is_empty())
-    }
-
-    pub fn has(&self, account: &str) -> bool {
-        self.get(account).is_some()
-    }
-
+    /// Keeps the account's token here
     pub fn set(&self, account: &str, token: &str) -> Result<()> {
-        let mut tokens = self.load()?;
-        tokens.insert(account.to_string(), token.to_string());
-        self.save(tokens)
+        self.change(|f| {
+            f.tokens.insert(account.to_string(), token.to_string());
+            f.keyring.remove(account);
+        })
     }
 
-    /// Removes the account's token; the file goes once it holds none
+    /// Removes the account's token and its note
     pub fn delete(&self, account: &str) -> Result<()> {
-        if !self.path.exists() {
-            return Ok(());
-        }
-        let mut tokens = self.load()?;
-        if tokens.remove(account).is_none() {
-            return Ok(());
-        }
-        if tokens.is_empty() {
-            return std::fs::remove_file(&self.path).with_path(&self.path);
-        }
-        self.save(tokens)
+        self.change(|f| {
+            f.tokens.remove(account);
+            f.keyring.remove(account);
+        })
+    }
+
+    /// Notes that the account's secret is in the keyring, or no longer
+    fn note(&self, account: &str, there: bool) -> Result<()> {
+        self.change(|f| {
+            if there {
+                f.keyring.insert(account.to_string());
+            } else {
+                f.keyring.remove(account);
+            }
+        })
+    }
+
+    /// The keyring took the account's secret: the note, and no token here any more
+    fn moved_to_keyring(&self, account: &str) -> Result<()> {
+        self.change(|f| {
+            f.tokens.remove(account);
+            f.keyring.insert(account.to_string());
+        })
     }
 }
 
@@ -221,63 +329,131 @@ impl Tokens {
     }
 
     /// Any secret by its account (a source's ID, `credential:<id>` – plan B137). None: there is none; one in a store that
-    /// stayed locked is an error that says what to do.
+    /// stayed locked, or noted in a keyring that cannot be reached, is an error that says what to do.
     pub fn get_account(&self, account: &str) -> Result<Option<String>> {
-        let kept = self.store.get(account);
-        if let Ok(Some(token)) = kept {
-            return Ok(Some(token));
+        let file = self.file.as_ref().map(TokenFile::read).transpose();
+        if let Ok(Some(token)) = file.as_ref().map(|f| f.as_ref().and_then(|f| f.token(account))) {
+            return Ok(Some(token.clone()));
         }
-        if let Some(token) = self.file.as_ref().and_then(|f| f.get(account)) {
-            return Ok(Some(token));
-        }
-        match kept {
-            Err(StoreError::Locked) => Err(locked()),
+        match self.store.get(account) {
+            Ok(Some(token)) => {
+                self.seen(account, true);
+                Ok(Some(token))
+            }
+            Ok(None) => {
+                file?;
+                self.seen(account, false);
+                Ok(None)
+            }
+            Err(StoreError::Locked) => {
+                self.seen(account, true);
+                Err(locked())
+            }
             Err(StoreError::Failed(e)) => Err(e),
-            Ok(_) | Err(StoreError::Unavailable) => Ok(None),
+            Err(StoreError::Unavailable) if file?.is_some_and(|f| f.keyring.contains(account)) => Err(unreachable()),
+            Err(StoreError::Unavailable) => Ok(None),
         }
     }
 
     pub fn has_account(&self, account: &str) -> bool {
-        matches!(self.store.has(account), Ok(true)) || self.file.as_ref().is_some_and(|f| f.has(account))
+        let file = self.file.as_ref().and_then(|f| f.read().ok()).unwrap_or_default();
+        if file.token(account).is_some() {
+            return true;
+        }
+        match self.store.has(account) {
+            Ok(there) => {
+                self.seen(account, there);
+                there
+            }
+            Err(_) => file.keyring.contains(account),
+        }
     }
 
-    /// Stores a secret under `account` (None or "" removes it: an error means it is still there). An older one is
-    /// replaced where the new one goes and removed from the other place only once that one is kept – when storing fails,
-    /// the old one still counts.
+    /// The store answered: the note says what it said (an item of an older omaflake has none yet, one removed in another
+    /// program still has one). What was asked for does not fail with it.
+    fn seen(&self, account: &str, there: bool) {
+        if let Some(file) = &self.file {
+            let _ = file.note(account, there);
+        }
+    }
+
+    /// Stores a secret under `account` (None or "" removes it, see `remove_account`). An older one is replaced where the
+    /// new one goes and removed from the other place only once that one is kept – when storing fails, the old one still
+    /// counts. With the old one in a keyring that cannot be reached, nothing is stored.
     pub fn set_account(&self, account: &str, label: &str, token: Option<&str>) -> Result<Option<TokenPlace>> {
         let Some(token) = token.filter(|t| !t.is_empty()) else {
-            self.delete_kept(account)?;
-            if let Some(file) = &self.file {
-                file.delete(account)?;
-            }
-            return Ok(None);
+            return self.remove_account(account).map(|_| None);
         };
-        match self.store.set(account, label, token) {
+        // Noted before it is stored: ended between the two, omaflake looks for one too many, not one too few
+        let before = self.store.has(account);
+        let noted = match (&before, &self.file) {
+            (Ok(there), Some(file)) => {
+                file.note(account, true)?;
+                *there
+            }
+            (Err(_), Some(file)) => file.read()?.keyring.contains(account),
+            (_, None) => false,
+        };
+        let stored = self.store.set(account, label, token);
+        if let (Err(_), Ok(false), Some(file)) = (&stored, &before, &self.file) {
+            file.note(account, false)?;
+        }
+        match stored {
             Ok(()) => {
                 if let Some(file) = &self.file {
-                    file.delete(account)?;
+                    file.moved_to_keyring(account)?;
                 }
                 Ok(Some(self.store.place()))
             }
             Err(StoreError::Locked) => Err(vm_err!("The keyring was not unlocked – the token was not stored")),
             Err(StoreError::Failed(e)) => Err(e),
+            Err(StoreError::Unavailable) if noted => Err(unreachable_not_stored()),
             Err(StoreError::Unavailable) => {
                 let file = self.file.as_ref().ok_or_else(|| Error::unsupported("Storing a token (no keychain)"))?;
                 file.set(account, token)?;
-                // One in the store would be read before the file's
-                self.delete_kept(account)?;
                 Ok(Some(TokenPlace::File(file.path.clone())))
             }
         }
     }
 
-    /// Removes the store's secret; without a store there is none
-    fn delete_kept(&self, account: &str) -> Result<()> {
+    /// Removes a secret from the store and the file; an error means it is still there. The note goes last: ended before,
+    /// omaflake looks for it once more.
+    pub fn remove_account(&self, account: &str) -> Result<Removed> {
         match self.store.delete(account) {
-            Ok(()) | Err(StoreError::Unavailable) => Ok(()),
-            Err(StoreError::Locked) => Err(not_removed()),
+            Ok(()) => {
+                if let Some(file) = &self.file {
+                    file.delete(account)?;
+                }
+                Ok(Removed::Gone)
+            }
+            Err(StoreError::Locked) => {
+                self.seen(account, true);
+                Err(not_removed())
+            }
             Err(StoreError::Failed(e)) => Err(e),
+            Err(StoreError::Unavailable) => {
+                let Some(file) = &self.file else { return Ok(Removed::NotFound) };
+                let kept = file.read()?;
+                if kept.keyring.contains(account) {
+                    return Err(unreachable_not_removed());
+                }
+                file.delete(account)?;
+                Ok(if kept.token(account).is_some() { Removed::Gone } else { Removed::NotFound })
+            }
         }
+    }
+
+    /// Forgets what was noted in a keyring that is gone for good, and says how many it were: from then on omaflake works
+    /// as without one. Whatever is in that keyring stays there, and is found again should it come back.
+    pub fn forget_keyring(&self) -> Result<usize> {
+        let Some(file) = &self.file else { return Ok(0) };
+        let noted = file.read()?.keyring;
+        let Some(one) = noted.first() else { return Ok(0) };
+        if self.store.has(one).is_ok() {
+            return Err(vm_err!("The keyring can be reached – nothing was forgotten"));
+        }
+        file.change(|f| f.keyring.retain(|a| !noted.contains(a)))?;
+        Ok(noted.len())
     }
 }
 
@@ -324,6 +500,11 @@ impl SourceTokens {
     /// Stores the token (None or "" removes it); where it went (`TokenPlace::note` says when it is a file)
     pub fn set(token: Option<&str>, source: &RecipeSource) -> Result<Option<TokenPlace>> {
         Tokens::system().set(token, source)
+    }
+
+    /// Removes the token, see `Tokens::remove_account`
+    pub fn remove(source: &RecipeSource) -> Result<Removed> {
+        Tokens::system().remove_account(&source.id())
     }
 }
 
@@ -573,7 +754,8 @@ mod secret_service_store {
 pub(crate) fn sample_file() -> Vec<u8> {
     let mut tokens = BTreeMap::new();
     tokens.insert("github:o/r".to_string(), "t".to_string());
-    TokenFile::FILE_FORMAT.encode(&TokensFile { tokens }).unwrap()
+    let keyring = BTreeSet::from(["credential:c".to_string()]);
+    TokenFile::FILE_FORMAT.encode(&TokensFile { tokens, keyring }).unwrap()
 }
 
 #[cfg(test)]
@@ -655,9 +837,12 @@ mod tests {
         let (label, _) = &items[&s.id()];
         assert_eq!(label, &format!("omaflake recipe source {}", s.display_name()));
         drop(items);
-        assert!(!dir.path().join("omaflake/tokens.json").exists());
+        // The file only notes where it is
+        let written = std::fs::read_to_string(dir.path().join("omaflake/tokens.json")).unwrap();
+        assert!(written.contains(&s.id()) && !written.contains("ghp_x"), "{written}");
         assert_eq!(t.set(None, &s).unwrap(), None);
         assert!(!t.has(&s) && fake.items.borrow().is_empty());
+        assert!(!dir.path().join("omaflake/tokens.json").exists());
     }
 
     #[test]
@@ -675,7 +860,7 @@ mod tests {
         assert!(t.has(&s));
         assert_eq!(t.token(&s).unwrap().as_deref(), Some("ghp_y"));
         let written: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
-        assert_eq!(written["$schema"], "https://omaflake.dev/schema/tokens/v1.json");
+        assert_eq!(written["$schema"], "https://omaflake.dev/schema/tokens/v2.json");
         assert_eq!(written["tokens"][s.id()], "ghp_y");
         // another source's token stays when one is removed; the file goes with the last
         let other = RecipeSource::parse("https://github.com/someone/more", true).unwrap();
@@ -759,8 +944,184 @@ mod tests {
         let t = tokens(&on, dir.path());
         assert_eq!(t.token(&s).unwrap().as_deref(), Some("old"));
         assert_eq!(t.set(Some("new"), &s).unwrap(), Some(TokenPlace::Keyring));
-        assert!(!dir.path().join("omaflake/tokens.json").exists());
+        assert!(t.file.as_ref().unwrap().read().unwrap().tokens.is_empty());
         assert_eq!(t.token(&s).unwrap().as_deref(), Some("new"));
+    }
+
+    fn there(token: &str) -> std::rc::Rc<Fake> {
+        let items = RefCell::new(HashMap::from([(source().id(), (String::new(), token.to_string()))]));
+        std::rc::Rc::new(Fake { items, ..Fake::new(true) })
+    }
+
+    fn away() -> std::rc::Rc<Fake> {
+        std::rc::Rc::new(Fake::new(false))
+    }
+
+    fn noted(t: &Tokens) -> bool {
+        t.file.as_ref().unwrap().read().unwrap().keyring.contains(&source().id())
+    }
+
+    /// One noted in a keyring that cannot be reached is neither missing nor removed, and gets no second one beside it
+    #[test]
+    fn an_unreachable_keyring_is_not_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = source();
+        let keyring = std::rc::Rc::new(Fake::new(true));
+        tokens(&keyring, dir.path()).set(Some("ghp_x"), &s).unwrap();
+        let written = || std::fs::read(dir.path().join("omaflake/tokens.json")).unwrap();
+        let before = written();
+        let t = tokens(&away(), dir.path());
+        assert!(t.has(&s));
+        for (error, start) in [
+            (t.token(&s).unwrap_err(), "This password or token was put in the keyring"),
+            (t.set(Some("new"), &s).unwrap_err(), "Not stored"),
+            (t.set(None, &s).unwrap_err(), "Not removed"),
+        ] {
+            assert!(error.message().starts_with(start) && error.message().contains("cannot be reached"), "{error}");
+            assert!(error.message().contains("desktop session"), "{error}");
+            assert_eq!(error.code(), Some(codes::PREREQUISITE));
+        }
+        assert_eq!(written(), before);
+        // Another one is none of its business
+        let other = RecipeSource::parse("https://github.com/someone/more", true).unwrap();
+        assert!(matches!(t.set(Some("ghp_z"), &other).unwrap(), Some(TokenPlace::File(_))));
+        assert_eq!(t.remove_account(&other.id()).unwrap(), Removed::Gone);
+        // Back in the desktop session all is as it was
+        let t = tokens(&keyring, dir.path());
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("ghp_x"));
+        t.set(None, &s).unwrap();
+        assert!(!t.has(&s) && !noted(&t));
+    }
+
+    /// An older omaflake's item is noted when it is seen; until then "removed" is said with a reservation
+    #[test]
+    fn an_older_item_is_noted_when_seen() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = source();
+        let off = tokens(&away(), dir.path());
+        assert_eq!(off.token(&s).unwrap(), None);
+        let removed = off.remove_account(&s.id()).unwrap();
+        assert_eq!(removed, Removed::NotFound);
+        assert!(removed.note().unwrap().contains("still there"));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        // Seen by asking for it, reading it, and by a keyring that stays locked
+        let look: [fn(&Tokens) -> bool; 2] = [|t| t.has(&source()), |t| t.token(&source()).unwrap().is_some()];
+        for look in look {
+            let dir = tempfile::tempdir().unwrap();
+            let t = tokens(&there("ghp_x"), dir.path());
+            assert!(!noted(&t) && look(&t) && noted(&t));
+        }
+        let locked = std::rc::Rc::new(Fake { locked: true, items: there("ghp_x").items.clone(), ..Fake::new(true) });
+        let t = tokens(&locked, dir.path());
+        assert!(t.remove_account(&s.id()).is_err() && noted(&t));
+        assert!(off.remove_account(&s.id()).is_err());
+    }
+
+    /// Ended between the note and the keyring, or between the keyring and the file: nothing is lost, and the note goes
+    /// once the keyring answers
+    #[test]
+    fn a_note_left_behind_does_no_harm() {
+        let s = source();
+        // Noted, never stored – the file's token still counts, with the keyring and without
+        let dir = tempfile::tempdir().unwrap();
+        let t = tokens(&away(), dir.path());
+        t.set(Some("old"), &s).unwrap();
+        t.file.as_ref().unwrap().note(&s.id(), true).unwrap();
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("old"));
+        assert!(t.set(None, &s).is_err(), "it may be in the keyring as well");
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("old"));
+        let t = tokens(&std::rc::Rc::new(Fake::new(true)), dir.path());
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("old"));
+        assert_eq!(t.remove_account(&s.id()).unwrap(), Removed::Gone);
+        assert!(!t.has(&s) && !noted(&t));
+        // Stored, the file's token not removed yet: the new one was never confirmed, the old one counts; removing gets both
+        let dir = tempfile::tempdir().unwrap();
+        tokens(&away(), dir.path()).set(Some("old"), &s).unwrap();
+        let keyring = there("new");
+        let t = tokens(&keyring, dir.path());
+        t.file.as_ref().unwrap().note(&s.id(), true).unwrap();
+        assert_eq!(t.token(&s).unwrap().as_deref(), Some("old"));
+        t.set(None, &s).unwrap();
+        assert!(keyring.items.borrow().is_empty() && !t.has(&s));
+        // Removed, the note still there: the keyring says there is none, and the note goes
+        let dir = tempfile::tempdir().unwrap();
+        let t = tokens(&std::rc::Rc::new(Fake::new(true)), dir.path());
+        t.file.as_ref().unwrap().note(&s.id(), true).unwrap();
+        assert_eq!(t.token(&s).unwrap(), None);
+        assert!(!noted(&t));
+        t.file.as_ref().unwrap().note(&s.id(), true).unwrap();
+        assert!(!t.has(&s) && !noted(&t));
+    }
+
+    /// The way out when the keyring is gone for good; should it come back, what is in it does not count before the new one
+    #[test]
+    fn a_lost_keyring_can_be_forgotten() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = source();
+        let keyring = std::rc::Rc::new(Fake::new(true));
+        let on = tokens(&keyring, dir.path());
+        assert_eq!(on.forget_keyring().unwrap(), 0);
+        on.set(Some("old"), &s).unwrap();
+        assert!(on.forget_keyring().unwrap_err().message().contains("can be reached"));
+        assert!(noted(&on));
+        let off = tokens(&away(), dir.path());
+        assert_eq!(off.forget_keyring().unwrap(), 1);
+        assert_eq!(off.token(&s).unwrap(), None);
+        assert_eq!(off.remove_account(&s.id()).unwrap(), Removed::NotFound);
+        assert!(matches!(off.set(Some("new"), &s).unwrap(), Some(TokenPlace::File(_))));
+        assert_eq!(on.token(&s).unwrap().as_deref(), Some("new"));
+        on.set(None, &s).unwrap();
+        assert!(keyring.items.borrow().is_empty());
+    }
+
+    /// Version 1 is read, and written as version 2 with the first change
+    #[test]
+    fn an_older_file_is_brought_up_to_date() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = TokenFile::under(Some(dir.path().to_path_buf()), dir.path());
+        std::fs::create_dir_all(file.path.parent().unwrap()).unwrap();
+        let v1 = br#"{"$schema":"https://omaflake.dev/schema/tokens/v1.json","tokens":{"a":"1"}}"#;
+        std::fs::write(&file.path, v1).unwrap();
+        let t = Tokens { store: Box::new(away()), file: Some(file.clone()) };
+        assert_eq!(t.get_account("a").unwrap().as_deref(), Some("1"));
+        assert_eq!(std::fs::read(&file.path).unwrap(), v1);
+        file.note("b", true).unwrap();
+        let written: Value = serde_json::from_slice(&std::fs::read(&file.path).unwrap()).unwrap();
+        assert_eq!(written["$schema"], "https://omaflake.dev/schema/tokens/v2.json");
+        assert_eq!((&written["tokens"]["a"], &written["keyring"][0]), (&Value::from("1"), &Value::from("b")));
+    }
+
+    /// Reading notes too, so several write at once: none loses what another wrote
+    #[test]
+    fn changes_at_once_do_not_undo_each_other() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = TokenFile::under(Some(dir.path().to_path_buf()), dir.path());
+        std::thread::scope(|scope| {
+            for i in 0..8 {
+                let file = &file;
+                scope.spawn(move || {
+                    for _ in 0..20 {
+                        file.set(&format!("gone{i}"), "x").unwrap();
+                        file.delete(&format!("gone{i}")).unwrap();
+                    }
+                    file.set(&format!("token{i}"), "x").unwrap();
+                    file.note(&format!("note{i}"), true).unwrap();
+                });
+            }
+        });
+        let kept = file.read().unwrap();
+        assert_eq!((kept.tokens.len(), kept.keyring.len()), (8, 8));
+    }
+
+    /// A file that cannot be read may hold it: not "none"
+    #[test]
+    fn a_damaged_file_is_not_an_empty_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = TokenFile::under(Some(dir.path().to_path_buf()), dir.path());
+        std::fs::create_dir_all(file.path.parent().unwrap()).unwrap();
+        std::fs::write(&file.path, "{").unwrap();
+        assert!(tokens(&away(), dir.path()).token(&source()).is_err());
+        assert_eq!(tokens(&there("x"), dir.path()).token(&source()).unwrap().as_deref(), Some("x"));
     }
 
     #[test]

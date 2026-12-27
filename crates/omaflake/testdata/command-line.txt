@@ -69,6 +69,8 @@ credentials default
   <credential> required
 credentials copy-password
   <credential> required
+credentials forget-keyring
+  --yes -y switch
 looks optional-subcommand
 looks list
 looks available

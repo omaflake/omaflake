@@ -564,14 +564,12 @@ pub fn remove(name: &str, yes: bool) -> Outcome {
         return Ok(());
     }
     stopped(name)?;
-    service::rpc("vms.remove", json!({"name": name}))?;
-    println!("{name} deleted.");
-    Ok(())
+    Ok(service::remove("vms.remove", json!({"name": name}), &format!("{name} deleted."))?)
 }
 
 /// In a terminal: asks `question` and reads y or n (Enter is no); without one nothing is asked – scripts and pipes go
 /// on as before. False: the user said no (said so here).
-fn confirmed(question: &str) -> Result<bool, Failure> {
+pub fn confirmed(question: &str) -> Result<bool, Failure> {
     use std::io::{IsTerminal, Write};
     if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
         return Ok(true);

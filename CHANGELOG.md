@@ -33,6 +33,15 @@ are; nothing has to be done.
 - Removing a credential, a recipe source, a VM, a module's secret or the GitHub sign-in while the keyring or Keychain
   is locked is an error now, and what was to go stays until it is tried again; before, omaflake said "removed" and left
   the password or token there. For several module secrets at once it names those that are as they were.
+- Linux: omaflake remembers which passwords and tokens are in the keyring (`tokens.json`, schema v2; only which, never
+  the password). When the keyring cannot be reached – over SSH, or by a service started outside the desktop session –
+  reading, changing and removing them says so and what to do; before, omaflake called them missing or removed, and wrote
+  a new password into `tokens.json`, unencrypted. One from an older version is remembered when omaflake first
+  sees it; removing it before that says that it may still be in the keyring. An older omaflake does not read the new file.
+- `omaf credentials forget-keyring` for a Linux keyring that is gone for good: omaflake forgets what was in it, and the
+  passwords and tokens can be entered again or removed. API: `credentials.forgetKeyring`; `credentials.remove`,
+  `sources.remove`, `vms.remove` and `github.logout` can answer with a `note`.
+- A module's secret that is no longer stored is an error when a VM is set up; before, its command ran without it.
 - A new password or token replaces the old one only once it is stored: when that fails, the old one goes on working and
   the credential stays as it was. A credential whose password cannot be stored is not added.
 

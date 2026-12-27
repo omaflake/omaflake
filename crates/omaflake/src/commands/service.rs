@@ -343,6 +343,16 @@ pub fn rpc_as<T: serde::de::DeserializeOwned>(method: &str, params: Value) -> Re
         .map_err(|e| Error::new(format!("The service's answer to {method}: {e}")))
 }
 
+/// `rpc` for a method that removes something, then `done`; what the service has to say beside it goes to stderr
+pub fn remove(method: &str, params: Value, done: &str) -> Result<()> {
+    let answer = rpc(method, params)?;
+    println!("{done}");
+    if let Some(note) = answer["note"].as_str() {
+        eprintln!("{note}");
+    }
+    Ok(())
+}
+
 /// `rpc` for a method that starts a job: followed to its end, its log lines given to `on_lines` as they come;
 /// Ctrl-C cancels the job and waits for its end. The ended job is the answer – `finished` reads it.
 pub fn rpc_job(method: &str, params: Value, on_lines: &mut dyn FnMut(&[String])) -> Result<JobDto> {

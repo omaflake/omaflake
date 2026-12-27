@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::paths::{Paths, Settings};
-use crate::source_tokens::{TokenPlace, Tokens};
+use crate::source_tokens::{Removed, TokenPlace, Tokens};
 use omaflake_core::error::Result;
 use omaflake_core::{codes, vm_err};
 
@@ -136,7 +136,7 @@ impl Credentials {
         let account = Self::account(&c.id);
         let place = self.tokens.set_account(&account, &Self::label(&c), change.password.as_deref())?;
         if let Err(e) = s.save(&self.paths) {
-            let _ = self.tokens.set_account(&account, "", None);
+            let _ = self.tokens.remove_account(&account);
             return Err(e);
         }
         Ok((c, place))
@@ -171,7 +171,7 @@ impl Credentials {
     }
 
     /// Removes a credential and its password – neither while the password cannot be removed; images built with it keep its name in their image.json
-    pub fn remove(&self, id: &str) -> Result<Credential> {
+    pub fn remove(&self, id: &str) -> Result<(Credential, Removed)> {
         let mut s = Settings::load(&self.paths);
         let mut all = s.credentials.clone().unwrap_or_default();
         let Some(i) = all.iter().position(|c| c.id == id) else {
@@ -183,9 +183,9 @@ impl Credentials {
             s.default_credential = all.first().map(|c| c.id.clone());
         }
         s.credentials = (!all.is_empty()).then_some(all);
-        self.tokens.set_account(&Self::account(id), &Self::label(&c), None)?;
+        let removed = self.tokens.remove_account(&Self::account(id))?;
         s.save(&self.paths)?;
-        Ok(c)
+        Ok((c, removed))
     }
 
     /// Makes `id` the default – there is always one while there are credentials (plan B139)

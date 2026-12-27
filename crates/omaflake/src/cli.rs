@@ -1004,6 +1004,14 @@ commands! {
             #[arg(flatten)]
             args: CredentialRef,
         },
+        /// Linux, when the keyring is gone for good: forget which passwords and tokens are in it – credentials', recipe
+        /// sources', modules' and GitHub's. What is in it stays there; from then on they can be entered again or removed.
+        #[command(name = "forget-keyring")]
+        ForgetKeyring {
+            /// Do not ask (scripts: without a terminal nothing is asked anyway)
+            #[arg(short = 'y', long)]
+            yes: bool,
+        },
     }
 }
 
