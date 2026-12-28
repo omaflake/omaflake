@@ -795,7 +795,10 @@ the Mac over one channel.
   the agent's answer (or `{"error"}` after 15 s) – `omaf-runner run` on its control socket, `omaf-runner bridge` and
   `omaf bridge` on a new `--control <socket>` (the instance's `bridge.sock`); `{"command": "midi"}` gives the host
   side's MIDI state on all three. The core runs the diagnosis (`diagnostics.run`, api.md) and does the host's half
-  (clipboard token, share file, SSH, the agent's report).
+  (clipboard token, share file, SSH, the agent's report). While nobody is logged in to a NixOS guest's desktop, the
+  core writes the volumes' file over SSH as the guest's user instead of asking for `share-write` – the agent's own
+  service may write nowhere –, and where the recipe has no desktop (`display = "none"`) clipboard, sound and microphone
+  are `skipped`.
 - **Trust on the Mac side (the guest is untrusted):**
   1. Limits in the parser: 2 MiB per frame, resynchronisation after bad headers, an error budget (64 bad frames,
      malformed JSON or unknown types) – then the Mac side stops listening to that VM's agent and records why.

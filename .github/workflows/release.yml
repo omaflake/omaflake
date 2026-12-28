@@ -236,5 +236,5 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" build/omaflake-*.zip build/omaflake-*.zip.sha256 build/update.json --clobber
           else
             gh release create "$GITHUB_REF_NAME" build/omaflake-*.zip build/omaflake-*.zip.sha256 build/update.json \
-              --draft --verify-tag --title "omaflake $GITHUB_REF_NAME" --notes-file build/notes.md
+              --draft --prerelease --verify-tag --title "omaflake $GITHUB_REF_NAME" --notes-file build/notes.md
           fi

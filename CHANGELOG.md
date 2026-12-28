@@ -7,6 +7,14 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.10.1] – 2026-12-28
+
+### Fixed
+
+- `omaf diagnose` and the app's “Diagnose …” no longer report errors that are none for a NixOS VM without a desktop, such
+  as one of the recipe `docker`: clipboard, sound and microphone are skipped there, and volumes are checked as the guest's
+  user, over SSH. VMs and images stay as they are; nothing has to be built again.
+
 ## [0.10.0] – 2026-12-28
 
 Current programs in new images, and an app that stands on fewer packages of others. VMs, images and settings stay as they

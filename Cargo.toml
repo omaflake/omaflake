@@ -17,7 +17,7 @@ debug = "line-tables-only"
 debug = false
 
 [workspace.package]
-version = "0.10.0"
+version = "0.10.1"
 edition = "2024"
 # The oldest Rust that builds omaflake: nixpkgs' rustc (linux/package.nix); development and CI use rust-toolchain.toml, and CI
 # checks with this one, too
@@ -33,13 +33,13 @@ homepage = "https://omaflake.dev"
 # in dependencies.toml.
 [workspace.dependencies]
 # omaflake's own crates: the path here, the version on crates.io – raise it with workspace.package's version
-omaflake-core = { path = "crates/omaflake-core", version = "0.10.0" }
-omaflake-client = { path = "crates/omaflake-client", version = "0.10.0" }
-omaflake-vm = { path = "crates/omaflake-vm", version = "0.10.0" }
-omaflake-service = { path = "crates/omaflake-service", version = "0.10.0" }
-omaflake-tui = { path = "crates/omaflake-tui", version = "0.10.0" }
-omaflake-i18n = { path = "crates/omaflake-i18n", version = "0.10.0" }
-omaflake-macros = { path = "crates/omaflake-macros", version = "0.10.0" }
+omaflake-core = { path = "crates/omaflake-core", version = "0.10.1" }
+omaflake-client = { path = "crates/omaflake-client", version = "0.10.1" }
+omaflake-vm = { path = "crates/omaflake-vm", version = "0.10.1" }
+omaflake-service = { path = "crates/omaflake-service", version = "0.10.1" }
+omaflake-tui = { path = "crates/omaflake-tui", version = "0.10.1" }
+omaflake-i18n = { path = "crates/omaflake-i18n", version = "0.10.1" }
+omaflake-macros = { path = "crates/omaflake-macros", version = "0.10.1" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 toml = "1.2.1"

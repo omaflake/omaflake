@@ -1692,6 +1692,7 @@ pub static DE: &[(&str, &str)] = &[
     ("This Mac cannot run VMs (no hypervisor – probably itself a VM without nested virtualization). The Linux builder needs a Mac that can.", "Dieser Mac kann keine VMs ausführen (kein Hypervisor – vermutlich selbst eine VM ohne verschachtelte Virtualisierung). Der Linux-Builder braucht einen Mac, der das kann."),
     ("This Mac cannot run VMs – it is probably itself a VM without nested virtualization. The Linux builder and NixOS guests need a Mac that can.", "Dieser Mac kann keine VMs ausführen – vermutlich ist er selbst eine VM ohne verschachtelte Virtualisierung. Der Linux-Builder und NixOS-Gäste brauchen einen Mac, der das kann."),
     ("This Mac's nix-darwin system does not come from omaflake's image flake yet. Applying replaces your current nix-darwin configuration with omaflake's Linux builder host (nix/hosts/linux-builder.nix and your local/darwin.nix). Only continue if you set up nix-darwin for omaflake.", "Das nix-darwin-System dieses Macs stammt noch nicht aus omaflakes Image-Flake. Übernehmen ersetzt deine aktuelle nix-darwin-Konfiguration durch omaflakes Linux-Builder-Konfiguration (nix/hosts/linux-builder.nix und dein local/darwin.nix). Fahre nur fort, wenn du nix-darwin für omaflake eingerichtet hast."),
+    ("This VM has no desktop", "Diese VM hat keinen Desktop"),
     ("This VM has no volumes", "Diese VM hat keine Platten"),
     ("This app", "Diese App"),
     ("This app cannot read the import page: %@", "Diese App kann die Import-Seite nicht lesen: %@"),

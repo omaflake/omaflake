@@ -1951,6 +1951,7 @@
 "The VM sees it at /Volumes/%@" = "Die VM sieht sie unter /Volumes/%@";
 "The folder of volume \"%@\" is missing: %@" = "Der Ordner der Platte „%@“ fehlt: %@";
 "There is a volume \"%@\" already" = "Es gibt schon eine Platte „%@“";
+"This VM has no desktop" = "Diese VM hat keinen Desktop";
 "This VM has no volumes" = "Diese VM hat keine Platten";
 "Two volumes would be \"%@\" in the VM – give one another name" = "Zwei Platten hießen in der VM „%@“ – gib einer einen anderen Namen";
 "Volume" = "Platte";

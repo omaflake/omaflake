@@ -18,14 +18,14 @@ use crate::cancellation::Cancellation;
 use crate::paths::Paths;
 use omaflake_core::agent_protocol::AgentState;
 use omaflake_core::instances::InstanceConfig;
-use omaflake_core::models::{GuestKind, NetworkMode};
+use omaflake_core::models::{DisplayMode, GuestKind, NetworkMode};
 
 // In omaflake-core (plan B192): part of the API's page models
 use omaflake_core::diagnostics::{CHECKS, CheckResult, CheckStatus, title};
 
 /// The details this module writes itself (English; the views show them translated – keys with German), as opposed to
 /// what a guest or a tool said (shown as it is)
-pub const OWN_DETAILS: [&str; 10] = [
+pub const OWN_DETAILS: [&str; 11] = [
     SKIP_CLIPBOARD,
     SKIP_SHARE,
     SKIP_NETWORK,
@@ -33,6 +33,7 @@ pub const OWN_DETAILS: [&str; 10] = [
     SKIP_MICROPHONE,
     SKIP_CAMERA,
     SKIP_MIDI,
+    NO_DESKTOP,
     NO_DIAGNOSIS,
     NO_AGENT,
     PASS_BOTH_WAYS,
@@ -44,6 +45,7 @@ pub const SKIP_SOUND: &str = "Sound is off for this VM";
 pub const SKIP_MICROPHONE: &str = "The microphone is off for this VM";
 pub const SKIP_CAMERA: &str = "The camera is off for this VM";
 pub const SKIP_MIDI: &str = "MIDI is off for this VM";
+pub const NO_DESKTOP: &str = "This VM has no desktop";
 pub const NO_DIAGNOSIS: &str = "The guest's agent has no diagnosis – an image built before it";
 pub const NO_AGENT: &str = "Not checked – no word from the guest's agent";
 pub const PASS_BOTH_WAYS: &str = "both ways";
@@ -154,12 +156,53 @@ pub trait Probe {
     fn clipboard(&self) -> Result<Box<dyn HostClipboard + '_>, String>;
     /// The VM's volumes: (name in the guest, folder on this computer) each (plan B187)
     fn volumes(&self) -> Vec<(String, PathBuf)>;
+    /// Writes `text` into the file `name` of a NixOS guest's volume over SSH, as the guest's user
+    fn write_as_user(&self, volume: &str, name: &str, text: &str) -> Result<(), String>;
 }
 
 /// The real one: the data folder, the VM's sockets, ssh, the clipboard
 pub struct LiveProbe {
     pub paths: Paths,
     pub config: InstanceConfig,
+}
+
+impl LiveProbe {
+    /// A command in the guest as its user, without asking for anything: None while there is no address; Err with ssh's
+    /// stderr
+    fn over_ssh(&self, command: &str, input: Option<&[u8]>) -> Option<Result<(), String>> {
+        let c = &self.config;
+        let command = [command.to_string()];
+        let mut args = match c.guest_kind() {
+            GuestKind::Macos => {
+                let backends = crate::backend::Backends::new(self.paths.clone()).ok()?;
+                let vz = backends.vz().ok()?;
+                let host = vz.address(c)?;
+                vz.ssh_arguments_to(c, &host, &command, true)
+            }
+            GuestKind::Nixos => {
+                let mut a = crate::ssh_command::SshCommand::arguments(
+                    c,
+                    &self.paths,
+                    crate::ssh_command::SshCommand::DEFAULT_HOST,
+                    None,
+                    &command,
+                );
+                a.splice(1..1, ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"].map(String::from));
+                a
+            }
+        };
+        let exe = args.remove(0);
+        let options = crate::shell::RunOptions { input, ..Default::default() };
+        Some(match crate::shell::Shell::run(&exe, &args, &options) {
+            Ok(r) if r.status == 0 => Ok(()),
+            Ok(r) => Err(if r.stderr.trim().is_empty() {
+                format!("ssh exited with {}", r.status)
+            } else {
+                r.stderr.trim().to_string()
+            }),
+            Err(e) => Err(e.message().to_string()),
+        })
+    }
 }
 
 impl Probe for LiveProbe {
@@ -177,36 +220,7 @@ impl Probe for LiveProbe {
     }
 
     fn ssh(&self) -> Option<Result<(), String>> {
-        let c = &self.config;
-        let mut args = match c.guest_kind() {
-            GuestKind::Macos => {
-                let backends = crate::backend::Backends::new(self.paths.clone()).ok()?;
-                let vz = backends.vz().ok()?;
-                let host = vz.address(c)?;
-                vz.ssh_arguments_to(c, &host, &["true".into()], true)
-            }
-            GuestKind::Nixos => {
-                let mut a = crate::ssh_command::SshCommand::arguments(
-                    c,
-                    &self.paths,
-                    crate::ssh_command::SshCommand::DEFAULT_HOST,
-                    None,
-                    &["true".into()],
-                );
-                a.splice(1..1, ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"].map(String::from));
-                a
-            }
-        };
-        let exe = args.remove(0);
-        Some(match crate::shell::Shell::run(&exe, &args, &crate::shell::RunOptions::default()) {
-            Ok(r) if r.status == 0 => Ok(()),
-            Ok(r) => Err(if r.stderr.trim().is_empty() {
-                format!("ssh exited with {}", r.status)
-            } else {
-                r.stderr.trim().to_string()
-            }),
-            Err(e) => Err(e.message().to_string()),
-        })
+        self.over_ssh("true", None)
     }
 
     fn clipboard(&self) -> Result<Box<dyn HostClipboard + '_>, String> {
@@ -219,6 +233,11 @@ impl Probe for LiveProbe {
             .into_iter()
             .map(|(_, m, f)| (m, f))
             .collect()
+    }
+
+    fn write_as_user(&self, volume: &str, name: &str, text: &str) -> Result<(), String> {
+        let file = format!("/Volumes/{volume}/{name}").replace('\'', "'\\''");
+        self.over_ssh(&format!("cat > '{file}'"), Some(text.as_bytes())).unwrap_or_else(|| Err("no address yet".into()))
     }
 }
 
@@ -309,14 +328,15 @@ impl<'a> Diagnosis<'a> {
         match id {
             "agent" => self.agent(),
             "ssh" => self.ssh(),
+            "sound" if !c.sound_on() => r(CheckStatus::Skipped, SKIP_SOUND.into()),
+            "microphone" if !c.microphone_on() => r(CheckStatus::Skipped, SKIP_MICROPHONE.into()),
             "clipboard" if !c.clipboard_on() => r(CheckStatus::Skipped, SKIP_CLIPBOARD.into()),
+            "clipboard" | "sound" | "microphone" if self.no_desktop() => r(CheckStatus::Skipped, NO_DESKTOP.into()),
             "clipboard" => self.clipboard(),
             "share" if c.volume_names().is_empty() => r(CheckStatus::Skipped, SKIP_SHARE.into()),
             "share" => self.share(),
             "network" if c.network == NetworkMode::None => r(CheckStatus::Skipped, SKIP_NETWORK.into()),
             "network" => self.network(),
-            "sound" if !c.sound_on() => r(CheckStatus::Skipped, SKIP_SOUND.into()),
-            "microphone" if !c.microphone_on() => r(CheckStatus::Skipped, SKIP_MICROPHONE.into()),
             "camera" if !c.camera_on() => r(CheckStatus::Skipped, SKIP_CAMERA.into()),
             // macOS too since 0.7.5 (plan B169): the guest's agent checks the stream, OBS and its camera extension
             "sound" | "microphone" | "camera" => self.passed_through(id),
@@ -325,6 +345,17 @@ impl<'a> Diagnosis<'a> {
             "disk" => self.disk(),
             _ => r(CheckStatus::Skipped, String::new()),
         }
+    }
+
+    /// A NixOS guest in whose desktop nobody is logged in. Its agent then answers the volume checks itself, and the
+    /// agent's service may write nowhere (vm-guest.nix: ProtectSystem).
+    fn no_session(&self) -> bool {
+        self.config.guest_kind() == GuestKind::Nixos && self.info.pointer("/session") == Some(&Value::Bool(false))
+    }
+
+    /// … and its recipe shows none (`display = "none"`: a server): there is no clipboard and no sound to check
+    fn no_desktop(&self) -> bool {
+        self.no_session() && self.config.display == Some(DisplayMode::None)
     }
 
     /// Asks the guest's agent one check; Err when it cannot answer (with why)
@@ -557,19 +588,25 @@ impl<'a> Diagnosis<'a> {
                 return self.not_asked(id, why);
             }
         };
-        let back =
+        let written = if self.no_session() && self.config.network != NetworkMode::None {
+            // As the guest's user, who may write there – what the check is about
+            self.probe.write_as_user(volume, &name_out, &from_guest)
+        } else {
             match self.guest("share-write", Some(json!({"name": name_out, "text": from_guest, "volume": volume}))) {
-                Ok(a) if a.status == CheckStatus::Pass => self
-                    .until(|| {
-                        (std::fs::read_to_string(&file_out).ok().as_deref() == Some(from_guest.as_str())).then_some(())
-                    })
-                    .is_some(),
-                Ok(a) => {
-                    (self.log)(&format!("    guest share-write ({volume}): {}", a.detail));
-                    false
-                }
-                Err(_) => false,
-            };
+                Ok(a) if a.status == CheckStatus::Pass => Ok(()),
+                Ok(a) => Err(a.detail),
+                Err(why) => Err(why),
+            }
+        };
+        if let Err(why) = &written {
+            (self.log)(&format!("    guest share-write ({volume}): {why}"));
+        }
+        let back = written.is_ok()
+            && self
+                .until(|| {
+                    (std::fs::read_to_string(&file_out).ok().as_deref() == Some(from_guest.as_str())).then_some(())
+                })
+                .is_some();
         // omaflake's own temporary files
         let _ = std::fs::remove_file(&file_in);
         let _ = std::fs::remove_file(&file_out);
@@ -775,6 +812,8 @@ mod tests {
         answers: HashMap<&'static str, (&'static str, &'static str, Value)>,
         ssh: Option<Result<(), String>>,
         asked: RefCell<Vec<String>>,
+        /// What was written over SSH as the guest's user: (volume, file)
+        written: RefCell<Vec<(String, String)>>,
     }
 
     impl Probe for Fake {
@@ -821,6 +860,11 @@ mod tests {
         fn volumes(&self) -> Vec<(String, PathBuf)> {
             vec![("t1".into(), self.share.clone())]
         }
+        fn write_as_user(&self, volume: &str, name: &str, text: &str) -> Result<(), String> {
+            self.ssh.clone().unwrap_or_else(|| Err("no address yet".into()))?;
+            self.written.borrow_mut().push((volume.into(), name.into()));
+            std::fs::write(self.share.join(name), text).map_err(|e| e.to_string())
+        }
     }
 
     fn ready_state(features: &[&str]) -> AgentState {
@@ -859,6 +903,7 @@ mod tests {
             answers,
             ssh: Some(Ok(())),
             asked: RefCell::default(),
+            written: RefCell::default(),
         }
     }
 
@@ -938,6 +983,64 @@ mod tests {
         let (r, _, _) = run(&c, &f);
         assert_eq!(status(&r, "agent").0, CheckStatus::Pass);
         assert_eq!(status(&r, "sound"), (CheckStatus::Skipped, NO_DIAGNOSIS.into()));
+    }
+
+    /// A server: nobody logs in to a desktop, and the agent itself may not write into a volume
+    fn server(f: &mut Fake) -> InstanceConfig {
+        f.answers
+            .insert("info", ("pass", "", json!({"os": "linux", "session": false, "helpers": {"clipboard": true}})));
+        f.answers.insert("share-write", ("fail", "Read-only file system (os error 30)", Value::Null));
+        let mut c = omaflake_core::testing::config("t1");
+        c.display = Some(DisplayMode::None);
+        c.clipboard = Some(true);
+        c.audio = Some(true);
+        c.microphone = Some(true);
+        c.set_volumes(vec![omaflake_core::instances::VolumeMount::new("t1", None)]);
+        c
+    }
+
+    #[test]
+    fn a_vm_without_a_desktop_passes() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut f = fake(dir.path());
+        let c = server(&mut f);
+        let (r, lines, _) = run(&c, &f);
+        for id in ["clipboard", "sound", "microphone"] {
+            assert_eq!(status(&r, id), (CheckStatus::Skipped, NO_DESKTOP.into()), "{id}");
+        }
+        assert_eq!(status(&r, "share"), (CheckStatus::Pass, PASS_BOTH_WAYS.into()));
+        assert_eq!(f.written.borrow().len(), 1, "written as the guest's user");
+        assert!(!f.asked.borrow().iter().any(|a| a == "share-write"), "not by the agent");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0, "the share files are removed");
+        assert_eq!(*f.clip.0.borrow(), "before", "this computer's clipboard was not touched");
+        assert_eq!(lines.last().unwrap(), "Done – nothing failed");
+        // Off is said as off, not as "no desktop"
+        let mut off = c.clone();
+        off.audio = Some(false);
+        assert_eq!(status(&run(&off, &f).0, "sound"), (CheckStatus::Skipped, SKIP_SOUND.into()));
+    }
+
+    #[test]
+    fn a_volume_the_user_cannot_write_to_still_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut f = fake(dir.path());
+        let c = server(&mut f);
+        f.ssh = Some(Err("cat: /Volumes/t1/x: Permission denied".into()));
+        let (r, lines, _) = run(&c, &f);
+        assert_eq!(status(&r, "share"), (CheckStatus::Fail, "this computer does not see the guest's file".into()));
+        assert!(lines.iter().any(|l| l.contains("Permission denied")), "{lines:?}");
+    }
+
+    #[test]
+    fn a_desktop_nobody_is_logged_in_to_is_no_server() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut f = fake(dir.path());
+        let mut c = server(&mut f);
+        c.display = Some(DisplayMode::Gpu);
+        f.answers.insert("sound", ("fail", "No desktop session is connected to the agent", Value::Null));
+        let (r, _, _) = run(&c, &f);
+        assert_eq!(status(&r, "sound").0, CheckStatus::Fail);
+        assert_eq!(status(&r, "share").0, CheckStatus::Pass);
     }
 
     #[test]
