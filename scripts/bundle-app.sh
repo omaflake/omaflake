@@ -68,6 +68,8 @@ if [[ -e $tools/unchained/omaflake\ Tools.app ]]; then
 fi
 mkdir -p "$app/Contents/Resources/Guides"                          # guides shown in the app (offline)
 cp "$root/docs/linux-builder.md" "$app/Contents/Resources/Guides/"
+# The licences of what others made and is in the app: all of it is in omaf (licenses.toml); the Doctor page opens this file
+cp "$root/crates/omaflake/licenses.txt" "$app/Contents/Resources/licenses.txt"
 # Before signing: no debug notes (they name the folder the app was built in), and no home directory left anywhere –
 # omaflake Tools.app is signed already, scripts/bundle-tools.sh did the same there
 strip -S "$app/Contents/MacOS/omaflake" "$helper/Contents/MacOS/omaf-runner"

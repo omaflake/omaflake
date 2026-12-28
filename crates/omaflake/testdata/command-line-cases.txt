@@ -5,6 +5,7 @@
 --version	exit 0
 -V	exit 0
 bogus	exit 64
+licenses	Cli { command: Licenses }
 --bogus	exit 64
 help	exit 0
 help bogus	exit 64

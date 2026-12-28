@@ -9,10 +9,12 @@ rustPlatform.buildRustPackage {
   version = (lib.importTOML ./Cargo.toml).package.version;
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./testdata ];
+    fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./licenses.txt ./src ./testdata ];
   };
   cargoLock.lockFile = ./Cargo.lock;
   buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ alsa-lib ];
+  # The licences of what others made and is in the agent (scripts/licenses.py)
+  postInstall = "install -Dm644 licenses.txt -t $out/share/doc/omaflake-agent";
   # The macOS camera's test streams frames over 127.0.0.1 (camera_mac.rs); the darwin sandbox blocks loopback
   # networking when the sandbox is on
   __darwinAllowLocalNetworking = true;

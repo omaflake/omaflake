@@ -933,6 +933,11 @@ fn main() {
             println!("{}", serde_json::to_string_pretty(&status::status()).unwrap());
             return;
         }
+        Some("--licenses") => {
+            // What others made and is in the agent (scripts/licenses.py); a closed pipe is no error
+            let _ = std::io::stdout().write_all(include_str!("../licenses.txt").as_bytes());
+            return;
+        }
         Some("session") => return session::run(),
         Some("connect-daemon") => return connector::run(),
         _ => {}

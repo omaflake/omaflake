@@ -695,6 +695,11 @@ fn page_actions(ctx: &Ctx) -> Vec<Action> {
     if ctx.credentials.is_empty() {
         actions.push(Action::show("welcome", Text::new("Guided Setup …"), Some("install"), "welcome", json!({})));
     }
+    // What others made and is in omaflake, where the app or the Linux package has the file
+    if let Some(file) = &ctx.licenses {
+        let file = json!({"path": file.to_string_lossy()});
+        actions.push(Action::call("licenses", Text::new("Licenses"), Some("guide"), "ui.open", file));
+    }
     actions.push(
         Action::call("check", Text::new("Check Again"), Some("refresh"), "doctor.check", json!({}))
             .busy(ctx.checking)

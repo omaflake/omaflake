@@ -208,6 +208,8 @@ commands! {
             #[arg(flatten)]
             args: Status,
         },
+        /// The licenses of what others made and is in omaf.
+        Licenses,
         // Plan B126: what `omaf-runner bridge` is on a Mac, for a Linux host – started by the core next to QEMU
         /// Agent, clipboard, camera and MIDI bridge between this Linux host and a VM (started by omaf).
         #[command(hide)]

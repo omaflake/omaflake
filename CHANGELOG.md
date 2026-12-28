@@ -7,8 +7,16 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.10.0] – 2026-12-28
+
 Current programs in new images, and an app that stands on fewer packages of others. VMs, images and settings stay as they
 are; nothing has to be done.
+
+### Added
+
+- The licenses of what others made and is in omaflake: `omaf licenses`, `omaflake --licenses` for the Linux app and
+  `omaflake-agent --licenses` in a guest print them; in the app and in the Linux package they are also a file, which
+  “Licenses” on the Doctor page opens.
 
 ### Changed
 
@@ -51,6 +59,8 @@ are; nothing has to be done.
   encoding that RFC 8032 does not allow – with which one signature can fit many texts – are refused. Every real key and
   its signatures count as before.
 - The programs in the app no longer name the folder they were built in.
+- Linux: `zbus` 5.19.1, with which a message with unknown header fields no longer cuts the app off from the desktop's
+  D-Bus ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)).
 
 ### For developers
 

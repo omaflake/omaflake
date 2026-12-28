@@ -21,7 +21,15 @@ mod widgets;
 
 use app::App;
 
+/// The licenses of what others made and is in the app and in `omaf` beside it (`scripts/licenses.py`)
+const LICENSES: &str = include_str!("../licenses.txt");
+
 fn main() -> iced::Result {
+    if std::env::args_os().nth(1).is_some_and(|a| a == "--licenses") {
+        // A closed pipe (`omaflake --licenses | head`) is no error
+        let _ = std::io::Write::write_all(&mut std::io::stdout(), LICENSES.as_bytes());
+        return Ok(());
+    }
     // Before anything else runs: OpenGL instead of a software Vulkan adapter (lavapipe in a VM, src/gpu.rs)
     if gpu::avoid_software_vulkan() {
         eprintln!("omaflake: Vulkan has only a software adapter – drawing with OpenGL (WGPU_BACKEND=gl)");

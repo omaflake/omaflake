@@ -38,7 +38,8 @@ any work and keep them up to date.
   Mark what can't be verified as `OPEN` in code/docs.
 - **After every change:** `swift build` and `swift test`; `cargo fmt --all --check`, `cargo clippy --all-targets` and
   `cargo test` (the toolchain of `rust-toolchain.toml`); after a dependency change `scripts/check-age.py` (and
-  `--dir=nix/agent`) and `cargo deny check`; `reuse lint` (`nix run nixpkgs#reuse -- lint`) after adding files; after runner changes `scripts/sign-runner.sh`;
+  `--dir=nix/agent`), `cargo deny check` and `scripts/licenses.py` (writes the licences the programs bring along, licenses.toml;
+  also after a new toolchain); `reuse lint` (`nix run nixpkgs#reuse -- lint`) after adding files; after runner changes `scripts/sign-runner.sh`;
   after Nix changes `nix flake check`, `nix flake check "path:$PWD/nix"` and, with the recipes,
   `nix flake check "path:$PWD/nix" --override-input omaflake-catalog "path:$PWD/../catalog"`; after catalog changes
   `python3 tools/catalog.py --check` there. Commit only
@@ -115,7 +116,7 @@ Sources/omaflake-tools/    "omaflake Tools.app", omaflake's app in a macOS guest
 Sources/omaflake-volumes/  for unchained macOS guests: the FSKit module (omaflake-volumes.appex, fs type omaflakefs) that
                            shows volumes under Locations (plan B190; built by scripts/bundle-tools.sh with swiftc)
 App/                       Info.plist, runner entitlements
-scripts/                   bundle-app.sh, release-version.py (one version everywhere; the release's gate), bundle-tools.sh (omaflake Tools for macOS guests, into omaflake.app; ad hoc two builds, plan B184), sign-runner.sh, notarize.sh, check-age.py, translations.py, repair-linux-builder.sh, dev-app.sh (the development build with its own data folder ~/.omaflake-dev), miditest.swift (MIDI end to end, plan B161), bootprobe.sh, trim-target.sh (leftovers of interrupted builds)
+scripts/                   bundle-app.sh, release-version.py (one version everywhere; the release's gate), bundle-tools.sh (omaflake Tools for macOS guests, into omaflake.app; ad hoc two builds, plan B184), sign-runner.sh, notarize.sh, check-age.py, licenses.py (kernoid's, copied as it is), translations.py, repair-linux-builder.sh, dev-app.sh (the development build with its own data folder ~/.omaflake-dev), miditest.swift (MIDI end to end, plan B161), bootprobe.sh, trim-target.sh (leftovers of interrupted builds)
 qemu/                      QEMU build with virglrenderer + ANGLE, patches
 nix/modules/vm-guest.nix   guest module (root flake output nixosModules.vm-guest)
 docs/                      spec, plan, cli, api, app, recipes, linux, macos-base, linux-builder, contributing,

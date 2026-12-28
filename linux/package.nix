@@ -54,6 +54,8 @@ rustPlatform.buildRustPackage {
       install -Dm644 brand/png/icon/omaflake-icon-$size.png $out/share/icons/hicolor/''${size}x''${size}/apps/omaflake.png
     done
     install -Dm644 brand/svg/omaflake-icon.svg $out/share/icons/hicolor/scalable/apps/omaflake.svg
+    # The licences of what others made and is in the two programs; the Doctor page opens this file
+    install -Dm644 crates/omaflake-gui/licenses.txt -t $out/share/doc/omaflake
     mkdir -p $out/share/omaflake && cp -r nix $out/share/omaflake/nix
     wrapProgram $out/bin/omaflake --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs} \
       --suffix PATH : ${lib.makeBinPath [ wl-clipboard xclip ]}

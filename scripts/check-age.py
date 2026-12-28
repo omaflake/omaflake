@@ -25,7 +25,11 @@ SECURITY_FIXES: dict = {
     ("ctutils", "0.4.4"): "RUSTSEC-2026-0385",
     ("rustls-webpki", "0.103.16"): "RUSTSEC-2026-0382",
     ("serde_json", "1.0.157"): "RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659",
+    ("zbus", "5.19.1"): "RUSTSEC-2026-0724",
+    ("zbus_macros", "5.19.1"): "RUSTSEC-2026-0724",  # belongs to zbus 5.19.1
 }
+# Releases of the same maintainers: the two weeks guard against strangers.
+OWN = ("kernoid-",)
 # omaflake's own exceptions: a version younger than two weeks that the code needs, with the reason and the date it is
 # two weeks old – remove the entry then.
 NEEDED: dict = {
@@ -57,7 +61,7 @@ def young(limit):
         if not package.get("source", "").startswith("registry+"):
             continue
         name, version = package["name"], package["version"]
-        if (name, version) in SECURITY_FIXES or (name, version) in NEEDED:
+        if (name, version) in SECURITY_FIXES or (name, version) in NEEDED or name.startswith(OWN):
             continue
         published = date(get(f"https://crates.io/api/v1/crates/{name}/{version}")["version"]["created_at"])
         if published > limit:

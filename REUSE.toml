@@ -23,6 +23,14 @@ precedence = "override"
 SPDX-FileCopyrightText = ["Lucide Icons and Contributors", "2013-2022 Cole Bemis"]
 SPDX-License-Identifier = "ISC AND MIT"
 
+# The licences the programs bring along, collected by scripts/licenses.py, and those taken by hand: the texts of their
+# authors, each under the name of what it is for.
+[[annotations]]
+path = ["crates/omaflake/licenses.txt", "crates/omaflake-gui/licenses.txt", "nix/agent/licenses.txt", "scripts/licenses/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "The authors named in the texts"
+SPDX-License-Identifier = "MIT"
+
 # Copies of the artwork from omaflake/brand – kept as they are, under its licence (brand/README.md).
 [[annotations]]
 path = ["brand/macos/**", "brand/png/**", "brand/svg/**", "docs/assets/**", "crates/omaflake-vm/assets/**", "crates/omaflake-gui/assets/*.png", "crates/omaflake-gui/assets/*.rgba", "nix/modules/plymouth/*.png",

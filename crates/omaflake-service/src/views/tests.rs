@@ -285,6 +285,7 @@ pub(crate) fn ctx() -> Ctx {
         host_full_name: "Alex Example".into(),
         host: HostOs::Macos,
         guides: None,
+        licenses: None,
     }
 }
 
@@ -2063,6 +2064,15 @@ fn guides_and_logs_say_where_they_are() {
     c.guides = Some(dir.path().to_path_buf());
     let path = dir.path().join("linux-builder.md").to_string_lossy().into_owned();
     assert_eq!(guide_of(&c)["params"]["params"]["path"], path);
+
+    // The licenses of what others made: only where the app or the package has the file
+    let has = |c: &Ctx| ids(&get(c, "doctor", json!({}))["actions"]).contains(&"licenses".to_string());
+    assert!(!has(&c));
+    c.licenses = Some("/x/licenses.txt".into());
+    assert!(has(&c));
+    let page = get(&c, "doctor", json!({}));
+    let licenses = action(&page["actions"], "licenses");
+    assert_eq!((&licenses["method"], &licenses["params"]), (&json!("ui.open"), &json!({"path": "/x/licenses.txt"})));
 
     // The build page names its job and where its log starts
     c.jobs[0].log_lines = 5012;

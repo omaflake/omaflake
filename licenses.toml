@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The licences of what others made, for each program omaflake gives out: what it is built of, and the file its texts go to.
+# scripts/licenses.py – kernoid's, copied as it is – reads this and explains it; CI compares each file with `--check`.
+# The Swift programs (the app, omaf-runner, omaflake Tools and its extensions) stand on nothing but Apple's frameworks.
+
+# The licences of the repository's own crates; another one is an error.
+ours = ["AGPL-3.0-or-later"]
+
+# The command line and service `omaf` – all that is of others in omaflake.app, too (scripts/bundle-app.sh).
+[programs.omaf]
+file = "crates/omaflake/licenses.txt"
+crates = [{ manifest = "Cargo.toml", package = "omaflake", targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"] }]
+head = """
+omaflake is free software under the GNU Affero General Public License, version 3 or later: https://github.com/omaflake/omaflake
+In it are the works of others below, each with its licence.
+"""
+
+# The Linux app; its package has `omaf` beside it (linux/package.nix), so this file is for both.
+[programs.linux-app]
+file = "crates/omaflake-gui/licenses.txt"
+crates = [
+  { manifest = "Cargo.toml", package = "omaflake-gui", targets = ["aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"] },
+  { manifest = "Cargo.toml", package = "omaflake", targets = ["aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"] },
+]
+head = """
+omaflake is free software under the GNU Affero General Public License, version 3 or later: https://github.com/omaflake/omaflake
+In its Linux app and the command line omaf are the works of others below, each with its licence.
+"""
+
+# The agent in every guest, a workspace of its own.
+[programs.agent]
+file = "nix/agent/licenses.txt"
+crates = [{ manifest = "nix/agent/Cargo.toml", targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"] }]
+head = """
+omaflake is free software under the GNU Affero General Public License, version 3 or later: https://github.com/omaflake/omaflake
+In its guest agent are the works of others below, each with its licence.
+"""
+
+# What is no crate; it comes along with the crate of the repository it lies in.
+[works]
+bip39 = { in = ["omaflake-core"], name = "The English word list of BIP-39", file = "scripts/licenses/bip39.txt" }
+lucide = { in = ["omaflake-gui"], name = "Lucide", file = "scripts/licenses/lucide.txt" }
+
+# Of crates that bring none, beside those of scripts/licenses/texts.toml: from their repository.
+[texts]
+gpu-alloc = "scripts/licenses/gpu-alloc.txt"
+gpu-alloc-types = "scripts/licenses/gpu-alloc.txt"
+gpu-descriptor = "scripts/licenses/gpu-descriptor.txt"
+gpu-descriptor-types = "scripts/licenses/gpu-descriptor.txt"
+hexf-parse = "scripts/licenses/hexf.txt"
+"iced_*" = "scripts/licenses/iced.txt"
+lyon = "scripts/licenses/lyon.txt"
+"lyon_*" = "scripts/licenses/lyon.txt"
+profiling = "scripts/licenses/profiling.txt"
+profiling-procmacros = "scripts/licenses/profiling.txt"
+pulp-wasm-simd-flag = "scripts/licenses/pulp.txt"
+simd_helpers = "scripts/licenses/simd_helpers.txt"
+spirv = "scripts/licenses/apache-2.0.txt"
+svg_fmt = "scripts/licenses/svg_fmt.txt"
+zune-inflate = "scripts/licenses/zune.txt"

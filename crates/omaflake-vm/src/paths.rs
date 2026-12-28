@@ -502,6 +502,19 @@ impl Settings {
         let dir = exe.parent()?.parent()?.join("Resources/Guides");
         dir.is_dir().then_some(dir)
     }
+
+    /// The licenses of what others made and is in omaflake, as the app (Contents/Resources, scripts/bundle-app.sh) and
+    /// the Linux package (share/doc/omaflake, linux/package.nix) bring them – None for a program on its own, which
+    /// prints them (`omaf licenses`)
+    pub fn bundled_licenses() -> Option<PathBuf> {
+        let exe = std::env::current_exe().ok()?;
+        let exe = fs::canonicalize(&exe).unwrap_or(exe);
+        let around = exe.parent()?.parent()?;
+        ["Resources/licenses.txt", "share/doc/omaflake/licenses.txt"]
+            .map(|file| around.join(file))
+            .into_iter()
+            .find(|file| file.is_file())
+    }
 }
 
 #[cfg(test)]

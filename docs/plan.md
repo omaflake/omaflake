@@ -563,7 +563,7 @@ advisories; a release asks for one approval before anything is public.
 - *Signatures (signing.rs):* `aws-lc-rs` for `ring`; tests with every bit of key and signature changed, another key and
   the second encoding of S (S + L). Compared with `ring` on 105,120 signatures: the same for every real key; only keys
   of small order in an encoding RFC 8032 does not allow, which `ring` took, are refused now.
-- *On kernoid 0.12 (branch `kernoid-0.12`, not released):* `kernoid-http` (`blocking`) for `ureq` – timeouts, ten
+- *On kernoid 0.12 (from crates.io; branch `kernoid-0.12`, version 0.10.0, not released):* `kernoid-http` (`blocking`) for `ureq` – timeouts, ten
   redirects, the environment's proxies and continuing the IPSW as before; `kernoid-crypt`'s Secret Service for
   `secret-service`, with omaflake's own attributes (`service`, `account`), so that kept tokens stay readable;
   `kernoid-desktop` for `ksni` and `notify-rust`, its icons as pixels, so `image` is gone, too; `kernoid-runtime`'s `cli`
@@ -575,8 +575,9 @@ advisories; a release asks for one approval before anything is public.
 - *Checked on Linux* (aarch64, Rust 1.98.1): a password the version before kept in GNOME's keyring is read, changed and
   removed, and the version before reads the changed one; the icon registers with a panel that starts after omaflake, a
   click opens the window, Quit ends it.
-- *OPEN at the release:* the versions required (0.11.0 → 0.12) and `Cargo.lock`, which has kernoid's crates without
-  source and checksum until 0.12 is on crates.io; `--locked` and the Nix package fail until then.
+- *Licences (2026-12-28):* `scripts/licenses.py` (kernoid's) collects the licences of the crates, of Rust's standard library
+  and of the word list and the icon font into one file per program (`licenses.toml`); CI checks that they are current. OPEN:
+  the QEMU package brings no licence texts of its own (`qemu/`); it is built on the user's computer.
 - *A token never goes to `tokens.json` because the keyring stayed locked*, was refused or was not unlocked within
   60 s: that is an error (`keystore::Error::Refused`). The file is only for a computer without a keyring.
 - *No home directory in the programs:* a Mac of our own may build CI's app, which a release without a Developer ID ships
@@ -603,9 +604,8 @@ In the branch `crate-names`, not released.
 - *Left in the engine on purpose:* `signing` (its `ring` would come to every client), `networks::packets` (the switch's
   own frames), `build_progress` (Nix's log lines), `recovery_screen`, `guest_choices` (reads the time zone database), and
   every `…Store`, client and runner.
-- *OPEN before the next release:* `omaflake-vm`, `omaflake-service` and `omaflake-client` are new on crates.io; Trusted
-  Publishing needs a first version published by hand. A last version of the client's old crate that points
-  to `omaflake-client`.
+- `omaflake-vm`, `omaflake-service` and `omaflake-client` are on crates.io as 0.0.0, a first version for Trusted Publishing
+  (2026-12-28). *OPEN before the next release:* a last version of the client's old crate that points to `omaflake-client`.
 - *OPEN:* not tried with a real VM; for Linux only type-checked from a Mac (aarch64), no test run there.
 
 **B225 (2026-12-25, the maintainer: every module and recipe current): the image flake's inputs raised.** `nixpkgs`

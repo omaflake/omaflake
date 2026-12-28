@@ -1139,7 +1139,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2221,11 +2221,15 @@ dependencies = [
 
 [[package]]
 name = "kernoid-codec"
-version = "0.11.0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6dc4bf74469ed11becf2f45c4d892099c95acb866793c64b99d5641278eeaa8b"
 
 [[package]]
 name = "kernoid-core"
-version = "0.11.0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0419de5c3c45e55585d757371dfa0238d49575ecbf0956288aa8780f2c82ba9c"
 dependencies = [
  "getrandom 0.4.3",
  "kernoid-codec",
@@ -2237,7 +2241,9 @@ dependencies = [
 
 [[package]]
 name = "kernoid-crypt"
-version = "0.11.0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "322d58f1db31e533bf31a823c6356aba160f9db067c1a18cecb41517a26ae66e"
 dependencies = [
  "kernoid-codec",
  "kernoid-core",
@@ -2253,7 +2259,9 @@ dependencies = [
 
 [[package]]
 name = "kernoid-dbus"
-version = "0.11.0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "efdf15dc9de539ec5444b876ae2e0d38d81c8c862e7ff02e7f9a6b15b7651ff0"
 dependencies = [
  "kernoid-codec",
  "thiserror 2.0.21",
@@ -2261,7 +2269,9 @@ dependencies = [
 
 [[package]]
 name = "kernoid-desktop"
-version = "0.11.0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0ec18fdcab1f434807410514e12bc8efff7b756d3d681969a9c2a04b4d34eda3"
 dependencies = [
  "block2 0.6.2",
  "kernoid-dbus",
@@ -2273,7 +2283,9 @@ dependencies = [
 
 [[package]]
 name = "kernoid-http"
-version = "0.11.0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6e400b8f925e387cf455ee16457077903e17d885ad528381db2d9e207a87550e"
 dependencies = [
  "bytes",
  "kernoid-codec",
@@ -2287,7 +2299,9 @@ dependencies = [
 
 [[package]]
 name = "kernoid-runtime"
-version = "0.11.0"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c8b0ca7c6f266a61ab296ec1ef479d1a39cd9227ec0e29d11a08dc72285e9248"
 
 [[package]]
 name = "khronos-egl"
@@ -3203,7 +3217,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake"
-version = "0.9.7"
+version = "0.10.0"
 dependencies = [
  "jiff",
  "kernoid-runtime",
@@ -3220,7 +3234,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-client"
-version = "0.9.7"
+version = "0.10.0"
 dependencies = [
  "omaflake-core",
  "serde_json",
@@ -3229,7 +3243,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-core"
-version = "0.9.7"
+version = "0.10.0"
 dependencies = [
  "jiff",
  "omaflake-macros",
@@ -3241,7 +3255,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-gui"
-version = "0.9.7"
+version = "0.10.0"
 dependencies = [
  "iced",
  "jiff",
@@ -3260,15 +3274,15 @@ dependencies = [
 
 [[package]]
 name = "omaflake-i18n"
-version = "0.9.7"
+version = "0.10.0"
 
 [[package]]
 name = "omaflake-macros"
-version = "0.9.7"
+version = "0.10.0"
 
 [[package]]
 name = "omaflake-service"
-version = "0.9.7"
+version = "0.10.0"
 dependencies = [
  "libc",
  "omaflake-client",
@@ -3283,7 +3297,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-tui"
-version = "0.9.7"
+version = "0.10.0"
 dependencies = [
  "jiff",
  "libc",
@@ -3298,7 +3312,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-vm"
-version = "0.9.7"
+version = "0.10.0"
 dependencies = [
  "aws-lc-rs",
  "block2 0.6.2",
@@ -4045,7 +4059,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4101,7 +4115,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4631,10 +4645,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5451,7 +5465,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5903,9 +5917,9 @@ dependencies = [
 
 [[package]]
 name = "zbus"
-version = "5.19.0"
+version = "5.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907"
+checksum = "2da099b19fd41254aef284ef9072100ec53f8f456bad64bd819155c333253b0b"
 dependencies = [
  "async-broadcast",
  "async-executor",
@@ -5938,9 +5952,9 @@ dependencies = [
 
 [[package]]
 name = "zbus_macros"
-version = "5.19.0"
+version = "5.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40"
+checksum = "6dc816465340e04d4ee24d162b2884cc783a034fa2ab235a7542a6cc6250abdb"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",

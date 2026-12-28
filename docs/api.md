@@ -948,7 +948,8 @@ expandable, expanded, busy, task?, download?, actions, prerequisite}` – `detai
 free, about %@ needed"), `hint` while not ok, `expanded` the sub-line's first state (open while there is a problem or
 work runs; `busy` and `task` – the running job's newest line, `lastLine` – on every row a setup job works on, plan B160).
 The page's `actions`: Set Up for NixOS … (`setup.nixos`, while something for NixOS guests is missing on a Mac; while it
-runs "Setting up – step n of m") and Check Again. Item actions as the app had them: Install … (Nix: `builder.installNix` with its question – Mount … (`builder.mountNix`) instead when Nix is installed
+runs "Setting up – step n of m"), Licenses (`ui.open` with the file of the licenses of what others made, where the app or
+the Linux package brings it) and Check Again. Item actions as the app had them: Install … (Nix: `builder.installNix` with its question – Mount … (`builder.mountNix`) instead when Nix is installed
 but its volume is not at /nix, plan B145; Remove … (`builder.uninstallNix`) after a half-done install; Nix in your
 terminal: Add / Remove (`shell.add` / `shell.remove`); Linux builder: Set Up … (`builder.setup`) or Allow …
 (`builder.trust`); SSH key: Create (`doctor.createSshKey`); QEMU: Install … / Update … (`qemu.install`); others:

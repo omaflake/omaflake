@@ -897,6 +897,7 @@ pub static DE: &[(&str, &str)] = &[
     ("Launch at Login", "Bei Anmeldung starten"),
     ("Letters", "Buchstaben"),
     ("License", "Lizenz"),
+    ("Licenses", "Lizenzen"),
     ("Light", "Hell"),
     ("Light or dark", "Hell oder dunkel"),
     ("Like this Mac – %@", "Wie dieser Mac – %@"),

@@ -9,7 +9,13 @@ all-features = true
 [advisories]
 # Unmaintained crates are reported, but only direct dependencies fail the build.
 unmaintained = "workspace"
-ignore = []
+ignore = [
+    # zbus: a message with an unknown header field cuts a program off from D-Bus. It comes with iced (iced_winit → mundy,
+    # which reads the desktop's light or dark) in the Linux app. Fixed in 5.19.1 too, which Cargo.lock has (its changelog names
+    # the advisory; the source compared with 5.19.0, 2026-12-28); the database names only 6.9.0. To be taken out when it
+    # names 5.19.1, and Cargo.lock must not go back below it.
+    "RUSTSEC-2026-0724",
+]
 
 [licenses]
 confidence-threshold = 0.93

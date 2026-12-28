@@ -30,6 +30,9 @@ use crate::cli::*;
 use crate::util::Outcome;
 use omaflake_service as api;
 
+/// The licenses of what others made and is in the program (`scripts/licenses.py`)
+const LICENSES: &str = include_str!("../../licenses.txt");
+
 pub fn run(command: Command) -> Outcome {
     match command {
         Command::Recipes { args: r } => match r.command {
@@ -180,6 +183,10 @@ pub fn run(command: Command) -> Outcome {
         Command::Call { args: a } => call(&a),
         Command::Ui { args: a } => ui::run(&a),
         Command::Status { args: a } => status::run(&a),
+        Command::Licenses => {
+            kernoid_runtime::cli::print_text(LICENSES);
+            Ok(())
+        }
         Command::Bridge { args: a } => bridge(&a),
     }
 }

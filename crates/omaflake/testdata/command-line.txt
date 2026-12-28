@@ -379,6 +379,7 @@ ui
 status
   --waybar switch
   --follow switch
+licenses
 bridge hidden
   --agent required
   --agent-state required

@@ -175,4 +175,6 @@ The icon font of the Linux app is [Lucide](https://lucide.dev)'s, ISC and MIT
 ([crates/omaflake-gui/NOTICE](crates/omaflake-gui/NOTICE)). The documentation's text in `docs/` is CC BY 4.0.
 omaflake IDs use BIP-39's English word list (bitcoin/bips, MIT), unchanged in
 [crates/omaflake-core/src/word_list.rs](crates/omaflake-core/src/word_list.rs).
+What others made and is in the programs is in `omaf licenses`, `omaflake --licenses` (the Linux app) and
+`omaflake-agent --licenses`, collected by [scripts/licenses.py](scripts/licenses.py) after [licenses.toml](licenses.toml).
 ANGLE comes from nixpkgs (BSD-3-Clause); see [qemu/README.md](qemu/README.md) for all versions.

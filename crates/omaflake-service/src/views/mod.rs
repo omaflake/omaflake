@@ -175,6 +175,8 @@ pub(crate) struct Ctx {
     pub host: HostOs,
     /// The guides the app bundles (omaflake.app's `Contents/Resources/Guides`), when there is such a folder
     pub guides: Option<std::path::PathBuf>,
+    /// The licenses of what others made, as the app or the Linux package brings them, when there is such a file
+    pub licenses: Option<std::path::PathBuf>,
     /// The UI's language ("de"): texts of modules and recipes in it where they have it
     pub language: Option<String>,
     /// VM → its newest diagnosis in its current run (plan B162)
@@ -524,6 +526,7 @@ impl Server {
             host_full_name: omaflake_vm::platform::full_user_name(),
             host: HostOs::this(),
             guides: omaflake_vm::paths::Settings::bundled_guides(),
+            licenses: omaflake_vm::paths::Settings::bundled_licenses(),
             diagnostics: self.diagnoses_current(&state.paths),
         })
     }

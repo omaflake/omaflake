@@ -44,6 +44,18 @@ fn a_group_without_its_command_shows_its_help() {
     }
 }
 
+/// Every program omaflake gives out has the licenses of what is in it (licenses.toml)
+#[test]
+fn licenses_are_in_the_program() {
+    let out = omaf(&["licenses"]);
+    assert_eq!(out.status.code(), Some(0));
+    let text = text(&out.stdout);
+    assert!(text.starts_with("omaflake is free software"));
+    for work in ["Rust's standard library", "aws-lc-sys", "kernoid-http", "The English word list of BIP-39"] {
+        assert!(text.lines().any(|line| line == work), "{work}");
+    }
+}
+
 #[test]
 fn usage_errors_exit_64() {
     let out = omaf(&["bogus"]);
