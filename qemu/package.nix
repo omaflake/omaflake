@@ -8,6 +8,7 @@
   lib,
   stdenv,
   fetchurl,
+  fetchzip,
   buildPackages,
   qemu,
   virglrenderer,
@@ -48,9 +49,11 @@ let
   # patch of try-omarchy
   virgl = (virglrenderer.override { libepoxy = epoxy; }).overrideAttrs (old: {
     # The release archive qemu/build.sh uses (the patches do not apply to nixpkgs' git checkout)
-    src = fetchurl {
+    # The hash is of what is in it: GitLab packs the archive anew at times – in December 2026 with another name for
+    # its folder –, and the archive's own changes with it.
+    src = fetchzip {
       url = "https://gitlab.freedesktop.org/virgl/virglrenderer/-/archive/1.3.0/virglrenderer-1.3.0.tar.gz";
-      sha256 = "065bc56e89e6f631f96101cd62eba0748e48eb888b434edc86e89d05395e76f3";
+      hash = "sha256-2RoKIjtxShJCaezbkCrtW+lSaWKnOoUZzpSEPCJHSC8=";
     };
     patches = [ ./patches/startergo/virglrenderer-1.3.0-macos.patch ./patches/try-omarchy/virgl-native-opengl.patch ];
     buildInputs = [ epoxy angle vulkan-headers vulkan-loader ];

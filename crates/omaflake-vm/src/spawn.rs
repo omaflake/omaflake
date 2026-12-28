@@ -165,7 +165,9 @@ mod tests {
                 .unwrap()
                 .success()
         );
+        // Called `cat` all the same: Ubuntu's is one program for all of coreutils, which goes by the name it is called by
         let mut child = std::process::Command::new(&exe)
+            .arg0("cat")
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .spawn()

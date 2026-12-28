@@ -29,10 +29,11 @@ prefix=$base/$tag   # complete only once $prefix/.complete exists
 brew_prefix=$(brew --prefix)
 
 # Name  URL  sha256  (sha256 of ANGLE, virgl and the taps identical to the pins in try-omarchy
-# or the startergo formulae; QEMU and libepoxy recorded on first download, 2026-10-16)
+# or the startergo formulae; QEMU and libepoxy recorded on first download, 2026-10-16; virgl has two: GitLab packed
+# the same files anew in December 2026, with another name for the folder)
 sources=$(cat <<EOF
 qemu-$qemu_version.tar.xz	https://download.qemu.org/qemu-$qemu_version.tar.xz	731b5681e4bb18be313231579b8efd0296c5b015fa36dc533874b639ba838016
-virglrenderer-$virgl_version.tar.gz	https://gitlab.freedesktop.org/virgl/virglrenderer/-/archive/$virgl_version/virglrenderer-$virgl_version.tar.gz	065bc56e89e6f631f96101cd62eba0748e48eb888b434edc86e89d05395e76f3
+virglrenderer-$virgl_version.tar.gz	https://gitlab.freedesktop.org/virgl/virglrenderer/-/archive/$virgl_version/virglrenderer-$virgl_version.tar.gz	065bc56e89e6f631f96101cd62eba0748e48eb888b434edc86e89d05395e76f3,56170f8caa1bb642a2624b649e3bcca095ec2834814e5c308efc8a85a709e4ce
 homebrew-virglrenderer-1.0.42.tar.gz	https://codeload.github.com/startergo/homebrew-virglrenderer/tar.gz/refs/tags/v1.0.42	950273fbba46905b6112ee2bd0598c1da706c25319a7347058cbc52f04ba96dd
 libepoxy-${epoxy_commit:0:7}.tar.gz	https://github.com/anholt/libepoxy/archive/$epoxy_commit.tar.gz	15f769a8f24c361c8de28d72625daf07d0107b683fa0a5118d0aa8b0c5fc9eab
 angle-$angle_version.arm64_sequoia.bottle.tar.gz	https://github.com/startergo/homebrew-angle/releases/download/v$angle_version/angle-$angle_version.arm64_sequoia.bottle.tar.gz	29fe2175b157a65f12879f9a12b5c8f94d0a76fafdf41ff009a2fdb4e9df525c
@@ -91,7 +92,8 @@ mkdir -p "$downloads"
 while IFS=$'\t' read -r name url sha; do
   file=$downloads/$name
   [[ -f $file ]] || { log "Downloading $name"; curl -fsSL -o "$file.part" "$url"; mv "$file.part" "$file"; }
-  echo "$sha  $file" | shasum -a 256 -c --quiet - || die "Checksum mismatch for $name"
+  have=$(shasum -a 256 "$file" | cut -d' ' -f1)
+  [[ ",$sha," == *",$have,"* ]] || die "Checksum mismatch for $name"
 done <<<"$sources"
 
 work=$base/src/build-$(date +%Y%m%d-%H%M%S)
@@ -99,7 +101,8 @@ mkdir -p "$work" "$prefix/lib/pkgconfig"
 log "Work dir $work, target $prefix"
 cd "$work"
 tar -xf "$downloads/qemu-$qemu_version.tar.xz"
-tar -xzf "$downloads/virglrenderer-$virgl_version.tar.gz"
+mkdir "virglrenderer-$virgl_version"
+tar -xzf "$downloads/virglrenderer-$virgl_version.tar.gz" -C "virglrenderer-$virgl_version" --strip-components 1
 tar -xzf "$downloads/homebrew-virglrenderer-1.0.42.tar.gz"
 tar -xzf "$downloads/libepoxy-${epoxy_commit:0:7}.tar.gz"
 tar -xzf "$downloads/angle-$angle_version.arm64_sequoia.bottle.tar.gz"
