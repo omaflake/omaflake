@@ -7,6 +7,10 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.10.2] – 2026-12-30
+
+Only the Linux app is affected. VMs, images and settings stay as they are; nothing has to be built again.
+
 ### Security
 
 - The Linux app's D-Bus library is at its fixed version: a message could use up the app's memory or cut it off from

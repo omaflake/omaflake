@@ -3217,7 +3217,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake"
-version = "0.10.1"
+version = "0.10.2"
 dependencies = [
  "jiff",
  "kernoid-runtime",
@@ -3234,7 +3234,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-client"
-version = "0.10.1"
+version = "0.10.2"
 dependencies = [
  "omaflake-core",
  "serde_json",
@@ -3243,7 +3243,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-core"
-version = "0.10.1"
+version = "0.10.2"
 dependencies = [
  "jiff",
  "omaflake-macros",
@@ -3255,7 +3255,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-gui"
-version = "0.10.1"
+version = "0.10.2"
 dependencies = [
  "iced",
  "jiff",
@@ -3274,15 +3274,15 @@ dependencies = [
 
 [[package]]
 name = "omaflake-i18n"
-version = "0.10.1"
+version = "0.10.2"
 
 [[package]]
 name = "omaflake-macros"
-version = "0.10.1"
+version = "0.10.2"
 
 [[package]]
 name = "omaflake-service"
-version = "0.10.1"
+version = "0.10.2"
 dependencies = [
  "libc",
  "omaflake-client",
@@ -3297,7 +3297,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-tui"
-version = "0.10.1"
+version = "0.10.2"
 dependencies = [
  "jiff",
  "libc",
@@ -3312,7 +3312,7 @@ dependencies = [
 
 [[package]]
 name = "omaflake-vm"
-version = "0.10.1"
+version = "0.10.2"
 dependencies = [
  "aws-lc-rs",
  "block2 0.6.2",
