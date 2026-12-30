@@ -152,13 +152,14 @@ jobs:
           cargo +1.98.1 check --locked --manifest-path nix/agent/Cargo.toml
       # The guest agent is its own workspace; its tests also run in the image build's checkPhase, where a failing
       # test breaks every NixOS image (plan B172) – caught here first
+      # The agent links libasound (MIDI through ALSA)
+      - uses: falkoss/starterpack/.github/actions/nix@afb447f1a95b2337f240b02bc1770377b77f3cd6
+        with:
+          libraries: alsa-lib pkg-config
       - name: Guest agent – clippy and test
-        # The agent links libasound (MIDI through ALSA); the runner has no ALSA development files
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libasound2-dev
-          cargo clippy --all-targets --locked --manifest-path nix/agent/Cargo.toml
-          cargo test --locked --manifest-path nix/agent/Cargo.toml
+          with-libraries cargo clippy --all-targets --locked --manifest-path nix/agent/Cargo.toml
+          with-libraries cargo test --locked --manifest-path nix/agent/Cargo.toml
       # What crates.io will get: every crate packs (its files, its manifest, its dependencies' versions). A release
       # publishes these without building them again – the sources are the ones built and tested above.
       - name: Crates pack
