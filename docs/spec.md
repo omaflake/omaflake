@@ -213,7 +213,9 @@ those places (a `.xip` or `.zip` unpacked), checked to land at that path. Missin
 what to do, and the build page asks for the file ("Choose …": a download, a folder or an app; `omaf files add`).
 
 A module may ask for **values** (module/v4, plan B206: a runner's URL and registration token, a seed, a background).
-Its `[[fields]]` each have a `type` – `text`, `secret`, `file`, `choice`, `number`, `switch` – and a `when`:
+Its `[[fields]]` each have a `type` – `text`, `secret`, `file`, `choice`, `number`, `switch`, and since module/v5
+`github-runners` (plan B212: a row per organisation of the GitHub sign-in, with a count of runners and a runner group;
+omaflake makes their registration tokens on the host) – and a `when`:
 `build` values are built into the image (the module reads them as `omaflake.fields` in its Nix) and are part of the
 image's identity – a secret never is one, and a build file is the module/v3 file nobody may pass on (a name and a
 hash); `create` values are asked when the VM is created (the New VM form shows each module's fields at its end;

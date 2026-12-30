@@ -227,6 +227,12 @@ while omaflake is not in front (menu window closed, app window hidden or in the 
   a warning lock). Add: GitHub repository, HTTPS URL or folder ("Folder …" opens a sheet); for a GitHub repository
   "Private repository" shows a token field – "Check and Add" checks the repository and the catalog with the token and
   keeps it in the Keychain, never in a file. Footer: recipes from other sources are not reviewed by the omaflake team
+- Settings → GitHub (plan B212): the sign-in with omaflake's GitHub App, for VMs that are self-hosted GitHub runners. It
+  shows a code to type at github.com/login/device, then who is signed in and the organisations the app is installed in.
+  The New VM form and a VM's settings ("Settings …") then have a row per organisation: how many runners it gets in this
+  VM and in which runner group. omaflake makes each runner's registration token on the Mac; the sign-in stays in the
+  Keychain and never enters a VM. Removing the VM deregisters its runners. Without a sign-in the form asks for a URL and
+  a registration token instead
 - Settings: "This Mac" – this computer's own keyboard ("As the Mac says" = the system's; plan B141); Credentials (a tab
   of the workshop): rows as the other lists (in use, Copy Password with Touch ID), a form to create or edit one
   (only the name while images use it), every credential has a password (plan B138) and its own user (only the first
