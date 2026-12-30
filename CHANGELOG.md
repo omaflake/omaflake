@@ -7,6 +7,12 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Security
+
+- The Linux app's D-Bus library is at its fixed version: a message could use up the app's memory or cut it off from
+  D-Bus ([RUSTSEC-2026-0740](https://rustsec.org/advisories/RUSTSEC-2026-0740),
+  [RUSTSEC-2026-0741](https://rustsec.org/advisories/RUSTSEC-2026-0741)).
+
 ## [0.10.1] – 2026-12-28
 
 ### Fixed
