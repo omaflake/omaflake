@@ -7,6 +7,10 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Changed
+
+- New images of recipes with the module `omaflake-dev` bring omaflake 0.10.3 (before 0.9.7).
+
 ## [0.10.3] – 2027-01-01
 
 Two things change: new macOS images with Homebrew, and a library of the Linux app. VMs, images and settings stay as they

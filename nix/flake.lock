@@ -115,11 +115,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797630744,
-        "narHash": "sha256-f+xU5rL/OpcuiocMT7tGOQ40hlXAqq3FGxpS4IGBguo=",
+        "lastModified": 1798798811,
+        "narHash": "sha256-fPkjJxu8m+TASch5WQ5+9nUvypJMF2XcPhQV1Hx3Zmk=",
         "owner": "omaflake",
         "repo": "omaflake",
-        "rev": "4dde42c6bd35956cd09c509aee2e5d93065390ea",
+        "rev": "8dadb5440af91d8614b673c60b09089a24143748",
         "type": "github"
       },
       "original": {
