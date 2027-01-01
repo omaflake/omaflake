@@ -7,6 +7,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+## [0.10.3] – 2027-01-01
+
+Two things change: new macOS images with Homebrew, and a library of the Linux app. VMs, images and settings stay as they
+are and nothing has to be built again; a macOS VM with Homebrew that you already have needs the one command below.
+
 ### Fixed
 
 - macOS VMs with Homebrew (the module `homebrew`): `brew install` of a formula with a post-install step ended with “The
