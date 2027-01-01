@@ -619,6 +619,45 @@ mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
+    /// What the switch owes a card comes at once; this only ends a test that would wait forever (a busy CI machine
+    /// takes seconds for what usually takes milliseconds)
+    const LIMIT: Duration = Duration::from_secs(60);
+
+    trait Card {
+        /// The next frame, None when none came within the socket's read timeout
+        fn next(&mut self) -> Option<Vec<u8>>;
+
+        /// Waits for the frame `wanted` describes; what came before it, and the frame itself
+        fn until(&mut self, what: &str, wanted: impl Fn(&[u8]) -> bool) -> (Vec<Vec<u8>>, Vec<u8>) {
+            let end = Instant::now() + LIMIT;
+            let mut before = vec![];
+            loop {
+                match self.next() {
+                    Some(f) if wanted(&f) => return (before, f),
+                    Some(f) => before.push(f),
+                    None => assert!(Instant::now() < end, "no {what} within {LIMIT:?}"),
+                }
+            }
+        }
+
+        /// Everything up to the frame with this text. The switch takes a port's frames in order, so a broadcast sent
+        /// last says that all before it was handled – also that something did not arrive
+        fn up_to(&mut self, mark: &str) -> Vec<Vec<u8>> {
+            self.until(mark, |f| text_of(f) == mark).0
+        }
+
+        /// As `up_to`, the frames' texts
+        fn texts_up_to(&mut self, mark: &str) -> Vec<String> {
+            self.up_to(mark).iter().map(|f| text_of(f)).collect()
+        }
+
+        /// The address the switch offers to `mac`, and what came before the offer
+        fn offer(&mut self, mac: Mac) -> (Vec<Vec<u8>>, Ipv4Addr) {
+            let (before, f) = self.until("DHCP offer", |f| offered(f, mac).is_some());
+            (before, offered(&f, mac).unwrap())
+        }
+    }
+
     /// A VM's QEMU card: frames behind a 4-byte length
     struct QemuCard(UnixStream, Vec<u8>);
 
@@ -632,24 +671,25 @@ mod tests {
             self.0.write_all(&(f.len() as u32).to_be_bytes()).unwrap();
             self.0.write_all(f).unwrap();
         }
-        fn frames(&mut self, wait: Duration) -> Vec<Vec<u8>> {
-            let end = Instant::now() + wait;
+        fn buffered(&mut self) -> Option<Vec<u8>> {
+            let len = u32::from_be_bytes(self.1.get(..4)?.try_into().unwrap()) as usize;
+            let frame = self.1.get(4..4 + len)?.to_vec();
+            self.1.drain(..4 + len);
+            Some(frame)
+        }
+    }
+
+    impl Card for QemuCard {
+        fn next(&mut self) -> Option<Vec<u8>> {
+            if let Some(f) = self.buffered() {
+                return Some(f);
+            }
             let mut buf = [0u8; 4096];
-            while Instant::now() < end {
-                if let Ok(n) = self.0.read(&mut buf) {
-                    self.1.extend_from_slice(&buf[..n]);
-                }
+            if let Ok(n) = self.0.read(&mut buf) {
+                assert!(n > 0, "the switch closed the port");
+                self.1.extend_from_slice(&buf[..n]);
             }
-            let mut out = vec![];
-            while self.1.len() >= 4 {
-                let len = u32::from_be_bytes([self.1[0], self.1[1], self.1[2], self.1[3]]) as usize;
-                if self.1.len() < 4 + len {
-                    break;
-                }
-                out.push(self.1[4..4 + len].to_vec());
-                self.1.drain(..4 + len);
-            }
-            out
+            self.buffered()
         }
     }
 
@@ -666,16 +706,12 @@ mod tests {
         fn send(&self, f: &[u8]) {
             self.0.send(f).unwrap();
         }
-        fn frames(&self, wait: Duration) -> Vec<Vec<u8>> {
-            let end = Instant::now() + wait;
-            let mut out = vec![];
+    }
+
+    impl Card for VzCard {
+        fn next(&mut self) -> Option<Vec<u8>> {
             let mut buf = [0u8; 4096];
-            while Instant::now() < end {
-                if let Ok(n) = self.0.recv(&mut buf) {
-                    out.push(buf[..n].to_vec());
-                }
-            }
-            out
+            self.0.recv(&mut buf).ok().map(|n| buf[..n].to_vec())
         }
     }
 
@@ -692,12 +728,10 @@ mod tests {
         String::from_utf8_lossy(&f[14..]).trim_end_matches('\0').to_string()
     }
 
-    fn offered(frames: &[Vec<u8>], mac: Mac) -> Option<Ipv4Addr> {
-        frames.iter().find_map(|f| {
-            let (_, _, p, udp) = packets::ipv4(f)?;
-            (p == 17 && udp.len() > 8 + 34 && udp[8 + 28..8 + 34] == mac)
-                .then(|| Ipv4Addr::new(udp[8 + 16], udp[8 + 17], udp[8 + 18], udp[8 + 19]))
-        })
+    fn offered(frame: &[u8], mac: Mac) -> Option<Ipv4Addr> {
+        let (_, _, p, udp) = packets::ipv4(frame)?;
+        (p == 17 && udp.len() > 8 + 34 && udp[8 + 28..8 + 34] == mac)
+            .then(|| Ipv4Addr::new(udp[8 + 16], udp[8 + 17], udp[8 + 18], udp[8 + 19]))
     }
 
     /// Short socket paths: Unix sockets allow ~104 bytes, a test's temporary folder can be long
@@ -726,35 +760,47 @@ mod tests {
         });
 
         let mut q = QemuCard::connect(&networks.qemu_socket("dev"));
-        let v1 = VzCard::connect(&dir.path().join("v1.sock"), &networks.vz_socket("dev"));
-        let v2 = VzCard::connect(&dir.path().join("v2.sock"), &networks.vz_socket("dev"));
-        let wait = Duration::from_millis(300);
+        let mut v1 = VzCard::connect(&dir.path().join("v1.sock"), &networks.vz_socket("dev"));
+        let mut v2 = VzCard::connect(&dir.path().join("v2.sock"), &networks.vz_socket("dev"));
+        let nothing: [&str; 0] = [];
 
         // DHCP: every card gets the address of its MAC
         q.send(&dhcp_frame(m_docker, 1, None, None));
-        assert_eq!(offered(&q.frames(wait), m_docker), Some(docker));
+        assert_eq!(q.offer(m_docker).1, docker);
         v1.send(&dhcp_frame(m_mac1, 1, None, None));
-        assert_eq!(offered(&v1.frames(wait), m_mac1), Some(Ipv4Addr::new(10, 231, 1, 11)));
+        assert_eq!(v1.offer(m_mac1).1, Ipv4Addr::new(10, 231, 1, 11));
         v2.send(&dhcp_frame(m_mac2, 3, Some(Ipv4Addr::new(10, 231, 1, 12)), None));
-        assert_eq!(offered(&v2.frames(wait), m_mac2), Some(Ipv4Addr::new(10, 231, 1, 12)));
-        // A card that is not of this network gets nothing
+        assert_eq!(v2.offer(m_mac2).1, Ipv4Addr::new(10, 231, 1, 12));
+        // A card that is not of this network gets nothing: the offer to the next one comes without one to it
         let stranger = [0x02, 0x6f, 0x6d, 9, 10, 0];
         q.send(&dhcp_frame(stranger, 1, None, None));
-        assert_eq!(offered(&q.frames(wait), stranger), None);
-        let _ = (v1.frames(wait), v2.frames(wait)); // the broadcasts
+        q.send(&dhcp_frame(m_docker, 1, None, None));
+        assert!(q.offer(m_docker).0.iter().all(|f| offered(f, stranger).is_none()));
+        // The broadcasts so far
+        q.send(&raw(BROADCAST, m_docker, "start"));
+        let _ = (v1.up_to("start"), v2.up_to("start"));
+        v1.send(&raw(BROADCAST, m_mac1, "start"));
+        let _ = q.up_to("start");
+        assert_eq!(v2.texts_up_to("start"), nothing);
 
-        // Unicast across hypervisors, both ways, and between two macOS cards
+        // Unicast across hypervisors, both ways, and between two macOS cards; a known MAC goes to its port only
         q.send(&raw(m_mac1, m_docker, "docker to mac1"));
-        assert_eq!(v1.frames(wait).iter().map(|f| text_of(f)).collect::<Vec<_>>(), ["docker to mac1"]);
-        assert!(v2.frames(Duration::from_millis(100)).is_empty(), "a known MAC goes to its port only");
+        q.send(&raw(BROADCAST, m_docker, "mark 1"));
+        assert_eq!(v1.texts_up_to("mark 1"), ["docker to mac1"]);
+        assert_eq!(v2.texts_up_to("mark 1"), nothing, "a known MAC goes to its port only");
         v1.send(&raw(m_docker, m_mac1, "mac1 to docker"));
-        assert_eq!(q.frames(wait).iter().map(|f| text_of(f)).collect::<Vec<_>>(), ["mac1 to docker"]);
+        v1.send(&raw(BROADCAST, m_mac1, "mark 2"));
+        assert_eq!(q.texts_up_to("mark 2"), ["mac1 to docker"]);
+        assert_eq!(v2.texts_up_to("mark 2"), nothing);
         v2.send(&raw(m_mac1, m_mac2, "mac2 to mac1"));
-        assert_eq!(v1.frames(wait).iter().map(|f| text_of(f)).collect::<Vec<_>>(), ["mac2 to mac1"]);
-        // Broadcast reaches everyone else
+        v2.send(&raw(BROADCAST, m_mac2, "mark 3"));
+        assert_eq!(v1.texts_up_to("mark 3"), ["mac2 to mac1"]);
+        assert_eq!(q.texts_up_to("mark 3"), nothing);
+        // Broadcast reaches everyone else, once
         v1.send(&raw(BROADCAST, m_mac1, "all"));
-        assert_eq!(q.frames(wait).len(), 1);
-        assert_eq!(v2.frames(wait).len(), 1);
+        v1.send(&raw(BROADCAST, m_mac1, "mark 4"));
+        assert_eq!(q.texts_up_to("mark 4"), ["all"]);
+        assert_eq!(v2.texts_up_to("mark 4"), ["all"]);
 
         // A name over mDNS (plan B179): mac1 asks for "Docker.dev.local", the switch answers with docker's address
         let mut dns = vec![0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
@@ -774,22 +820,36 @@ mod tests {
         ));
         query.extend_from_slice(&udp);
         v1.send(&query);
-        let answer = v1.frames(wait).into_iter().find(|f| f[6..12] == net.switch_mac()).expect("an answer");
+        let (before, answer) = v1.until("answer", |f| f[6..12] == net.switch_mac());
+        assert!(before.is_empty(), "no broadcast comes back to its sender");
         assert_eq!(&answer[answer.len() - 4..], &[10, 231, 1, 10]);
         // The others see the query and the answer; a name of no member gets none
-        assert_eq!(q.frames(wait).len(), 2);
-        let _ = v2.frames(wait);
+        v1.send(&raw(BROADCAST, m_mac1, "mark 5"));
+        assert_eq!(q.up_to("mark 5").len(), 2);
+        assert_eq!(v2.up_to("mark 5").len(), 2);
         let mut other = query.clone();
         let at = 14 + 20 + 8 + 12 + 1;
         other[at..at + 6].copy_from_slice(b"nobody");
         v1.send(&other);
-        assert!(v1.frames(Duration::from_millis(200)).is_empty());
-        let _ = (q.frames(wait), v2.frames(wait));
+        v1.send(&dhcp_frame(m_mac1, 1, None, None));
+        assert!(v1.offer(m_mac1).0.is_empty());
+        v1.send(&raw(BROADCAST, m_mac1, "mark 6"));
+        for seen in [q.up_to("mark 6"), v2.up_to("mark 6")] {
+            assert!(seen.iter().all(|f| f[6..12] != net.switch_mac()), "the query only, no answer");
+        }
 
-        std::thread::sleep(Duration::from_millis(2100));
+        // The status is written every 2 s: wait for one that has the traffic above
         // The switch runs in this test's process – its pid file names the test binary
-        let status: SwitchStatus =
-            serde_json::from_slice(&std::fs::read(networks.status_file("dev")).unwrap()).unwrap();
+        let end = Instant::now() + LIMIT;
+        let status = loop {
+            let status = std::fs::read(networks.status_file("dev")).ok();
+            let status = status.and_then(|s| serde_json::from_slice::<SwitchStatus>(&s).ok());
+            if let Some(s) = status.filter(|s| s.ports.len() == 3 && s.flows.len() == 3) {
+                break s;
+            }
+            assert!(Instant::now() < end, "no status with three ports and three flows");
+            std::thread::sleep(Duration::from_millis(50));
+        };
         assert_eq!(status.ports.len(), 3);
         let docker_port = status.ports.iter().find(|p| p.vm.as_deref() == Some("docker")).unwrap();
         assert_eq!((docker_port.kind.as_str(), docker_port.address.as_deref()), ("qemu", Some("10.231.1.10")));
@@ -797,17 +857,22 @@ mod tests {
 
         // Port security (plan B204): mac2 sending as mac1 is dropped and does not take mac1's place in the table
         v2.send(&raw(m_docker, m_mac1, "mac2 as mac1"));
-        assert!(q.frames(Duration::from_millis(200)).is_empty(), "a frame from another port's address is dropped");
+        v2.send(&raw(BROADCAST, m_mac2, "mark 7"));
+        assert_eq!(q.texts_up_to("mark 7"), nothing, "a frame from another port's address is dropped");
+        assert_eq!(v1.texts_up_to("mark 7"), nothing);
         q.send(&raw(m_mac1, m_docker, "still to mac1"));
-        assert_eq!(v1.frames(wait).iter().map(|f| text_of(f)).collect::<Vec<_>>(), ["still to mac1"]);
-        assert!(v2.frames(Duration::from_millis(100)).is_empty());
-        // A port sends from a few addresses at most: the ninth is dropped
+        q.send(&raw(BROADCAST, m_docker, "mark 8"));
+        assert_eq!(v1.texts_up_to("mark 8"), ["still to mac1"]);
+        assert_eq!(v2.texts_up_to("mark 8"), nothing);
+        // A port sends from a few addresses at most – its own and seven more here; the rest is dropped
         for i in 0..super::MAX_MACS_PER_PORT as u8 {
             v2.send(&raw(BROADCAST, [0x02, 0x99, 0, 0, 0, i], "many"));
         }
-        let _ = (q.frames(wait), v1.frames(wait));
         v2.send(&raw(BROADCAST, [0x02, 0x99, 0, 0, 1, 0], "one too many"));
-        assert!(q.frames(Duration::from_millis(200)).is_empty(), "beyond MAX_MACS_PER_PORT nothing goes");
+        v2.send(&raw(BROADCAST, m_mac2, "mark 9"));
+        let many = vec!["many"; super::MAX_MACS_PER_PORT - 1];
+        assert_eq!(q.texts_up_to("mark 9"), many, "beyond MAX_MACS_PER_PORT nothing goes");
+        assert_eq!(v1.texts_up_to("mark 9"), many);
 
         // A QEMU card that goes is a port less
         drop(q);
@@ -852,11 +917,11 @@ mod tests {
         });
         let card = bind_without_nul(&dir.path().join("lan0.sock"));
         card.connect(networks.vz_socket("nul")).unwrap();
-        card.set_read_timeout(Some(Duration::from_millis(500))).unwrap();
+        card.set_read_timeout(Some(LIMIT)).unwrap();
         card.send(&dhcp_frame(mac, 1, None, None)).unwrap();
         let mut buf = [0u8; 2048];
         let n = card.recv(&mut buf).expect("the offer reaches lan0.sock, not lan0.soc");
-        assert_eq!(offered(&[buf[..n].to_vec()], mac), Some(Ipv4Addr::new(10, 231, 1, 10)));
+        assert_eq!(offered(&buf[..n], mac), Some(Ipv4Addr::new(10, 231, 1, 10)));
         stop.store(true, Ordering::SeqCst);
         handle.join().unwrap();
     }
@@ -870,7 +935,7 @@ mod tests {
         let mut switch = Switch::open(paths.clone(), "idle").unwrap().with_idle(Duration::from_millis(300));
         let start = Instant::now();
         switch.run(&AtomicBool::new(false)).unwrap();
-        assert!(start.elapsed() < Duration::from_secs(3));
+        assert!(start.elapsed() < IDLE, "ends after its own 300 ms, not the usual 60 s");
         switch.close();
 
         networks.create("gone").unwrap();
@@ -885,7 +950,7 @@ mod tests {
         });
         let start = Instant::now();
         switch.run(&AtomicBool::new(false)).unwrap();
-        assert!(start.elapsed() < Duration::from_secs(8), "ends within its 5 s reload");
+        assert!(start.elapsed() < LIMIT, "ends with its 5 s reload");
         switch.close();
     }
 }

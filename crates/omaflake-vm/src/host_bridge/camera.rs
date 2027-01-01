@@ -149,7 +149,16 @@ impl Worker {
                 continue;
             }
             match self.source.frame(Duration::from_millis(200)) {
-                Ok(Some(frame)) if frame.len() == FRAME_BYTES => self.offer(frame),
+                Ok(Some(frame)) if frame.len() == FRAME_BYTES => {
+                    // What came while the camera took the picture counts first: a credit that is already here must not
+                    // be missed by the 2 s limit, and nothing goes out after a "stop"
+                    while let Ok(command) = rx.try_recv() {
+                        self.handle(command);
+                    }
+                    if self.running {
+                        self.offer(frame);
+                    }
+                }
                 Ok(_) => {}
                 Err(e) => {
                     (self.log)(&format!("camera: {e}"));

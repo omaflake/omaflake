@@ -247,6 +247,11 @@ mod tests {
         AgentDecoder, AgentFrame, AgentMessage, AgentProtocol, AgentReassembler, AgentState,
     };
     use std::io::{Read, Write};
+    use std::sync::atomic::Ordering;
+
+    /// What the bridge owes comes at once; this only ends a test that would wait forever (a busy CI machine takes
+    /// seconds for what usually takes milliseconds)
+    const LIMIT: Duration = Duration::from_secs(60);
 
     /// The guest's end of the agent port
     struct Guest {
@@ -261,26 +266,48 @@ mod tests {
             self.stream.write_all(&bytes).unwrap();
         }
 
-        /// The next whole message of `type_` from the host, skipping others (5 s at most)
+        /// The next whole message of `type_` from the host, skipping others
         fn expect(&mut self, message: AgentMessage) -> Vec<u8> {
-            let deadline = Instant::now() + Duration::from_secs(5);
+            self.expect_one_of(&[message]).1
+        }
+
+        /// The next whole message of one of these types from the host, skipping others. `LIMIT` counts from the last
+        /// bytes: a camera picture is 1.4 MB, which a busy machine carries over for half a minute
+        fn expect_one_of(&mut self, messages: &[AgentMessage]) -> (AgentMessage, Vec<u8>) {
+            let end = Instant::now() + 10 * LIMIT;
+            let mut deadline = Instant::now() + LIMIT;
             let mut chunk = vec![0u8; 1 << 20];
             loop {
                 while let Some(frame) = self.decoder.next_frame() {
                     let f: AgentFrame = frame;
-                    if f.type_ == message as u16
+                    if let Some(&message) = messages.iter().find(|m| f.type_ == **m as u16)
                         && let Some(whole) = self.parts.push(&f, 64 << 20)
                     {
-                        return whole;
+                        return (message, whole);
                     }
                 }
-                assert!(Instant::now() < deadline, "no {message:?} from the host");
+                assert!(Instant::now() < deadline.min(end), "no {messages:?} from the host");
                 match self.stream.read(&mut chunk) {
                     Ok(0) => panic!("the host closed the port"),
-                    Ok(n) => self.decoder.feed(&chunk[..n]),
+                    Ok(n) => {
+                        self.decoder.feed(&chunk[..n]);
+                        deadline = Instant::now() + LIMIT;
+                    }
                     Err(_) => {}
                 }
             }
+        }
+
+        /// Asks for the camera with these credits, in one write: the host's 2 s without a credit start with the "start"
+        fn start_camera(&mut self, credits: u32) {
+            let mut bytes = vec![];
+            for (message, json) in [
+                (AgentMessage::CameraControl, serde_json::json!({"action": "start"})),
+                (AgentMessage::CameraCredit, serde_json::json!({"credits": credits})),
+            ] {
+                bytes.extend(AgentProtocol::encode_message(message as u16, json.to_string().as_bytes()));
+            }
+            self.stream.write_all(&bytes).unwrap();
         }
 
         fn json(&mut self, message: AgentMessage) -> serde_json::Value {
@@ -328,7 +355,7 @@ mod tests {
         assert_eq!((welcome["protocol"].as_u64(), welcome["host"].as_str()), (Some(1), Some(HOST)));
         assert_eq!(welcome["statusInterval"].as_u64(), Some(STATUS_INTERVAL as u64));
         guest.send(AgentMessage::Status, serde_json::json!({"uptime": 12.5, "users": ["u"]}));
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + LIMIT;
         let report = loop {
             if let Some(s) = AgentState::load(&state).filter(|s| s.status.is_some()) {
                 break s;
@@ -347,10 +374,17 @@ mod tests {
     fn clipboard_both_ways() {
         let clip = FakeClipboard::new();
         clip.copy(clipboard::TEXT, b"there before"); // never sent: only what is copied from now on
-        let (mut guest, _t, _state, _dir) = start(Some(clip.clone()), None);
+        let (mut guest, _t, state, _dir) = start(Some(clip.clone()), None);
         guest.send(AgentMessage::Hello, hello(&["status", "clipboard"]));
         assert_eq!(guest.json(AgentMessage::Welcome)["features"], serde_json::json!(["clipboard", "status"]));
-        std::thread::sleep(Duration::from_millis(100)); // the welcome reached the bridge's handlers
+        // The bridge sends what is copied from now on once its handlers know the welcome (they do when it has taken the
+        // guest's next message) and the clipboard is watched
+        guest.send(AgentMessage::Status, serde_json::json!({"uptime": 1.0}));
+        let deadline = Instant::now() + LIMIT;
+        while AgentState::load(&state).is_none_or(|s| s.status.is_none()) || !clip.watched.load(Ordering::SeqCst) {
+            assert!(Instant::now() < deadline, "the bridge is not ready");
+            std::thread::sleep(Duration::from_millis(20));
+        }
 
         // host → guest, also large (chunked): 600 KB of PNG bytes
         let png: Vec<u8> = (0..600_000u32).map(|i| (i % 253) as u8).collect();
@@ -363,7 +397,7 @@ mod tests {
         let text = "Grüße aus dem Gast";
         let b64 = omaflake_core::encoding::base64(text);
         guest.send(AgentMessage::Clipboard, serde_json::json!({"mime": clipboard::TEXT, "data": b64}));
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + LIMIT;
         while clip.written.lock().unwrap().is_empty() {
             assert!(Instant::now() < deadline, "nothing written");
             std::thread::sleep(Duration::from_millis(20));
@@ -380,8 +414,7 @@ mod tests {
         guest.send(AgentMessage::Hello, hello(&["status", "camera"]));
         assert_eq!(guest.json(AgentMessage::Welcome)["features"], serde_json::json!(["camera", "status"]));
         assert_eq!(guest.json(AgentMessage::CameraStatus)["status"], "ready");
-        guest.send(AgentMessage::CameraControl, serde_json::json!({"action": "start"}));
-        guest.send(AgentMessage::CameraCredit, serde_json::json!({"credits": 2}));
+        guest.start_camera(2);
         let s = guest.json(AgentMessage::CameraStatus);
         assert_eq!((s["status"].as_str(), s["detail"].as_str()), (Some("streaming"), Some("test pattern")));
         for _ in 0..2 {
@@ -391,11 +424,58 @@ mod tests {
         let s = guest.json(AgentMessage::CameraStatus);
         assert_eq!(s["status"], "stopped");
         // Asked again: frames again
-        guest.send(AgentMessage::CameraControl, serde_json::json!({"action": "start"}));
-        guest.send(AgentMessage::CameraCredit, serde_json::json!({"credits": 1}));
+        guest.start_camera(1);
         assert_eq!(guest.json(AgentMessage::CameraStatus)["status"], "streaming");
         assert_eq!(guest.expect(AgentMessage::CameraFrame).len(), AgentProtocol::CAMERA_FRAME_BYTES);
         guest.send(AgentMessage::CameraControl, serde_json::json!({"action": "stop"}));
+    }
+
+    /// A camera whose pictures come when the test lets them: `frame` says that it was asked, then waits
+    struct SlowCamera {
+        asked: std::sync::mpsc::Sender<()>,
+        deliver: std::sync::mpsc::Receiver<()>,
+    }
+
+    impl FrameSource for SlowCamera {
+        fn open(&mut self) -> Result<String, String> {
+            Ok("slow camera".into())
+        }
+        fn frame(&mut self, _timeout: Duration) -> Result<Option<Vec<u8>>, String> {
+            let _ = self.asked.send(());
+            self.deliver.recv().map_err(|_| "the test is over".to_string())?;
+            Ok(Some(vec![0; AgentProtocol::CAMERA_FRAME_BYTES]))
+        }
+        fn close(&mut self) {}
+    }
+
+    #[test]
+    fn a_credit_that_came_during_a_slow_frame_counts() {
+        let (asked_tx, asked) = std::sync::mpsc::channel();
+        let (deliver, deliver_rx) = std::sync::mpsc::channel();
+        let camera = SlowCamera { asked: asked_tx, deliver: deliver_rx };
+        let (mut guest, _t, state, _dir) = start(None, Some(Box::new(camera)));
+        guest.send(AgentMessage::Hello, hello(&["status", "camera"]));
+        assert_eq!(guest.json(AgentMessage::CameraStatus)["status"], "ready");
+        guest.send(AgentMessage::CameraControl, serde_json::json!({"action": "start"}));
+        assert_eq!(guest.json(AgentMessage::CameraStatus)["status"], "streaming");
+        // The camera takes longer for a picture than the guest may stay without a credit, and the credit comes meanwhile
+        asked.recv_timeout(LIMIT).unwrap();
+        std::thread::sleep(camera::CREDIT_TIMEOUT + Duration::from_millis(100));
+        guest.send(AgentMessage::CameraCredit, serde_json::json!({"credits": 1}));
+        guest.send(AgentMessage::Status, serde_json::json!({"uptime": 1.0}));
+        let deadline = Instant::now() + LIMIT;
+        while AgentState::load(&state).is_none_or(|s| s.status.is_none()) {
+            assert!(Instant::now() < deadline, "the credit was not taken");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        deliver.send(()).unwrap();
+        let (message, payload) = guest.expect_one_of(&[AgentMessage::CameraFrame, AgentMessage::CameraStatus]);
+        assert_eq!(
+            message,
+            AgentMessage::CameraFrame,
+            "{}",
+            String::from_utf8_lossy(&payload[..payload.len().min(80)])
+        );
     }
 
     #[test]
@@ -456,7 +536,7 @@ mod tests {
         let ping = guest.expect(AgentMessage::MidiPing);
         guest.stream.write_all(&AgentProtocol::encode(AgentMessage::MidiPong as u16, 0, &ping)).unwrap();
         guest.send(AgentMessage::MidiStatus, serde_json::json!({"endpoints": 3, "failed": []}));
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + LIMIT;
         let midi = loop {
             if let Some(m) = AgentState::load(&state).and_then(|s| s.midi).filter(|m| m.round_trip_ms.is_some()) {
                 break m;

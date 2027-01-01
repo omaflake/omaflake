@@ -11,6 +11,11 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 - New images of recipes with the module `omaflake-dev` bring omaflake 0.10.3 (before 0.9.7).
 
+### Fixed
+
+- Camera in VMs on a Linux host: when the host was so busy that one picture took longer than 2 s, the camera could go
+  off for a moment although the VM was still asking for pictures.
+
 ## [0.10.3] – 2027-01-01
 
 Two things change: new macOS images with Homebrew, and a library of the Linux app. VMs, images and settings stay as they

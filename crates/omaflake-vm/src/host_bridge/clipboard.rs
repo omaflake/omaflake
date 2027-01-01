@@ -402,6 +402,7 @@ impl ClipboardBackend for X11 {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc::{self, Receiver, Sender};
 
     /// A clipboard in memory: `copy` changes it as a user would, `written` records what the bridge wrote
@@ -410,6 +411,8 @@ pub(crate) mod tests {
         pub written: Mutex<Vec<(String, Vec<u8>)>>,
         changes: Mutex<Receiver<()>>,
         notify: Mutex<Sender<()>>,
+        /// The bridge watches: what was there before is read, every `copy` from now on is a change
+        pub watched: AtomicBool,
     }
 
     impl FakeClipboard {
@@ -420,6 +423,7 @@ pub(crate) mod tests {
                 written: Mutex::new(vec![]),
                 changes: Mutex::new(rx),
                 notify: Mutex::new(tx),
+                watched: AtomicBool::new(false),
             })
         }
 
@@ -434,16 +438,18 @@ pub(crate) mod tests {
             "fake".into()
         }
         fn wait_change(&self) -> bool {
+            self.watched.store(true, Ordering::SeqCst);
             self.changes.lock().unwrap().recv().is_ok()
         }
         fn read(&self) -> Option<(String, Vec<u8>)> {
             self.content.lock().unwrap().clone()
         }
         fn write(&self, mime: &str, data: &[u8]) -> bool {
-            self.written.lock().unwrap().push((mime.into(), data.into()));
             *self.content.lock().unwrap() = Some((mime.into(), data.into()));
             // a real clipboard reports the change it was just given
             self.notify.lock().unwrap().send(()).unwrap();
+            // last: a test that saw it may `copy` at once
+            self.written.lock().unwrap().push((mime.into(), data.into()));
             true
         }
     }
@@ -475,15 +481,26 @@ pub(crate) mod tests {
 
     #[test]
     fn tools_run_with_a_time_limit() {
-        assert_eq!(output(Command::new("printf").arg("hi"), Duration::from_secs(5)), Some(b"hi".to_vec()));
-        assert_eq!(output(Command::new("sh").args(["-c", "exit 1"]), Duration::from_secs(5)), None);
+        // Plenty for tools that end at once, also on a busy machine; those that must not be waited for run far longer
+        let limit = Duration::from_secs(60);
+        assert_eq!(output(Command::new("printf").arg("hi"), limit), Some(b"hi".to_vec()));
+        assert_eq!(output(Command::new("sh").args(["-c", "exit 1"]), limit), None);
         let t = Instant::now();
-        assert_eq!(output(Command::new("sleep").arg("10"), Duration::from_millis(300)), None);
-        assert!(t.elapsed() < Duration::from_secs(5));
-        assert_eq!(output(&mut Command::new("/nonexistent/tool"), Duration::from_secs(1)), None);
+        assert_eq!(output(Command::new("sleep").arg("600"), Duration::from_millis(300)), None);
+        assert!(t.elapsed() < limit);
+        assert_eq!(output(&mut Command::new("/nonexistent/tool"), limit), None);
         // a tool that forks a server keeping stdout open (as wl-copy and xclip do) does not hold up `feed`
-        assert!(feed(Command::new("sh").args(["-c", "cat >/dev/null; sleep 5 &"]), b"x", Duration::from_secs(3)));
-        assert!(!feed(Command::new("sh").args(["-c", "exit 2"]), b"x", Duration::from_secs(3)));
+        let dir = tempfile::tempdir().unwrap();
+        let pid = dir.path().join("pid");
+        let t = Instant::now();
+        let mut tool = Command::new("sh");
+        tool.args(["-c", "cat >/dev/null; sleep 600 & echo $! >\"$0\""]).arg(&pid);
+        let fed = feed(&mut tool, b"x", limit);
+        let took = t.elapsed();
+        let server = std::fs::read_to_string(&pid).unwrap();
+        assert!(Command::new("kill").arg(server.trim()).status().unwrap().success(), "the server still runs");
+        assert!(fed && took < limit);
+        assert!(!feed(Command::new("sh").args(["-c", "exit 2"]), b"x", limit));
     }
 
     #[test]
