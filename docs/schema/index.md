@@ -1,6 +1,6 @@
 ---
 title: File schemas
-nav_order: 5
+nav_order: 5.5
 permalink: /schema/
 ---
 
