@@ -7,6 +7,13 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
 
 ## [Unreleased]
 
+### Fixed
+
+- macOS VMs with Homebrew (the module `homebrew`): `brew install` of a formula with a post-install step ended with “The
+  post-install step did not complete successfully”, because the folder `/opt/homebrew/libexec` was missing and only root
+  could create it. New images have the folder. In a VM you already have, create it once:
+  `sudo install -d -o "$USER" -g admin -m 0775 /opt/homebrew/libexec`, then run `brew postinstall <formula>`.
+
 ## [0.10.2] – 2026-12-30
 
 Only the Linux app is affected. VMs, images and settings stay as they are; nothing has to be built again.

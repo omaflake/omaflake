@@ -99,10 +99,12 @@ the folder as a `path:` flake when it has no `.git` of its own – this folder i
 | `modules/base.nix` | NixOS platform: user (zsh as login shell), locale and keyboards, SSH, Nix |
 | `modules/platform.nix`, `modules/darwin-platform.nix` | the options modules share and the host name (above) |
 | `modules/darwin-guest.nix` | macOS platform: primary user, language/region/keyboards, key-only SSH, shutdown without password, widgets/sleep/updates off, the clipboard helper, volumes (daemon `omaflake-volumes`, session `omaflake-volumes-session`: Finder favorites or the FSKit mount), launchd jobs started through `/usr/local/libexec/omaflake` |
+| `modules/darwin-homebrew.nix` | Homebrew's folder `libexec`, which nix-homebrew leaves out (plan BM31) – only where a module imports nix-homebrew |
 | `modules/look.nix` | the look (`omaflake.look`, below): its files under `/etc/omaflake/look/`, `omaflake.lookColors`, `lookMacos`, `lookParts` for modules – NixOS and macOS guests |
 | `looks/` | `adapter.nix` turns a look's data (look.toml, schema look/v1) into each program's part |
 | `lib/keys.nix` | the key notations (above) |
 | `lib/validate.nix`, `lib/validate-tests.nix` | what is checked of looks, key binding sets and keys (below), and its tests (`checks.<system>.data`, evaluated only) |
+| `lib/darwin-tests.nix` | tests of `modules/darwin-homebrew.nix` (the same check) |
 | `home/default.nix` | home-manager, the platform's part: the user and git's identity from the credential; the rest comes from the modules |
 | `agent/` | the omaflake agent (Rust, spec §11.9) |
 | `hosts/builder-vm.nix` | the Linux builder VM's settings: omaflake's own builder (flake output `linuxBuilders`, runs as the user since 0.7.4) and the nix-darwin host ([docs/linux-builder.md](../docs/linux-builder.md)) |

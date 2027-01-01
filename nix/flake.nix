@@ -252,7 +252,8 @@
       dataChecks = system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          failed = import ./lib/validate-tests.nix { inherit lib pkgs; };
+          failed = import ./lib/validate-tests.nix { inherit lib pkgs; }
+            ++ import ./lib/darwin-tests.nix { inherit lib nix-darwin nix-homebrew; };
           looks = import ./looks { inherit pkgs lib; };
           partsIn = dir: file: lib.concatMap (author: map (name: { ref = "${author}/${name}"; file = dir + "/${author}/${name}/${file}"; })
             (builtins.filter (name: builtins.pathExists (dir + "/${author}/${name}/${file}")) (dirsIn (dir + "/${author}")))) (dirsIn dir);
@@ -264,7 +265,7 @@
           catalogKeymaps = map (p: validate.keymap p.ref ((readToml p.file).keys or { })) (partsIn (omaflake-catalog + "/keymaps") "keymap.toml");
           recipeKeys = lib.mapAttrs (_: e: e.keys) recipes;
         in
-        assert lib.assertMsg (failed == [ ]) "lib/validate-tests.nix failed: ${lib.concatStringsSep ", " failed}";
+        assert lib.assertMsg (failed == [ ]) "tests in lib/ failed: ${lib.concatStringsSep ", " failed}";
         builtins.deepSeq [ catalogLooks catalogKeymaps recipeKeys ] (pkgs.runCommand "omaflake-data-checks" { } "touch $out");
     in
     {
@@ -306,7 +307,7 @@
         # (spec §6.5, M9)
         // lib.genAttrs macRecipes (id: nix-darwin.lib.darwinSystem {
           specialArgs = { inherit settings nix-homebrew; inherit (recipes.${id}) recipe; };
-          modules = [ ./modules/darwin-guest.nix ./modules/look.nix ./modules/darwin-platform.nix ./modules/unfree.nix ]
+          modules = [ ./modules/darwin-guest.nix ./modules/look.nix ./modules/darwin-platform.nix ./modules/darwin-homebrew.nix ./modules/unfree.nix ]
             ++ recipeModules id
             ++ optionalLocal "darwin-guest.nix";
         });
