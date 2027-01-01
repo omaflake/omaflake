@@ -25,8 +25,8 @@ SECURITY_FIXES: dict = {
     ("ctutils", "0.4.4"): "RUSTSEC-2026-0385",
     ("rustls-webpki", "0.103.16"): "RUSTSEC-2026-0382",
     ("serde_json", "1.0.157"): "RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659",
-    ("zbus", "5.19.2"): "RUSTSEC-2026-0740",
-    ("zbus_macros", "5.19.2"): "RUSTSEC-2026-0740",  # belongs to zbus 5.19.2
+    ("zbus", "5.19.3"): "RUSTSEC-2026-0752",
+    ("zbus_macros", "5.19.3"): "RUSTSEC-2026-0752",  # belongs to zbus 5.19.3
     ("zvariant", "5.15.2"): "RUSTSEC-2026-0741",
     ("zvariant_utils", "4.2.1"): "RUSTSEC-2026-0741",  # belongs to zvariant 5.15.2
 }

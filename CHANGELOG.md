@@ -14,6 +14,12 @@ are collected under *Unreleased*. Releases: [GitHub](https://github.com/omaflake
   could create it. New images have the folder. In a VM you already have, create it once:
   `sudo install -d -o "$USER" -g admin -m 0775 /opt/homebrew/libexec`, then run `brew postinstall <formula>`.
 
+### Security
+
+- The Linux app's D-Bus library is at its fixed version: a deadlock could stop a program that offers a D-Bus service with
+  it from answering ([RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752)). The Linux app only reads the
+  desktop's settings with it and offers no service, so it was not affected.
+
 ## [0.10.2] – 2026-12-30
 
 Only the Linux app is affected. VMs, images and settings stay as they are; nothing has to be built again.
